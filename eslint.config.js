@@ -7,6 +7,6 @@ export default defineConfig(js.configs.recommended, tseslint.configs.recommended
   files: ["apps/ui/js/**/*.js", "apps/ersatz-server/sim/**/*.js"],
   languageOptions: { globals: globals.browser },
 }, {
-  files: ["apps/ui/test/**/*.js"],
+  files: ["apps/ui/test/**/*.js", "deploy/*.mjs"],
   languageOptions: { globals: globals.node },
 });

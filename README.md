@@ -7,3 +7,4 @@ Oberfläche und Ersatz-Server für Outpost, den tragbaren Offline-Koffer für Ce
 - `openapi.yaml`: Schnittstellen des Ersatz-Servers.
 
 Starten, Aufbau und Regeln: [docs/oberflaeche.md](docs/oberflaeche.md).
+Auf die Test-VM bringen: [deploy/README.md](deploy/README.md). Stand der Bildschirme: [docs/abnahme.md](docs/abnahme.md).
