@@ -1,0 +1,104 @@
+openapi: 3.1.0
+info:
+  title: Outpost Koffer
+  version: 0.1.0
+  description: >
+    Schnittstellen, die der Ersatz-Server bereitstellt und später das Cevi-OS-Backend im Koffer.
+    Der Koffer hört nur auf 127.0.0.1. «x-recht» nennt, wer eine Route aufrufen darf:
+    «offen» (auch am Sperrbildschirm) oder «angemeldet».
+    Die Routen unter /sim steuern nur die Simulation und gehören nicht zum Vertrag.
+paths:
+  /api/koffer/status:
+    get:
+      summary: Zustand des Koffers, auch ohne Anmeldung
+      x-recht: offen
+      responses:
+        "200":
+          description: Zustand
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Status" }
+  /api/koffer/ich:
+    get:
+      summary: Die angemeldete Person
+      x-recht: angemeldet
+      responses:
+        "200":
+          description: Angemeldete Person
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Person" }
+        "401":
+          description: Niemand ist angemeldet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+  /api/system/herunterfahren:
+    post:
+      summary: Koffer herunterfahren (steht auch auf dem Sperrbildschirm)
+      x-recht: offen
+      responses:
+        "202":
+          description: Der Koffer fährt herunter
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Angenommen" }
+components:
+  schemas:
+    Status:
+      type: object
+      additionalProperties: false
+      required: [netz, eingeschaltet, lager, ereignis]
+      properties:
+        netz: { type: string, enum: [kabel, wlan, keins] }
+        eingeschaltet: { type: boolean }
+        lager:
+          description: Geladenes Lager. Solange eines geladen ist, ist die Sync-Taste gesperrt.
+          oneOf:
+            - { type: "null" }
+            - { $ref: "#/components/schemas/Lager" }
+        ereignis:
+          description: Letztes Ereignis an der Hardware; «nr» steigt bei jedem neuen.
+          oneOf:
+            - { type: "null" }
+            - { $ref: "#/components/schemas/Ereignis" }
+    Lager:
+      type: object
+      additionalProperties: false
+      required: [name, tag, tage, teilnehmende]
+      properties:
+        name: { type: string }
+        tag: { type: integer, minimum: 1 }
+        tage: { type: integer, minimum: 1 }
+        teilnehmende: { type: integer, minimum: 0 }
+    Ereignis:
+      type: object
+      additionalProperties: false
+      required: [nr, art]
+      properties:
+        nr: { type: integer, minimum: 1 }
+        art: { type: string, enum: [nicht_erkannt, kein_zugang, sync] }
+    Person:
+      type: object
+      additionalProperties: false
+      required: [id, name, funktion, rollen]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        funktion: { type: string }
+        rollen:
+          type: array
+          items: { type: string, enum: [entwickler, lagerleitung, sonderzugriff, leitung] }
+    Angenommen:
+      type: object
+      additionalProperties: false
+      required: [angenommen]
+      properties:
+        angenommen: { const: true }
+    Fehler:
+      type: object
+      additionalProperties: false
+      required: [code, meldung]
+      properties:
+        code: { type: string }
+        meldung: { type: string }

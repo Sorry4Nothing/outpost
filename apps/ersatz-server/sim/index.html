@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outpost Simulation</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/sim/sim.css">
+<script type="module" src="/sim/sim.js"></script>
+</head>
+<body>
+<h1>Simulation</h1>
+<p id="stand" role="status"></p>
+<h2>Finger auflegen</h2>
+<div id="finger" class="reihe"></div>
+<h2>Sync-Taste</h2>
+<div class="reihe"><button type="button" data-aktion='{"art":"sync"}'>Sync-Taste drücken</button></div>
+<h2>Netz</h2>
+<div class="reihe">
+<button type="button" data-aktion='{"art":"netz","netz":"keins"}'>Kein Netz</button>
+<button type="button" data-aktion='{"art":"netz","netz":"wlan"}'>WLAN</button>
+<button type="button" data-aktion='{"art":"netz","netz":"kabel"}'>Kabel</button>
+</div>
+<h2>Lager</h2>
+<div class="reihe">
+<button type="button" data-aktion='{"art":"lager","geladen":true}'>Lager laden</button>
+<button type="button" data-aktion='{"art":"lager","geladen":false}'>Ohne Lager</button>
+</div>
+<h2>Fehler und Strom</h2>
+<div class="reihe">
+<button type="button" data-aktion='{"art":"fehler","an":true}'>API-Fehler an</button>
+<button type="button" data-aktion='{"art":"fehler","an":false}'>API-Fehler aus</button>
+<button type="button" data-aktion='{"art":"strom"}'>Stecker einstecken</button>
+</div>
+<h2>Tastenkürzel in der Oberfläche</h2>
+<p>Alt+Umschalt+1 bis 5: Finger auflegen · +0: Finger nicht erkannt · +S: Sync-Taste · +N: Netz wechseln · +F: Fehler an oder aus · +P: Stecker einstecken</p>
+<p><a href="/">Oberfläche</a> · <a href="/sim/muster.html">Musterseite der Komponenten</a></p>
+</body>
+</html>

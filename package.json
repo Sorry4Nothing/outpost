@@ -1,0 +1,29 @@
+{
+  "name": "outpost",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "npm run dev -w apps/ersatz-server",
+    "start": "npm run start -w apps/ersatz-server",
+    "lint": "eslint .",
+    "typecheck": "npm run typecheck -w apps/ersatz-server",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.4",
+    "ajv": "^8.20.0",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "typescript": "~6.0",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
+  }
+}
