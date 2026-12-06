@@ -5,7 +5,8 @@ export const NOTFALL = {
   adresse: {
     zeilen: ["Lagerhaus Waldegg", "Waldeggstrasse 12", "8000 Beispielort"],
     zufahrt: "Zufahrt über Waldweg, Tor ist offen",
-    koordinaten: "2'700'000 / 1'250'000",
+    // Der Lagerplatz aus karten/daten.ts in LV95 (Test in apps/ui/test/karten.test.js)
+    koordinaten: "2'693'148 / 1'201'284",
   },
   kontakte: [
     { funktion: "Lagerleitung", name: "Fuchs", telefon: "079 000 00 00" },

@@ -1,5 +1,6 @@
 // Wer antwortet: Beispielantworten (Standard) oder Ollama (ollama.ts). Beispieldaten, alle Namen sind erfunden.
 import { setTimeout as warte } from "node:timers/promises";
+import { DIENSTE, HEUTE } from "../heute/daten.ts";
 
 export type Quelle = { titel: string; pfad: string };
 export type Antwort = { quellen: Quelle[]; teile: AsyncIterable<string> };
@@ -8,6 +9,9 @@ export type Antwortgeber = (
   bisher: { frage: string; antwort: string }[],
   signal: AbortSignal,
 ) => Antwort;
+
+// Dieselben Dienste wie unter «Lager heute»
+const nachtwache = DIENSTE[HEUTE].find((d) => d.name === "Nachtwache")!.personen.replace(", ", " und ");
 
 // Alles hier dürfen alle mit «koffer.zugang» sehen. Gesundheitsangaben kommen nie in eine Antwort.
 const BEISPIELE: { passt: RegExp; text: string; quellen: Quelle[] }[] = [
@@ -18,7 +22,7 @@ const BEISPIELE: { passt: RegExp; text: string; quellen: Quelle[] }[] = [
   },
   {
     passt: /nachtwache/i,
-    text: "Heute hat Luchs Nachtwache. Für den Dienst sind zwei Personen vorgesehen, es fehlt also noch eine. Specht ist heute nur für die Sanität eingeteilt und wäre ab 21:30 frei.",
+    text: `Heute haben ${nachtwache} Nachtwache.`,
     quellen: [
       { titel: "Dienste, Nachtwache", pfad: "/heute" },
       { titel: "Lager heute", pfad: "/heute" },
