@@ -1,0 +1,191 @@
+# Teil des Vertrags (siehe openapi.yaml): Notfall
+paths:
+  /api/lager/notfall:
+    get:
+      summary: Lageradresse und Lagerkontakte
+      description: >-
+        Notrufnummern und Ablauf stehen fest in der Oberfläche und bleiben sichtbar, wenn allein diese Route
+        scheitert. Fällt der Server ganz aus, kommt der Sperrbildschirm.
+      x-recht: koffer.zugang
+      responses:
+        "200":
+          description: Angaben zum Lager; ohne Lager leer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Notfall" }
+        "401":
+          description: Niemand ist angemeldet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "403":
+          description: Recht fehlt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+  /api/lager/notfallblatt:
+    get:
+      summary: Notfallblatt nach Name oder Cevi-Name suchen
+      description: Liefert nur, was die Trefferliste zeigt, und nie mehr als 6 Treffer.
+      x-recht: gesundheit.lesen
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 2, maxLength: 60 } }
+      responses:
+        "200":
+          description: Treffer; ohne Lager leer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotfallblattSuche" }
+        "400":
+          description: Suchwort fehlt, ist zu kurz oder zu lang
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "401":
+          description: Niemand ist angemeldet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "403":
+          description: Recht fehlt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+  /api/lager/notfallblatt/{id}:
+    get:
+      summary: Ein Notfallblatt öffnen
+      description: Jedes Öffnen wird protokolliert (Zeit, Person, Blatt, ohne Inhalt).
+      x-recht: gesundheit.lesen
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Notfallblatt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Notfallblatt" }
+        "401":
+          description: Niemand ist angemeldet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "403":
+          description: Recht fehlt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "404":
+          description: Unbekanntes Blatt oder kein Lager geladen
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+components:
+  schemas:
+    Notfall:
+      type: object
+      additionalProperties: false
+      required: [adresse, kontakte]
+      properties:
+        adresse:
+          oneOf:
+            - { type: "null" }
+            - type: object
+              additionalProperties: false
+              required: [zeilen, zufahrt, koordinaten]
+              properties:
+                zeilen: { type: array, items: { type: string } }
+                zufahrt: { type: string }
+                koordinaten: { type: string }
+        kontakte:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [funktion, name, telefon]
+            properties:
+              funktion: { type: string }
+              name: { type: string }
+              telefon: { type: string }
+    NotfallblattSuche:
+      type: object
+      additionalProperties: false
+      required: [treffer, mehr]
+      properties:
+        mehr: { type: boolean, description: Es gibt weitere Treffer; genauer suchen. }
+        treffer:
+          type: array
+          maxItems: 6
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, name, gruppe]
+            properties:
+              id: { type: string }
+              name: { type: string }
+              gruppe: { type: string }
+    Notfallblatt:
+      type: object
+      additionalProperties: false
+      required: [name, rufname, gruppe, geburtsdatum, alter, allergien, medikamente, rezeptfrei, kontakte, gesundheit, hausarzt, schwimmen, adresse, ahv, versicherung, bemerkungen]
+      properties:
+        name: { type: string }
+        rufname: { type: [string, "null"], description: Cevi-Name }
+        gruppe: { type: string }
+        geburtsdatum: { type: string, description: "ISO 8601" }
+        alter: { type: integer, minimum: 0 }
+        allergien:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [art, angabe]
+            properties:
+              art: { type: string }
+              angabe: { type: [string, "null"], description: "null: trifft nicht zu" }
+        medikamente:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, dosis, aufbewahrung]
+            properties:
+              name: { type: string }
+              dosis: { type: string }
+              aufbewahrung: { type: string }
+        rezeptfrei: { type: string }
+        kontakte:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, telefon]
+            properties:
+              name: { type: string }
+              telefon: { type: string }
+        gesundheit:
+          type: object
+          additionalProperties: false
+          required: [vorgeschichte, arzt]
+          properties:
+            vorgeschichte: { type: [string, "null"] }
+            arzt: { type: [string, "null"] }
+        hausarzt:
+          type: object
+          additionalProperties: false
+          required: [name, telefon, adresse]
+          properties:
+            name: { type: string }
+            telefon: { type: string }
+            adresse: { type: string }
+        schwimmen: { type: string }
+        adresse: { type: string }
+        ahv: { type: string }
+        versicherung:
+          type: object
+          additionalProperties: false
+          required: [unfall, krankenkasse, haftpflicht]
+          properties:
+            unfall: { type: string }
+            krankenkasse: { type: string }
+            haftpflicht: { type: string }
+        bemerkungen: { type: [string, "null"] }

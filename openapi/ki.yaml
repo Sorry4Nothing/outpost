@@ -1,0 +1,97 @@
+# Teil des Vertrags (siehe openapi.yaml): KI «Outpost»
+paths:
+  /api/ki/verlauf:
+    get:
+      summary: Eigener Verlauf der angemeldeten Person, älteste Frage zuerst
+      description: >
+        Es gibt keinen Weg zum Verlauf einer anderen Person. Die Rückgabe des Lagers löscht alle Verläufe.
+        Behalten werden die letzten 100 Fragen je Person.
+      x-recht: koffer.zugang
+      responses:
+        "200":
+          description: Verlauf; leer ohne Fragen oder ohne Lager
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KiVerlauf" }
+        "401":
+          description: Niemand ist angemeldet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "403":
+          description: Recht fehlt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+  /api/ki/frage:
+    post:
+      summary: Frage stellen, die Antwort kommt als Strom
+      description: >
+        Je Zeile ein JSON-Objekt: {"text": "..."} für jedes Stück, zum Schluss {"ende": true, "quellen": [KiQuelle]}
+        oder {"fehler": "ABGEBROCHEN"}. Der Strom endet mit der Sitzung und spätestens nach 3 Minuten.
+        Je Person läuft nur eine Antwort. Standard sind Beispielantworten; mit der Umgebungsvariable
+        OUTPOST_OLLAMA (nur localhost) antwortet Ollama mit dem Modell OUTPOST_OLLAMA_MODELL.
+      x-recht: koffer.zugang
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [frage]
+              properties:
+                frage: { type: string, minLength: 1, maxLength: 500 }
+      responses:
+        "200":
+          description: Antwortstrom
+          content:
+            application/x-ndjson: {}
+        "400":
+          description: Frage fehlt oder ist zu lang (EINGABE)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "401":
+          description: Niemand ist angemeldet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "403":
+          description: Recht fehlt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "409":
+          description: Kein Lager geladen (KEIN_LAGER) oder eine Antwort läuft noch (LAEUFT)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+components:
+  schemas:
+    KiVerlauf:
+      type: object
+      additionalProperties: false
+      required: [eintraege]
+      properties:
+        eintraege:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [zeit, frage, antwort, quellen, stand]
+            properties:
+              zeit: { type: string, description: "ISO 8601" }
+              frage: { type: string }
+              antwort: { type: string }
+              quellen:
+                type: array
+                items: { $ref: "#/components/schemas/KiQuelle" }
+              stand: { type: string, enum: [laeuft, fertig, abgebrochen] }
+    KiQuelle:
+      type: object
+      additionalProperties: false
+      required: [titel, pfad]
+      properties:
+        titel: { type: string }
+        pfad: { type: string, pattern: "^/", description: Seite der Oberfläche }

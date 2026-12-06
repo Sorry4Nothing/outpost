@@ -20,6 +20,127 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Fehler" }
+  /api/lager/heute:
+    get:
+      summary: Programm (eCamp) und Dienste (Cevi OS) eines Lagertags
+      x-recht: koffer.zugang
+      parameters:
+        - name: tag
+          in: query
+          required: false
+          description: Lagertag; ohne Angabe heute
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: Tagesprogramm; ohne Lager leer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Tagesprogramm" }
+        "400":
+          description: Tag ist kein Datum
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "401":
+          description: Niemand ist angemeldet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "403":
+          description: Recht fehlt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "404":
+          description: Der Tag gehört nicht zum Lager
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+  /api/lager/programm/{id}:
+    get:
+      summary: Ein Programmpunkt mit den Inhalten aus eCamp
+      x-recht: koffer.zugang
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Programmpunkt; Texte sind reiner Text
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Programmpunkt" }
+        "401":
+          description: Niemand ist angemeldet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "403":
+          description: Recht fehlt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "404":
+          description: Unbekannter Programmpunkt oder kein Lager
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+  /api/lager/programm/ecamp-anmeldung:
+    post:
+      summary: Anmeldung bei eCamp für den nächsten Abruf (Platzhalter für die Rückkehr aus eCamp)
+      x-recht: ecamp.aktualisieren
+      responses:
+        "200":
+          description: Angemeldet, gilt für einen Abruf
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Angenommen" }
+        "401":
+          description: Niemand ist angemeldet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "403":
+          description: Recht fehlt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "409":
+          description: KEIN_LAGER, KEIN_PROGRAMM oder KEIN_INTERNET
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "422":
+          description: ECAMP_FEHLGESCHLAGEN
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+  /api/lager/programm/aktualisieren:
+    post:
+      summary: Programm neu aus eCamp holen (nicht Cevi OS)
+      x-recht: ecamp.aktualisieren
+      responses:
+        "200":
+          description: Aktualisiert
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProgrammStand" }
+        "401":
+          description: Niemand ist angemeldet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "403":
+          description: Recht fehlt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "409":
+          description: KEIN_LAGER, KEIN_PROGRAMM, KEIN_INTERNET oder ECAMP_ANMELDUNG
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
 components:
   schemas:
     Vorschau:
@@ -40,3 +161,85 @@ components:
               titel: { type: string }
               angabe: { type: string }
               jetzt: { type: boolean }
+    Kategorie:
+      type: object
+      additionalProperties: false
+      required: [name, kuerzel, farbe]
+      properties:
+        name: { type: string }
+        kuerzel: { type: string }
+        farbe: { type: string, pattern: "^#[0-9a-fA-F]{6}$" }
+    Tagesprogramm:
+      type: object
+      additionalProperties: false
+      required: [tage, heute, tag, stand, tagesverantwortlich, punkte, dienste]
+      properties:
+        tage: { type: array, items: { type: string } }
+        heute: { type: [string, "null"] }
+        tag: { type: [string, "null"] }
+        stand: { type: [string, "null"], description: "Wann das Programm aus eCamp geholt wurde" }
+        tagesverantwortlich: { type: [string, "null"] }
+        punkte:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, von, bis, titel, ort, kategorie, jetzt]
+            properties:
+              id: { type: string }
+              von: { type: string }
+              bis: { type: string }
+              titel: { type: string }
+              ort: { type: string }
+              kategorie: { $ref: "#/components/schemas/Kategorie" }
+              jetzt: { type: boolean }
+        dienste:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, personen]
+            properties:
+              name: { type: string }
+              personen: { type: string }
+    Programmpunkt:
+      type: object
+      additionalProperties: false
+      required: [id, titel, kategorie, datum, von, bis, ort, verantwortlich, material, fortschritt, abschnitte, stand]
+      properties:
+        id: { type: string }
+        titel: { type: string }
+        kategorie: { $ref: "#/components/schemas/Kategorie" }
+        datum: { type: string }
+        von: { type: string }
+        bis: { type: string }
+        ort: { type: string }
+        verantwortlich: { type: array, items: { type: string } }
+        material: { type: array, items: { type: string } }
+        fortschritt: { type: [string, "null"] }
+        stand: { type: string }
+        abschnitte:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [titel, text, zeilen]
+            properties:
+              titel: { type: string }
+              text: { type: string }
+              zeilen:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [zeit, text, wer]
+                  properties:
+                    zeit: { type: string }
+                    text: { type: string }
+                    wer: { type: string }
+    ProgrammStand:
+      type: object
+      additionalProperties: false
+      required: [stand]
+      properties:
+        stand: { type: string }
