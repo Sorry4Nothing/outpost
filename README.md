@@ -1,0 +1,9 @@
+# Outpost
+
+Oberfläche und Ersatz-Server für Outpost, den tragbaren Offline-Koffer für Cevi-Lager (gehört zu Cevi OS).
+
+- `apps/ui`: Kiosk-Oberfläche als Web-App, läuft offline.
+- `apps/ersatz-server`: simuliert Hardware und Cevi-OS-Backend, bis beides da ist.
+- `openapi.yaml`: Schnittstellen des Ersatz-Servers.
+
+Der Aufbau folgt in den Issues.
