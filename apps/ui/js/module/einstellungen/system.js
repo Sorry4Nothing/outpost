@@ -37,7 +37,7 @@ export function system({ status, person }) {
             }
           },
         }),
-        knopf("Abbrechen", { onclick: () => d.close() }),
+        knopf("Abbrechen", { autofocus: true, onclick: () => d.close() }),
       ],
     });
     d.append(fehler);

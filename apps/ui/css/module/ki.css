@@ -43,5 +43,4 @@
 .ki-eingabe { display: flex; gap: 12px; }
 .ki-eingabe .feld { flex: 1; }
 .ki-eingabe .feld-rahmen { height: 80px; border-radius: 16px; }
-.ki-eingabe input::placeholder { color: var(--gedaempft); }
 .ki-eingabe .knopf { min-height: 80px; }

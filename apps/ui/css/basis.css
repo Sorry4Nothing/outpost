@@ -14,6 +14,8 @@ ul, ol { list-style: none; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--akzent); outline-offset: 3px; }
+/* Die Vorgabe von Chromium liegt auf den Flächen unter 4,5:1 */
+::placeholder { color: var(--gedaempft); }
 [hidden] { display: none !important; }
 
 .titel { font-family: var(--titel); font-weight: 600; line-height: 1.1; }
