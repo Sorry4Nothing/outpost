@@ -160,6 +160,12 @@ button { cursor: pointer; }
 .dialog-knoepfe { display: flex; gap: 16px; margin-top: 16px; }
 .dialog-knoepfe .knopf { flex: 1; }
 
+/* Anmeldung bei eCamp */
+.ecamp-rahmen { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--linie); border-radius: var(--radius-gross); }
+.ecamp-rahmen > :first-child { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 20px; background: var(--flaeche-2); font-size: 18px; }
+.ecamp-rahmen > :last-child { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 40px; background: var(--flaeche); text-align: center; }
+.ecamp-rahmen p { max-width: 440px; font-size: 20px; line-height: 1.5; }
+
 /* Hinweisband */
 .band { display: flex; align-items: center; gap: 14px; padding: 16px 20px; border: 1px solid var(--linie); border-radius: var(--radius); font-size: 19px; }
 .band .symbol { color: var(--akzent); }

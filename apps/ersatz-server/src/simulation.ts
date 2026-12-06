@@ -41,6 +41,11 @@ export function simulation() {
     fehler: false,
   };
   let finger: { person: string; bis: number } | null = null;
+  // eCamp für Lager holen und «Aktualisieren»: Eine Anmeldung gilt für einen Abruf, der Koffer behält keine
+  const ecamp = { angemeldet: false, schlaegtFehl: false };
+  // Wer wann auf wessen Gesundheitsangaben zugegriffen hat, ohne Inhalt. Überlebt das Lager: Wer es verwirft,
+  // löscht damit nicht seine eigenen Spuren.
+  const zugriffe: { zeit: string; person: string; blatt: string; art: "Blatt" | "Auszug" }[] = [];
   // Der Koffer hat einen Bildschirm, also höchstens eine Sitzung
   let sitzung: { kennung: string; person: string; zuletzt: number } | null = null;
 
@@ -77,6 +82,11 @@ export function simulation() {
     module,
     setzeLager,
     fingerLesen,
+    ecamp,
+    zugriffe,
+    protokollieren(person: string, blatt: string, art: "Blatt" | "Auszug") {
+      zugriffe.push({ zeit: new Date().toISOString(), person, blatt, art });
+    },
     status: () => ({
       netz: netz(),
       tastatur: s.tastatur,
@@ -126,10 +136,12 @@ export function simulation() {
         return { art: "kein_zugang", meldung } as const;
       }
       sitzung = { kennung: randomUUID(), person: p.id, zuletzt: Date.now() };
+      for (const m of module) m.angemeldet?.();
       return { art: "ok", kennung: sitzung.kennung, person } as const;
     },
 
     herunterfahren() {
+      for (const m of module) m.heruntergefahren?.();
       s.eingeschaltet = false;
       sitzung = null;
       finger = null;
@@ -157,7 +169,12 @@ export function simulation() {
       }
       // Ohne Strom reagieren Sensor und Taste nicht
       if (!s.eingeschaltet) return;
-      if (a.art === "sync") s.ereignis = { nr: (s.ereignis?.nr ?? 0) + 1, art: "sync" };
+      if (a.art === "sync") {
+        s.ereignis = { nr: (s.ereignis?.nr ?? 0) + 1, art: "sync" };
+        // Lager holen läuft ohne Anmeldung; niemand bleibt dabei angemeldet
+        sitzung = null;
+        for (const m of module) m.sync?.();
+      }
       if (a.art === "finger") finger = { person: a.person, bis: Date.now() + FINGER_MS };
     },
   };
