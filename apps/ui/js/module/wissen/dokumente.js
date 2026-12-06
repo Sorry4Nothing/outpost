@@ -84,7 +84,7 @@ export function dokument(zustand, [id, abSeite]) {
     const stand = el("span", { class: "zahl", role: "status" });
     const blaetter = el("div", { class: "wissen-blaetter" });
     const vor = knopf(null, { symbolName: "zurueck", label: "Vorherige Seiten", onclick: () => zeigen(seite - 2) });
-    const nach = knopf(null, { symbolName: "zurueck", label: "Nächste Seiten", onclick: () => zeigen(seite + 2) });
+    const nach = knopf(null, { symbolName: "zurueck", label: "Nächste Seiten", onclick: () => seite + 1 < d.seiten && zeigen(seite + 2) });
     nach.classList.add("wissen-vor");
     const inhalt = d.inhalt.map((k) =>
       el(
