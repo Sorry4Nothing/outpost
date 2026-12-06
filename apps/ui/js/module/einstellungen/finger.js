@@ -198,7 +198,11 @@ function erfassenAnsicht(erste, lager, zu) {
       if (f.code !== "KEIN_FINGER" && person === ziel) {
         if (f.code === "REIHENFOLGE") nummer = 1;
         zeigen();
-        meldung.replaceChildren(hinweisband("Das hat nicht geklappt. Lege den Finger nochmals auf.", "fehler"));
+        const rat =
+          f.code === "UNBEKANNT"
+            ? "Diese Person ist nicht auffindbar. Verbinde den Koffer mit dem Internet und suche sie nochmals."
+            : "Das hat nicht geklappt. Lege den Finger nochmals auf.";
+        meldung.replaceChildren(hinweisband(rat, "fehler"));
       }
     }
     // Sofort «kein Finger» abholen, sonst sieht das nächste Auflegen wie keine Änderung aus

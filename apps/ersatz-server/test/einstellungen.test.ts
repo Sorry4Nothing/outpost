@@ -89,6 +89,16 @@ describe("Fingerabdrücke", () => {
     expect((await k.ruf("GET", "/api/finger/konten?q=k")).status).toBe(400);
   });
 
+  it("erfasst ein fremdes Konto mit Abdruck auch ohne Netz neu", async () => {
+    const k = await koffer("dachs");
+    k.sim.ausfuehren({ art: "netz", netz: "kabel" });
+    for (const n of [1, 2, 3, 4]) await erfassen(k, "kondor", n);
+    k.sim.ausfuehren({ art: "netz", netz: "keins" });
+    expect((await erfassen(k, "kondor", 1)).status).toBe(200);
+    // Ohne Abdruck bleibt ein fremdes Konto ohne Netz unauffindbar
+    expect((await erfassen(k, "otter", 1)).status).toBe(404);
+  });
+
   it("verliert die Rechte der Lagerleitung mit dem Lager", async () => {
     const k = await koffer("fuchs");
     k.sim.setzeLager(null);

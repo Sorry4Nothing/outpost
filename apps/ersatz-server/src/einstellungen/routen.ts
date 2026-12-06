@@ -92,7 +92,8 @@ export const einstellungen: ModulBauen = (sim) => {
         const eingabe = aufnahme.safeParse(await c.req.json().catch(() => null));
         if (!eingabe.success) return eingabeFehler(c);
         const { person, aufnahme: nummer } = eingabe.data;
-        if (!konten(c.var.person, online()).some((p) => p.id === person)) {
+        // Wer schon einen Abdruck hat, steht auf dem Koffer und lässt sich auch ohne Netz neu erfassen
+        if (!konten(c.var.person, online() || abdruecke.has(person)).some((p) => p.id === person)) {
           return c.json({ code: "UNBEKANNT", meldung: "Diese Person ist nicht auffindbar" }, 404);
         }
         const wer = c.var.person.id;
