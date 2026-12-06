@@ -1,4 +1,183 @@
-// Issue #7: Wissen. Eigene Dateien dieses Moduls gehören in diesen Ordner.
+// Wissen: Nachschlagen für alle mit Zugang; Medikamentenabgabe nur mit «gesundheit.lesen».
+import { randomUUID } from "node:crypto";
+import type { Context } from "hono";
+import { z } from "zod";
 import type { ModulBauen } from "../modul.ts";
+import { type Ich, verlangt } from "../rechte.ts";
+import { type Dokument, DOKUMENTE, ERSTE_HILFE, ersteHilfeKarte, seitenbild, SICHERHEIT } from "./daten.ts";
+import { artikel, wikiKategorie, wikipediaSeiten, WIKIPEDIA, wikiSeiten, wikiUebersicht } from "./kiwix.ts";
+import { beispielAbgaben, MEDIKAMENTE, TEILNEHMENDE, zeitpunkt } from "./medikamente.ts";
 
-export const wissen: ModulBauen = () => ({ routen() {} });
+const BEREICHE = ["alle", "erste-hilfe", "medikamente", "wiki", "wikipedia", "dokumente"] as const;
+
+const suche = z.strictObject({ q: z.string().trim().min(1).max(60), in: z.enum(BEREICHE).default("alle") });
+
+const eingabe = z.strictObject({
+  teilnehmer: z.string().max(40),
+  medikament: z.string().max(80),
+  menge: z.string().trim().min(1).max(40),
+  uhrzeit: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  grund: z.string().trim().min(1).max(200),
+});
+
+type Treffer = { art: (typeof BEREICHE)[number]; titel: string; text: string; ziel: string };
+
+const nichtDa = (c: Context) => c.json({ code: "UNBEKANNT", meldung: "Das gibt es hier nicht" }, 404);
+
+export const wissen: ModulBauen = (sim) => {
+  let abgaben = beispielAbgaben();
+  // Je Person, was sie zuletzt geöffnet hat
+  const verlauf = new Map<string, (Treffer & { zeit: string })[]>();
+
+  function merken(person: Ich, t: Treffer) {
+    const vorher = (verlauf.get(person.id) ?? []).filter((x) => x.ziel !== t.ziel);
+    verlauf.set(person.id, [{ ...t, zeit: new Date().toISOString() }, ...vorher].slice(0, 20));
+  }
+
+  // Unterlagen gehören zum Lager; Budget und Verträge sieht nur die Lagerleitung
+  const sichtbar = (d: Dokument, person: Ich) =>
+    d.bereich === "js" || (sim.status().lager !== null && (!d.nurLeitung || person.rolle !== "mitglied"));
+
+  const gruppen = (bereich: Dokument["bereich"], person: Ich) => {
+    const liste = DOKUMENTE.filter((d) => d.bereich === bereich && sichtbar(d, person));
+    return [...new Set(liste.map((d) => d.gruppe))].map((titel) => ({
+      titel,
+      dokumente: liste
+        .filter((d) => d.gruppe === titel)
+        .map(({ id, titel, text, nurLeitung }) => ({ id, titel, text, nurLeitung })),
+    }));
+  };
+
+  const teilnehmende = () => (sim.status().lager ? TEILNEHMENDE : []);
+
+  // Alles Durchsuchbare; Abgaben und Gesundheitsangaben sind nie dabei
+  function alles(person: Ich): Treffer[] {
+    const t = (art: Treffer["art"], titel: string, text: string, ziel: string) => ({ art, titel, text, ziel });
+    return [
+      ...ERSTE_HILFE.flatMap((g) => g.karten).map((k) => t("erste-hilfe", k.titel, k.text, `/wissen/erste-hilfe/${k.id}`)),
+      ...MEDIKAMENTE.map((m) => t("medikamente", m.name, m.wirkstoff, `/wissen/medikamente/${m.id}`)),
+      ...wikiSeiten().map((s) => t("wiki", s.titel, s.text, `/wissen/wiki/artikel/${s.id}`)),
+      ...wikipediaSeiten().map((s) => t("wikipedia", s.titel, s.text, `/wissen/wikipedia/artikel/${s.id}`)),
+      ...DOKUMENTE.filter((d) => sichtbar(d, person)).map((d) => t("dokumente", d.titel, d.gruppe, `/wissen/dokument/${d.id}`)),
+    ];
+  }
+
+  return {
+    lagerWeg() {
+      abgaben = [];
+      verlauf.clear();
+    },
+
+    routen(a) {
+      const zugang = verlangt(sim, "koffer.zugang");
+      const gesundheit = verlangt(sim, "gesundheit.lesen");
+
+      a.get("/api/wissen/suche", zugang, (c) => {
+        const e = suche.safeParse(c.req.query());
+        if (!e.success) return c.json({ code: "EINGABE", meldung: "Ungültige Suche" }, 400);
+        const q = e.data.q.toLowerCase();
+        const treffer = alles(c.var.person).filter(
+          (t) => (e.data.in === "alle" || t.art === e.data.in) && `${t.titel} ${t.text}`.toLowerCase().includes(q),
+        );
+        return c.json({ treffer: treffer.slice(0, 30) });
+      });
+      a.get("/api/wissen/zuletzt", zugang, (c) => c.json({ eintraege: verlauf.get(c.var.person.id) ?? [] }));
+
+      a.get("/api/wissen/erste-hilfe", zugang, (c) => c.json({ gruppen: ERSTE_HILFE }));
+      a.get("/api/wissen/erste-hilfe/:id", zugang, (c) => {
+        const k = ersteHilfeKarte(c.req.param("id"));
+        if (!k) return nichtDa(c);
+        merken(c.var.person, { art: "erste-hilfe", titel: k.titel, text: k.gruppe, ziel: `/wissen/erste-hilfe/${k.id}` });
+        return c.json(k);
+      });
+
+      a.get("/api/wissen/medikamente/:id", zugang, (c) => {
+        const m = MEDIKAMENTE.find((x) => x.id === c.req.param("id"));
+        if (!m) return nichtDa(c);
+        merken(c.var.person, { art: "medikamente", titel: m.name, text: m.wirkstoff, ziel: `/wissen/medikamente/${m.id}` });
+        return c.json(m);
+      });
+
+      a.get("/api/wissen/abgaben", gesundheit, (c) =>
+        c.json({ abgaben: [...abgaben].sort((x, y) => y.zeit.localeCompare(x.zeit)) }),
+      );
+      a.post("/api/wissen/abgaben", gesundheit, async (c) => {
+        const e = eingabe.safeParse(await c.req.json().catch(() => null));
+        if (!e.success) return c.json({ code: "EINGABE", meldung: "Fülle alle Felder aus" }, 400);
+        if (!sim.status().lager) return c.json({ code: "KEIN_LAGER", meldung: "Abgaben gibt es nur im Lager" }, 409);
+        const t = TEILNEHMENDE.find((x) => x.id === e.data.teilnehmer);
+        const m = MEDIKAMENTE.find((x) => x.id === e.data.medikament);
+        if (!t || !m) return nichtDa(c);
+        const zeit = zeitpunkt(e.data.uhrzeit);
+        if (!zeit) return c.json({ code: "ZUKUNFT", meldung: "Die Uhrzeit liegt in der Zukunft" }, 422);
+        const abgabe = {
+          id: randomUUID(),
+          teilnehmer: t.id,
+          name: t.name,
+          medikament: m.id,
+          medikamentName: m.name,
+          menge: e.data.menge,
+          grund: e.data.grund,
+          zeit: zeit.toISOString(),
+          // Wer einträgt, sagt die Sitzung, nie die Eingabe
+          von: c.var.person.name,
+        };
+        abgaben.push(abgabe);
+        return c.json(abgabe, 201);
+      });
+
+      a.get("/api/wissen/teilnehmende", gesundheit, (c) =>
+        c.json({ teilnehmende: teilnehmende().map(({ id, name, gruppe }) => ({ id, name, gruppe })) }),
+      );
+      a.get("/api/wissen/teilnehmende/:id/gesundheit", gesundheit, (c) => {
+        const t = teilnehmende().find((x) => x.id === c.req.param("id"));
+        if (!t) return nichtDa(c);
+        // Erst protokollieren, dann herausgeben
+        sim.protokollieren(c.var.person.id, t.id, "Auszug");
+        return c.json({ rezeptfrei: t.rezeptfrei, allergien: t.allergien });
+      });
+
+      a.get("/api/wissen/wiki", zugang, (c) => c.json(wikiUebersicht()));
+      a.get("/api/wissen/wiki/kategorien/:id", zugang, (c) => {
+        const k = wikiKategorie(c.req.param("id"));
+        return k ? c.json(k) : nichtDa(c);
+      });
+      a.get("/api/wissen/wikipedia", zugang, (c) => c.json(WIKIPEDIA));
+      a.get("/api/wissen/artikel/:buch/:id", zugang, (c) => {
+        const buch = c.req.param("buch");
+        if (buch !== "wiki" && buch !== "wikipedia") return nichtDa(c);
+        const x = artikel(buch, c.req.param("id"));
+        if (!x) return nichtDa(c);
+        merken(c.var.person, { art: buch, titel: x.titel, text: x.pfad.at(-1)!, ziel: `/wissen/${buch}/artikel/${x.id}` });
+        return c.json(x);
+      });
+
+      a.get("/api/wissen/sicherheit", zugang, (c) => c.json({ ...SICHERHEIT, gruppen: gruppen("js", c.var.person) }));
+      a.get("/api/wissen/unterlagen", zugang, (c) => {
+        const lager = sim.status().lager;
+        return c.json({
+          lager: lager?.name ?? null,
+          stand: lager?.synchronisiert ?? null,
+          gruppen: gruppen("unterlagen", c.var.person),
+        });
+      });
+
+      // Nicht sichtbar und nicht vorhanden sehen gleich aus
+      const dokument = (person: Ich, id: string) => DOKUMENTE.find((d) => d.id === id && sichtbar(d, person));
+
+      a.get("/api/wissen/dokumente/:id", zugang, (c) => {
+        const d = dokument(c.var.person, c.req.param("id"));
+        if (!d) return nichtDa(c);
+        merken(c.var.person, { art: "dokumente", titel: d.titel, text: d.gruppe, ziel: `/wissen/dokument/${d.id}` });
+        const { id, titel, herkunft, bereich, seiten, inhalt } = d;
+        return c.json({ id, titel, herkunft, bereich, seiten, inhalt });
+      });
+      a.get("/api/wissen/dokumente/:id/seiten/:nr", zugang, (c) => {
+        const d = dokument(c.var.person, c.req.param("id"));
+        const nr = Number(c.req.param("nr"));
+        if (!d || !Number.isInteger(nr) || nr < 1 || nr > d.seiten) return nichtDa(c);
+        return c.body(seitenbild(d, nr), 200, { "Content-Type": "image/svg+xml" });
+      });
+    },
+  };
+};

@@ -1,0 +1,475 @@
+# Teil des Vertrags (siehe openapi.yaml): Wissen
+paths:
+  /api/wissen/suche:
+    get:
+      summary: In allen Inhalten oder einem Bereich suchen
+      x-recht: koffer.zugang
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 1, maxLength: 60 } }
+        - name: in
+          in: query
+          schema: { type: string, enum: [alle, erste-hilfe, medikamente, wiki, wikipedia, dokumente], default: alle }
+      responses:
+        "200": { description: Treffer, content: { application/json: { schema: { $ref: "#/components/schemas/WissenSuche" } } } }
+        "400": { description: Suche ungültig (EINGABE), content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+        "401": { description: Niemand ist angemeldet, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+        "403": { description: Recht fehlt, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+  /api/wissen/zuletzt:
+    get:
+      summary: Was die angemeldete Person zuletzt geöffnet hat, neustes zuerst
+      x-recht: koffer.zugang
+      responses:
+        "200": { description: Verlauf, content: { application/json: { schema: { $ref: "#/components/schemas/WissenZuletzt" } } } }
+        "401": { description: Niemand ist angemeldet, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+        "403": { description: Recht fehlt, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+  /api/wissen/erste-hilfe:
+    get:
+      summary: Anleitungen in Gruppen
+      x-recht: koffer.zugang
+      responses:
+        "200": { description: Übersicht, content: { application/json: { schema: { $ref: "#/components/schemas/ErsteHilfe" } } } }
+        "401": { description: Niemand ist angemeldet, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+        "403": { description: Recht fehlt, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+  /api/wissen/erste-hilfe/{id}:
+    get:
+      summary: Eine Anleitung
+      x-recht: koffer.zugang
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Anleitung, content: { application/json: { schema: { $ref: "#/components/schemas/ErsteHilfeKarte" } } } }
+        "401": { description: Niemand ist angemeldet, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+        "403": { description: Recht fehlt, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+        "404": { description: Gibt es nicht, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+  /api/wissen/medikamente/{id}:
+    get:
+      summary: Ein Medikament; gesucht wird über /api/wissen/suche
+      x-recht: koffer.zugang
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Medikament, content: { application/json: { schema: { $ref: "#/components/schemas/Medikament" } } } }
+        "401": { description: Niemand ist angemeldet, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+        "403": { description: Recht fehlt, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+        "404": { description: Gibt es nicht, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+  /api/wissen/abgaben:
+    get:
+      summary: Medikamentenabgaben im Lager, neuste zuerst
+      x-recht: gesundheit.lesen
+      responses:
+        "200": { description: Abgaben, content: { application/json: { schema: { $ref: "#/components/schemas/Abgaben" } } } }
+        "401": { description: Niemand ist angemeldet, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+        "403": { description: Recht fehlt, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+    post:
+      summary: Abgabe eintragen; sie wird bei der Rückgabe des Lagers gelöscht
+      x-recht: gesundheit.lesen
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AbgabeEingabe" }
+      responses:
+        "201": { description: Eingetragen, content: { application/json: { schema: { $ref: "#/components/schemas/Abgabe" } } } }
+        "400": { description: Eingabe ungültig (EINGABE), content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+        "401": { description: Niemand ist angemeldet, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+        "403": { description: Recht fehlt, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+        "404": { description: Person oder Medikament unbekannt, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+        "409": { description: Kein Lager geladen (KEIN_LAGER), content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+        "422": { description: Uhrzeit liegt in der Zukunft (ZUKUNFT), content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+  /api/wissen/teilnehmende:
+    get:
+      summary: Teilnehmende zur Auswahl bei der Abgabe; ohne Lager leer
+      x-recht: gesundheit.lesen
+      responses:
+        "200": { description: Teilnehmende, content: { application/json: { schema: { $ref: "#/components/schemas/WissenTeilnehmende" } } } }
+        "401": { description: Niemand ist angemeldet, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+        "403": { description: Recht fehlt, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+  /api/wissen/teilnehmende/{id}/gesundheit:
+    get:
+      summary: Auszug aus dem Gesundheitsblatt, nur was für eine Abgabe nötig ist
+      description: Dieselben Angaben wie beim Notfallblatt. Jeder Zugriff wird protokolliert (Zeit, Person, Blatt, ohne Inhalt).
+      x-recht: gesundheit.lesen
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Auszug, content: { application/json: { schema: { $ref: "#/components/schemas/Gesundheitsauszug" } } } }
+        "401": { description: Niemand ist angemeldet, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+        "403": { description: Recht fehlt, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+        "404": { description: Person nicht im Lager, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+  /api/wissen/wiki:
+    get:
+      summary: Bereiche und Kategorien des Cevi-Wikis
+      x-recht: koffer.zugang
+      responses:
+        "200": { description: Übersicht, content: { application/json: { schema: { $ref: "#/components/schemas/Wiki" } } } }
+        "401": { description: Niemand ist angemeldet, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+        "403": { description: Recht fehlt, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+  /api/wissen/wiki/kategorien/{id}:
+    get:
+      summary: Unterkategorien und Seiten einer Kategorie
+      x-recht: koffer.zugang
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Kategorie, content: { application/json: { schema: { $ref: "#/components/schemas/WikiKategorie" } } } }
+        "401": { description: Niemand ist angemeldet, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+        "403": { description: Recht fehlt, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+        "404": { description: Gibt es nicht, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+  /api/wissen/wikipedia:
+    get:
+      summary: Themen der Wikipedia-Startseite
+      x-recht: koffer.zugang
+      responses:
+        "200": { description: Themen, content: { application/json: { schema: { $ref: "#/components/schemas/Wikipedia" } } } }
+        "401": { description: Niemand ist angemeldet, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+        "403": { description: Recht fehlt, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+  /api/wissen/artikel/{buch}/{id}:
+    get:
+      summary: Artikel aus Cevi-Wiki oder Wikipedia, als Text ohne HTML
+      x-recht: koffer.zugang
+      parameters:
+        - { name: buch, in: path, required: true, schema: { type: string, enum: [wiki, wikipedia] } }
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Artikel, content: { application/json: { schema: { $ref: "#/components/schemas/Artikel" } } } }
+        "401": { description: Niemand ist angemeldet, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+        "403": { description: Recht fehlt, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+        "404": { description: Gibt es nicht, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+  /api/wissen/sicherheit:
+    get:
+      summary: J+S und Sicherheit
+      x-recht: koffer.zugang
+      responses:
+        "200": { description: Übersicht, content: { application/json: { schema: { $ref: "#/components/schemas/Sicherheit" } } } }
+        "401": { description: Niemand ist angemeldet, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+        "403": { description: Recht fehlt, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+  /api/wissen/unterlagen:
+    get:
+      summary: Unterlagen zum geladenen Lager; Budget und Verträge nur für die Lagerleitung
+      x-recht: koffer.zugang
+      responses:
+        "200": { description: Unterlagen, content: { application/json: { schema: { $ref: "#/components/schemas/Unterlagen" } } } }
+        "401": { description: Niemand ist angemeldet, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+        "403": { description: Recht fehlt, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+  /api/wissen/dokumente/{id}:
+    get:
+      summary: Seitenzahl und Inhaltsverzeichnis eines Dokuments
+      x-recht: koffer.zugang
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Dokument, content: { application/json: { schema: { $ref: "#/components/schemas/Dokument" } } } }
+        "401": { description: Niemand ist angemeldet, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+        "403": { description: Recht fehlt, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+        "404": { description: Gibt es nicht oder nicht für dich, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+  /api/wissen/dokumente/{id}/seiten/{nr}:
+    get:
+      summary: Eine Seite als Bild
+      x-recht: koffer.zugang
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: nr, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200": { description: Seitenbild, content: { "image/*": {} } }
+        "401": { description: Niemand ist angemeldet, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+        "403": { description: Recht fehlt, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+        "404": { description: Gibt es nicht oder nicht für dich, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+components:
+  schemas:
+    WissenArt: { type: string, enum: [erste-hilfe, medikamente, wiki, wikipedia, dokumente] }
+    WissenSuche:
+      type: object
+      additionalProperties: false
+      required: [treffer]
+      properties:
+        treffer:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [art, titel, text, ziel]
+            properties:
+              art: { $ref: "#/components/schemas/WissenArt" }
+              titel: { type: string }
+              text: { type: string }
+              ziel: { type: string, description: Pfad in der Oberfläche }
+    WissenZuletzt:
+      type: object
+      additionalProperties: false
+      required: [eintraege]
+      properties:
+        eintraege:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [art, titel, text, ziel, zeit]
+            properties:
+              art: { $ref: "#/components/schemas/WissenArt" }
+              titel: { type: string }
+              text: { type: string }
+              ziel: { type: string }
+              zeit: { type: string }
+    ErsteHilfe:
+      type: object
+      additionalProperties: false
+      required: [gruppen]
+      properties:
+        gruppen:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [titel, notfall, karten]
+            properties:
+              titel: { type: string }
+              notfall: { type: boolean }
+              karten:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [id, titel, text]
+                  properties: { id: { type: string }, titel: { type: string }, text: { type: string } }
+    ErsteHilfeKarte:
+      type: object
+      additionalProperties: false
+      required: [id, titel, gruppe, schritte, alarm, material, nicht]
+      properties:
+        id: { type: string }
+        titel: { type: string }
+        gruppe: { type: string }
+        schritte:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [titel, text]
+            properties: { titel: { type: string }, text: { type: string } }
+        alarm: { type: array, items: { type: string } }
+        material: { type: array, items: { type: string } }
+        nicht: { type: string }
+    MedikamentAbschnitt:
+      type: object
+      additionalProperties: false
+      required: [titel, text, warnung]
+      properties: { titel: { type: string }, text: { type: string }, warnung: { type: boolean } }
+    Medikament:
+      type: object
+      additionalProperties: false
+      required: [id, name, wirkstoff, abgabe, stand, abschnitte, fachtext]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        wirkstoff: { type: string }
+        abgabe: { type: string }
+        stand: { type: string }
+        abschnitte: { type: array, items: { $ref: "#/components/schemas/MedikamentAbschnitt" } }
+        fachtext: { type: array, items: { $ref: "#/components/schemas/MedikamentAbschnitt" } }
+    Abgabe:
+      type: object
+      additionalProperties: false
+      required: [id, teilnehmer, name, medikament, medikamentName, menge, grund, zeit, von]
+      properties:
+        id: { type: string }
+        teilnehmer: { type: string }
+        name: { type: string }
+        medikament: { type: string }
+        medikamentName: { type: string }
+        menge: { type: string }
+        grund: { type: string }
+        zeit: { type: string }
+        von: { type: string }
+    Abgaben:
+      type: object
+      additionalProperties: false
+      required: [abgaben]
+      properties:
+        abgaben: { type: array, items: { $ref: "#/components/schemas/Abgabe" } }
+    AbgabeEingabe:
+      type: object
+      additionalProperties: false
+      required: [teilnehmer, medikament, menge, uhrzeit, grund]
+      properties:
+        teilnehmer: { type: string, maxLength: 40 }
+        medikament: { type: string, maxLength: 80 }
+        menge: { type: string, minLength: 1, maxLength: 40 }
+        uhrzeit: { type: string, pattern: "^([01]\\d|2[0-3]):[0-5]\\d$" }
+        grund: { type: string, minLength: 1, maxLength: 200 }
+    WissenTeilnehmende:
+      type: object
+      additionalProperties: false
+      required: [teilnehmende]
+      properties:
+        teilnehmende:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, name, gruppe]
+            properties: { id: { type: string }, name: { type: string }, gruppe: { type: string } }
+    Gesundheitsauszug:
+      type: object
+      additionalProperties: false
+      required: [rezeptfrei, allergien]
+      properties:
+        rezeptfrei: { type: boolean, description: Rezeptfreie Medikamente ohne Rücksprache erlaubt }
+        allergien: { type: string }
+    WikiKurz:
+      type: object
+      additionalProperties: false
+      required: [id, titel, anzahl]
+      properties: { id: { type: string }, titel: { type: string }, anzahl: { type: integer, minimum: 1 } }
+    WikiSeite:
+      type: object
+      additionalProperties: false
+      required: [id, titel]
+      properties: { id: { type: string }, titel: { type: string } }
+    Wiki:
+      type: object
+      additionalProperties: false
+      required: [artikel, bereiche]
+      properties:
+        artikel: { type: integer }
+        bereiche:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, titel, kategorien]
+            properties:
+              id: { type: string }
+              titel: { type: string }
+              kategorien: { type: array, items: { $ref: "#/components/schemas/WikiKurz" } }
+    WikiKategorie:
+      type: object
+      additionalProperties: false
+      required: [id, titel, bereich, unter, seiten]
+      properties:
+        id: { type: string }
+        titel: { type: string }
+        bereich:
+          type: object
+          additionalProperties: false
+          required: [id, titel]
+          properties: { id: { type: string }, titel: { type: string } }
+        unter: { type: array, items: { $ref: "#/components/schemas/WikiKurz" } }
+        seiten: { type: array, items: { $ref: "#/components/schemas/WikiSeite" } }
+    Wikipedia:
+      type: object
+      additionalProperties: false
+      required: [stand, themen]
+      properties:
+        stand: { type: string }
+        themen:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, titel, text, artikel]
+            properties:
+              id: { type: string }
+              titel: { type: string }
+              text: { type: string }
+              artikel: { type: array, items: { $ref: "#/components/schemas/WikiSeite" } }
+    Artikel:
+      type: object
+      additionalProperties: false
+      required: [id, titel, pfad, zurueck, abschnitte, schritte, bild, fakten, verwandt]
+      properties:
+        id: { type: string }
+        titel: { type: string }
+        pfad: { type: array, items: { type: string } }
+        zurueck: { type: string }
+        abschnitte:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [titel, ebene, absaetze]
+            properties:
+              titel: { type: [string, "null"] }
+              ebene: { type: integer, enum: [2, 3] }
+              absaetze:
+                type: array
+                items:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [text]
+                    properties: { text: { type: string }, ziel: { type: string } }
+        schritte: { type: array, items: { type: string } }
+        bild: { type: boolean }
+        fakten:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, wert]
+            properties: { name: { type: string }, wert: { type: string } }
+        verwandt:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [titel, ziel]
+            properties: { titel: { type: string }, ziel: { type: string } }
+    DokumentGruppen:
+      type: array
+      items:
+        type: object
+        additionalProperties: false
+        required: [titel, dokumente]
+        properties:
+          titel: { type: string }
+          dokumente:
+            type: array
+            items:
+              type: object
+              additionalProperties: false
+              required: [id, titel, text, nurLeitung]
+              properties:
+                id: { type: string }
+                titel: { type: string }
+                text: { type: string }
+                nurLeitung: { type: boolean }
+    DokumentVerweis:
+      type: object
+      additionalProperties: false
+      required: [titel, text, dokument, seite]
+      properties: { titel: { type: string }, text: { type: string }, dokument: { type: string }, seite: { type: integer } }
+    Sicherheit:
+      type: object
+      additionalProperties: false
+      required: [bereiche, regel, methode, gruppen]
+      properties:
+        bereiche: { type: array, items: { $ref: "#/components/schemas/DokumentVerweis" } }
+        regel: { type: string }
+        methode: { $ref: "#/components/schemas/DokumentVerweis" }
+        gruppen: { $ref: "#/components/schemas/DokumentGruppen" }
+    Unterlagen:
+      type: object
+      additionalProperties: false
+      required: [lager, stand, gruppen]
+      properties:
+        lager: { type: [string, "null"] }
+        stand: { type: [string, "null"] }
+        gruppen: { $ref: "#/components/schemas/DokumentGruppen" }
+    Dokument:
+      type: object
+      additionalProperties: false
+      required: [id, titel, herkunft, bereich, seiten, inhalt]
+      properties:
+        id: { type: string }
+        titel: { type: string }
+        herkunft: { type: string }
+        bereich: { type: string, enum: [js, unterlagen] }
+        seiten: { type: integer, minimum: 1 }
+        inhalt:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [titel, seite, ebene]
+            properties: { titel: { type: string }, seite: { type: integer }, ebene: { type: integer } }

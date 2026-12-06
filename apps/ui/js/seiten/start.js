@@ -26,6 +26,11 @@ export function start({ status, person }) {
       .catch(() => punkte.append("Das Programm lässt sich gerade nicht laden."));
   }
 
+  const zuletzt = el("span", { class: "kachel-text kachel-unten" });
+  anfrage("GET", "/api/wissen/zuletzt")
+    .then(({ eintraege }) => eintraege[0] && (zuletzt.textContent = `Zuletzt: ${eintraege[0].titel}`))
+    .catch(() => {});
+
   const einstellungen = [
     darf(person, "finger.verwalten") && "Fingerabdrücke",
     "Netz",
@@ -58,6 +63,7 @@ export function start({ status, person }) {
       symbolName: "buch",
       variante: "wissen",
       text: "Erste Hilfe, Medikamente, Cevi-Wiki, J+S, Wikipedia",
+      kinder: [zuletzt],
     },
     {
       pfad: "/karten",
@@ -95,6 +101,8 @@ export function start({ status, person }) {
         el("h1", { class: "nur-vorlesen", tabindex: "-1" }, "Startseite"),
         kacheln
           .filter((k) => darf(person, k.recht))
+          // Ohne Programm aus eCamp gibt es nichts für heute
+          .filter((k) => k.pfad !== "/heute" || lager?.programm !== false)
           .map((k) => kachel({ ...k, onclick: () => gehe(k.pfad) }, ...(k.kinder ?? []))),
       ),
     ],
