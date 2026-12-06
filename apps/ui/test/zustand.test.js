@@ -1,6 +1,7 @@
 // Ablauf der Anmeldung in der Oberfläche, mit nachgestellten Antworten des Servers
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { abfragen, zustand } from "../js/zustand.js";
+import { seitenwahl } from "../js/router.js";
+import { abfragen, beobachten, zustand } from "../js/zustand.js";
 
 let aufrufe = [];
 
@@ -52,5 +53,42 @@ describe("Anmeldung in der Oberfläche", () => {
     server(true, [500, { code: "INTERN" }]);
     await abfragen();
     expect(zustand).toMatchObject({ person: null, verbunden: false });
+  });
+});
+
+describe("Seitenwahl", () => {
+  const wahl = (seite, angemeldet, personGewechselt) =>
+    seitenwahl(seite, { angemeldet, personGewechselt, start: "start", sperre: "sperre", offen: new Set(["wlan"]) });
+
+  it("zeigt den Sperrbildschirm, wenn die Sitzung auf einer offenen Seite endet", () => {
+    expect(wahl("wlan", false, true)).toBe("sperre");
+  });
+
+  it("lässt ohne Person nur offene Seiten zu und führt nach der Anmeldung zur Startseite", () => {
+    expect(wahl("start", false, false)).toBe("sperre");
+    expect(wahl("wlan", false, false)).toBe("wlan");
+    expect(wahl("wlan", true, true)).toBe("start");
+    expect(wahl("wlan", true, false)).toBe("wlan");
+  });
+});
+
+describe("Abfragen", () => {
+  it("läuft weiter, auch wenn das Zeichnen scheitert", async () => {
+    vi.useFakeTimers();
+    server(false);
+    // Die Runde meldet den Fehler als abgewiesenes Promise; im Test wird er hier abgefangen
+    const fehler = vi.fn();
+    process.on("unhandledRejection", fehler);
+    zustand.status = null;
+    beobachten(() => {
+      throw new Error("Zeichnen");
+    });
+    server(true, [403, { code: "KEIN_ZUGANG", meldung: "Nein." }]);
+    await vi.advanceTimersByTimeAsync(2500);
+    expect(aufrufe.filter((p) => p === "/api/koffer/status").length).toBeGreaterThan(1);
+    vi.useRealTimers();
+    await new Promise((weiter) => setImmediate(weiter));
+    process.off("unhandledRejection", fehler);
+    expect(fehler).toHaveBeenCalled();
   });
 });

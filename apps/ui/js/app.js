@@ -1,6 +1,6 @@
 import { el } from "./dom.js";
 import { hinweisband } from "./komponenten.js";
-import { gehe, router } from "./router.js";
+import { gehe, router, seitenwahl } from "./router.js";
 import { sensorTexte, sperre } from "./seiten/sperre.js";
 import { start } from "./seiten/start.js";
 import { wlan } from "./seiten/wlan.js";
@@ -31,9 +31,7 @@ function zeigen(seite, gewechselt) {
     }
     gehe("/");
   }
-  if (!person && !OFFEN.has(seite)) seite = sperre;
-  // Der Seitenwechsel von gehe() kommt erst als hashchange; bis dahin zählt schon die Startseite
-  else if (personGewechselt) seite = SEITEN["/"];
+  seite = seitenwahl(seite, { angemeldet: !!person, personGewechselt, start: SEITEN["/"], sperre, offen: OFFEN });
   // shortcut: Jede Statusänderung baut die Seite neu; Seiten mit Eingaben (ab Issue 3) dürfen nur Teile nachführen
   // Offene Dialoge bleiben stehen, nur die Seite darunter wird neu aufgebaut
   const dialoge = [...document.querySelectorAll("dialog")];

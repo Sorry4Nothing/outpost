@@ -5,6 +5,13 @@ export function router(seiten, zeigen) {
   return () => zeigen(aktuell(), false);
 }
 
+// Nach An- oder Abmeldung gilt die Startseite (gehe() wirkt erst beim hashchange).
+// Die Prüfung auf die Anmeldung kommt immer zuletzt: Ohne Person gibt es nur offene Seiten.
+export function seitenwahl(seite, { angemeldet, personGewechselt, start, sperre, offen }) {
+  const gewollt = personGewechselt ? start : seite;
+  return angemeldet || offen.has(gewollt) ? gewollt : sperre;
+}
+
 export function gehe(pfad) {
   location.hash = pfad;
 }

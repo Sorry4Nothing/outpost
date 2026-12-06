@@ -54,8 +54,12 @@ export async function abfragen() {
 export function beobachten(fn) {
   hoerer = fn;
   const runde = async () => {
-    await abfragen();
-    setTimeout(runde, TAKT);
+    // Auch ein Fehler beim Zeichnen darf das Abfragen nie beenden, sonst liest niemand mehr den Sensor
+    try {
+      await abfragen();
+    } finally {
+      setTimeout(runde, TAKT);
+    }
   };
   runde();
 }
