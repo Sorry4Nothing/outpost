@@ -1,0 +1,152 @@
+paths:
+  /api/karten/orte:
+    get:
+      summary: Orte und Touren des geladenen Lagers
+      description: Ohne Lager sind beide Listen leer; die Grundkarte gibt es trotzdem.
+      x-recht: koffer.zugang
+      responses:
+        "200":
+          description: Orte und Touren
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KartenOrte" }
+        "401":
+          description: Niemand ist angemeldet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "403":
+          description: Recht fehlt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+  /api/karten/touren/{id}:
+    get:
+      summary: Eine Tour mit Höhenprofil und Punkten
+      x-recht: koffer.zugang
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Tour
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Tour" }
+        "401":
+          description: Niemand ist angemeldet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "403":
+          description: Recht fehlt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "404":
+          description: Unbekannte Tour oder kein Lager geladen (UNBEKANNT)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+  /api/karten/tiles/{z}/{x}/{y}:
+    get:
+      summary: Kartenkachel (Web Mercator, 256 px, Zeilen von oben)
+      x-recht: koffer.zugang
+      parameters:
+        - { name: z, in: path, required: true, schema: { type: integer, minimum: 0, maximum: 18 } }
+        - { name: x, in: path, required: true, schema: { type: integer, minimum: 0 } }
+        - { name: "y", in: path, required: true, schema: { type: integer, minimum: 0 } }
+      responses:
+        "200":
+          description: PNG, JPEG oder WebP
+          content:
+            image/*: {}
+        "400":
+          description: Keine gültige Kachel (EINGABE)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "401":
+          description: Niemand ist angemeldet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "403":
+          description: Recht fehlt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "404":
+          description: Die Kartendatei hat diese Kachel nicht (UNBEKANNT)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+components:
+  schemas:
+    KartenOrte:
+      type: object
+      additionalProperties: false
+      required: [karte, orte, touren]
+      properties:
+        karte: { type: string, enum: [beispiel, swisstopo], description: Woher die Kacheln kommen. }
+        orte:
+          type: array
+          items: { $ref: "#/components/schemas/Ort" }
+        touren:
+          type: array
+          items: { $ref: "#/components/schemas/TourKurz" }
+    Ort:
+      type: object
+      additionalProperties: false
+      required: [name, angabe, lon, lat, lagerplatz]
+      properties:
+        name: { type: string }
+        angabe: { type: string }
+        lon: { type: number }
+        lat: { type: number }
+        lagerplatz: { type: boolean }
+    Koordinaten:
+      type: array
+      description: "[Länge, Breite] in WGS84"
+      items: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
+    TourKurz:
+      type: object
+      additionalProperties: false
+      required: [id, titel, laenge, aufstieg, dauer, linie]
+      properties:
+        id: { type: string }
+        titel: { type: string }
+        laenge: { type: number, description: Meter }
+        aufstieg: { type: number, description: Meter }
+        dauer: { type: number, description: Wanderzeit in Minuten }
+        linie: { $ref: "#/components/schemas/Koordinaten" }
+    Tour:
+      type: object
+      additionalProperties: false
+      required: [id, titel, laenge, aufstieg, dauer, linie, abstieg, tiefster, hoechster, profil, punkte, stand]
+      properties:
+        id: { type: string }
+        titel: { type: string }
+        laenge: { type: number }
+        aufstieg: { type: number }
+        dauer: { type: number }
+        linie: { $ref: "#/components/schemas/Koordinaten" }
+        abstieg: { type: number }
+        tiefster: { type: number, description: Meter über Meer }
+        hoechster: { type: number, description: Meter über Meer }
+        profil:
+          type: array
+          description: "[Meter ab Start, Höhe über Meer]"
+          items: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
+        punkte:
+          type: array
+          items: { $ref: "#/components/schemas/TourPunkt" }
+        stand: { type: string, description: "Wann die Tour geholt wurde, ISO 8601" }
+    TourPunkt:
+      type: object
+      additionalProperties: false
+      required: [titel, beschreibung, lon, lat]
+      properties:
+        titel: { type: string }
+        beschreibung: { type: string }
+        lon: { type: number }
+        lat: { type: number }
