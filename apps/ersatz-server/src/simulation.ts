@@ -43,6 +43,8 @@ export function simulation() {
   let finger: { person: string; bis: number } | null = null;
   // eCamp für Lager holen und «Aktualisieren»: Eine Anmeldung gilt für einen Abruf, der Koffer behält keine
   const ecamp = { angemeldet: false, schlaegtFehl: false };
+  // Gesetzt vom Modul «rueckgabe»: Solange übertragen wird, kommen keine neuen Lagerdaten dazu
+  const rueckgabe = { laeuft: false };
   // Wer wann auf wessen Gesundheitsangaben zugegriffen hat, ohne Inhalt. Überlebt das Lager: Wer es verwirft,
   // löscht damit nicht seine eigenen Spuren.
   const zugriffe: { zeit: string; person: string; blatt: string; art: "Blatt" | "Auszug" }[] = [];
@@ -83,6 +85,7 @@ export function simulation() {
     setzeLager,
     fingerLesen,
     ecamp,
+    rueckgabe,
     zugriffe,
     protokollieren(person: string, blatt: string, art: "Blatt" | "Auszug") {
       zugriffe.push({ zeit: new Date().toISOString(), person, blatt, art });

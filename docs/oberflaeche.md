@@ -66,7 +66,7 @@ Was der Kern den Modulen gibt:
 Eine Seite kann beim Bauen oder später setzen (`app.js` setzt beides vor jedem Bauen zurück):
 
 - `zustand.sensorBelegt`: Der Finger meldet niemanden an, die Seite liest ihn selbst (Lager verwerfen).
-- `zustand.seiteBleibt`: Der schwarze Bildschirm führt nicht auf `/` (laufendes Lager holen).
+- `zustand.seiteBleibt`: Der schwarze Bildschirm führt nicht auf `/` (laufendes Lager holen). Eine offene Seite überlebt damit auch das Ende der Sitzung (Rückgabe).
 
 Die Sync-Taste beendet die Sitzung im Server und führt auf `#/lager-holen`. Ein Modul erfährt davon mit `sync()`.
 
@@ -109,4 +109,4 @@ Der Sensor wird so simuliert: `/sim` legt einen Finger für 5 Sekunden auf, `sta
 
 Ohne geladenes Lager hat nur der Entwickler Rechte.
 
-Ohne Anmeldung offen: Status, Finger, Herunterfahren und «WLAN verbinden» (`/api/netz`, `/api/netz/wlans`, `/api/netz/verbinden`). Ebenfalls offen ist Lager holen (`/api/lager-holen/*`), beginnen lässt es sich aber nur nach der Sync-Taste; `DELETE /api/lager` prüft den Finger auf dem Sensor. Die Simulation kennt vier feste WLANs; das Passwort steht unter `/sim`.
+Ohne Anmeldung offen: Status, Finger, Herunterfahren und «WLAN verbinden» (`/api/netz`, `/api/netz/wlans`, `/api/netz/verbinden`). Ebenfalls offen ist Lager holen (`/api/lager-holen/*`), beginnen lässt es sich aber nur nach der Sync-Taste; `DELETE /api/lager` prüft den Finger auf dem Sensor. Von der Rückgabe sind Stand und «Später» offen (`/api/lager/zurueckgeben/lauf`, `/abbrechen`), beginnen braucht `lager.zurueckgeben`. Die Simulation kennt vier feste WLANs; das Passwort steht unter `/sim`.

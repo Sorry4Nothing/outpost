@@ -2,7 +2,7 @@
 import { anfrage } from "../../api.js";
 import { el, symbol } from "../../dom.js";
 import { ECAMP_HINWEIS, ecampRahmen } from "../../ecamp.js";
-import { chip, dialog, hinweisband, knopf, zeile, zustandsblock } from "../../komponenten.js";
+import { chip, dialog, hinweisband, knopf, zeile } from "../../komponenten.js";
 import { darf } from "../../rechte.js";
 import { gehe } from "../../router.js";
 import { balken, kurzdatum, ladeFehler, seite, stand } from "./teile.js";
@@ -12,17 +12,6 @@ const TAKT = 60_000;
 
 export function liste(zustand, wunsch) {
   const zurueck = () => gehe("/");
-  const lager = zustand.status?.lager;
-  // Ohne Programm fehlt die Kachel; die Adresse lässt sich trotzdem aufrufen
-  if (!lager || lager.programm === false) {
-    const leer = zustandsblock(
-      lager
-        ? { titel: "Kein Programm", text: "Das Lager wurde ohne Programm aus eCamp geholt." }
-        : { titel: "Kein Lager geladen", text: "Hole zuerst ein Lager mit der Sync-Taste am Koffer." },
-    );
-    return seite(zustand, zurueck, el("div", { class: "heute-inhalt" }, leer));
-  }
-
   let tag = wunsch;
   let gezeigt = "";
   const tage = el("div", { class: "heute-tage", role: "group", "aria-label": "Lagertag" });

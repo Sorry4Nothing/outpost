@@ -8,13 +8,16 @@ export type Antwortgeber = (
   frage: string,
   bisher: { frage: string; antwort: string }[],
   signal: AbortSignal,
+  // false: Das Lager wurde ohne Programm geholt
+  mitProgramm: boolean,
 ) => Antwort;
 
 // Dieselben Dienste wie unter «Lager heute»
 const nachtwache = DIENSTE[HEUTE].find((d) => d.name === "Nachtwache")!.personen.replace(", ", " und ");
 
 // Alles hier dürfen alle mit «koffer.zugang» sehen. Gesundheitsangaben kommen nie in eine Antwort.
-const BEISPIELE: { passt: RegExp; text: string; quellen: Quelle[] }[] = [
+type Beispiel = { passt: RegExp; text: string; quellen: Quelle[]; ohneProgramm?: { text?: string; quellen: Quelle[] } };
+const BEISPIELE: Beispiel[] = [
   {
     passt: /allerg|medikament|gesundheit|krank|impf/i,
     text: "Gesundheitsangaben nenne ich hier nicht. Sie stehen im Notfallblatt unter «Notfall». Öffnen kann es, wer das Recht dazu hat.",
@@ -27,11 +30,14 @@ const BEISPIELE: { passt: RegExp; text: string; quellen: Quelle[] }[] = [
       { titel: "Dienste, Nachtwache", pfad: "/heute" },
       { titel: "Lager heute", pfad: "/heute" },
     ],
+    // Die Seite «Lager heute» fehlt dann
+    ohneProgramm: { quellen: [] },
   },
   {
     passt: /programm|heute|zmittag|mittagessen/i,
     text: "Um 09:30 beginnt der Postenlauf der Gruppen A bis D im Wald oberhalb des Lagerplatzes. Um 12:00 gibt es Mittagessen, um 14:00 ist Bachstauen.",
     quellen: [{ titel: "Lager heute", pfad: "/heute" }],
+    ohneProgramm: { text: "Das Lager wurde ohne Programm aus eCamp geholt. Programmpunkte kenne ich deshalb nicht.", quellen: [] },
   },
   {
     passt: /reis/i,
@@ -49,7 +55,8 @@ async function* woerter(text: string, signal: AbortSignal) {
   }
 }
 
-export const beispiele: Antwortgeber = (frage, _bisher, signal) => {
-  const treffer = BEISPIELE.find((b) => b.passt.test(frage));
+export const beispiele: Antwortgeber = (frage, _bisher, signal, mitProgramm) => {
+  let treffer = BEISPIELE.find((b) => b.passt.test(frage));
+  if (treffer && !mitProgramm) treffer = { ...treffer, ...treffer.ohneProgramm };
   return { quellen: treffer?.quellen ?? [], teile: woerter(treffer?.text ?? SONST, signal) };
 };

@@ -74,7 +74,7 @@ paths:
         "401": { description: Niemand ist angemeldet, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
         "403": { description: Recht fehlt, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
         "404": { description: Person oder Medikament unbekannt, content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
-        "409": { description: Kein Lager geladen (KEIN_LAGER), content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
+        "409": { description: Kein Lager geladen (KEIN_LAGER) oder die Rückgabe läuft (RUECKGABE), content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
         "422": { description: Uhrzeit liegt in der Zukunft (ZUKUNFT), content: { application/json: { schema: { $ref: "#/components/schemas/Fehler" } } } }
   /api/wissen/teilnehmende:
     get:

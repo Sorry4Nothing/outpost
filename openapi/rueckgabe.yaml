@@ -1,0 +1,81 @@
+# Teil des Vertrags (siehe openapi.yaml): Lager zurückgeben.
+# Gelöscht wird erst, wenn die Cloud alle Änderungen bestätigt hat. Danach sind Lagerdaten, Medikamentenabgaben
+# und KI-Verläufe weg, Fingerabdrücke bleiben, die Sitzung ist beendet und die Sync-Taste wieder frei.
+# Während die Rückgabe läuft, nimmt «POST /api/wissen/abgaben» nichts an.
+paths:
+  /api/lager/zurueckgeben:
+    post:
+      summary: Rückgabe beginnen; läuft im Koffer weiter, auch ohne Anmeldung
+      x-recht: lager.zurueckgeben
+      responses:
+        "202":
+          description: Begonnen
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RueckgabeLauf" }
+        "401":
+          description: Niemand ist angemeldet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "403":
+          description: Recht fehlt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "409":
+          description: KEIN_LAGER, KEIN_NETZ oder LAEUFT
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+  /api/lager/zurueckgeben/lauf:
+    get:
+      summary: Stand der Rückgabe
+      description: >
+        Offen, weil die Sitzung während des Ablaufs oder mit dem Lager endet. Ohne begonnene Rückgabe «keine».
+        «unterbrochen»: Das Internet fehlt, das Lager ist vollständig auf dem Koffer; mit Netz beginnt der Koffer
+        selbst von vorne.
+      x-recht: offen
+      responses:
+        "200":
+          description: Stand
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RueckgabeLauf" }
+  /api/lager/zurueckgeben/abbrechen:
+    post:
+      summary: Unterbrochene Rückgabe auf später verschieben oder das Ergebnis schliessen; löscht nichts
+      x-recht: offen
+      responses:
+        "200":
+          description: Beendet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RueckgabeLauf" }
+        "409":
+          description: Die Rückgabe läuft (LAEUFT)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+components:
+  schemas:
+    RueckgabeLauf:
+      type: object
+      additionalProperties: false
+      required: [phase, lager, aenderungen, prozent, schritte]
+      properties:
+        phase: { type: string, enum: [keine, laeuft, unterbrochen, fertig] }
+        lager: { type: [string, "null"], description: "Name des Lagers" }
+        aenderungen: { type: integer, minimum: 0 }
+        prozent: { type: integer, minimum: 0, maximum: 100 }
+        schritte:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [titel, text, zustand]
+            properties:
+              titel: { type: string }
+              text: { type: string }
+              zustand: { type: string, enum: [fertig, laeuft, wartet, fehler] }
+              anteil: { type: number, minimum: 0, maximum: 1 }

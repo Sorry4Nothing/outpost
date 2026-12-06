@@ -167,7 +167,7 @@ function abgabe({ status, person }, medikament, gespeichert) {
           knoten.close();
           gespeichert();
         } catch (f) {
-          const text = f.code === "ZUKUNFT" || f.code === "KEIN_LAGER" ? `${f.message}.` : "Speichern hat nicht geklappt.";
+          const text = ["ZUKUNFT", "KEIN_LAGER", "RUECKGABE"].includes(f.code) ? `${f.message}.` : "Speichern hat nicht geklappt.";
           meldung.replaceChildren(hinweisband(text, "fehler"));
           speichern.disabled = false;
         }

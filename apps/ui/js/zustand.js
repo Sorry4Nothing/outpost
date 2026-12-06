@@ -7,7 +7,7 @@ const FEHLER_DAUER = 20_000;
 
 // anmeldung: letzter abgewiesener Finger ({ nr, code, meldung, bis }) oder null
 // Eine Seite setzt bei Bedarf (app.js setzt beides vor jedem Bauen zurück):
-// sensorBelegt: Sie liest den Finger selbst, er meldet niemanden an. seiteBleibt: Der schwarze Bildschirm führt nicht weg.
+// sensorBelegt: Sie liest den Finger selbst, er meldet niemanden an. seiteBleibt: Der schwarze Bildschirm führt nicht weg, eine offene Seite überlebt auch das Sitzungsende.
 export const zustand = { status: null, person: null, anmeldung: null, verbunden: true, sensorBelegt: false, seiteBleibt: false };
 let hoerer = () => {};
 let bisher = "";

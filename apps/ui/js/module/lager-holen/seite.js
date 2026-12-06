@@ -28,7 +28,7 @@ export const sensorFrei = (ansicht, geladen) => geladen && ["abgebrochen", "fert
 export function lagerHolen(zustand, teile) {
   // Während des ganzen Ablaufs meldet ein Finger niemanden an
   zustand.sensorBelegt = true;
-  if (teile[0] === "wlan") return wlanDazwischen(zustand);
+  if (teile[0] === "wlan") return wlanDazwischen(zustand, "/lager-holen");
 
   const wurzel = el("div", { class: "lager-holen" });
   let status = zustand.status;
@@ -432,9 +432,9 @@ export function lagerHolen(zustand, teile) {
   };
 }
 
-// «WLAN verbinden» innerhalb des Ablaufs: Zurück und eine Verbindung führen wieder hierher
-function wlanDazwischen(zustand) {
-  const zurueck = () => gehe("/lager-holen");
+// «WLAN verbinden» innerhalb eines Ablaufs (auch Rückgabe): Zurück und eine Verbindung führen wieder dorthin
+export function wlanDazwischen(zustand, ablauf) {
+  const zurueck = () => gehe(ablauf);
   const seite = wlan(zustand, [], zurueck);
   return {
     elemente: seite.elemente,

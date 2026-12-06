@@ -16,6 +16,9 @@ export function router(seiten, zeigen) {
   return () => zeigen(aktuell(), false);
 }
 
+// Eine offene Seite mit «seiteBleibt» (laufende Rückgabe) übersteht das Ende der Sitzung, nie eine Anmeldung
+export const personWechsel = (vorher, jetzt, bleibt) => vorher !== jetzt && !(jetzt === null && bleibt);
+
 // Nach An- oder Abmeldung gilt die Startseite (gehe() wirkt erst beim hashchange).
 // Die Prüfung auf die Anmeldung kommt immer zuletzt: Ohne Person gibt es nur offene Seiten.
 export function seitenwahl(seite, { angemeldet, personGewechselt, start, sperre, offen }) {

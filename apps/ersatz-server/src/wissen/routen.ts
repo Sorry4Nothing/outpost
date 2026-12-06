@@ -105,6 +105,7 @@ export const wissen: ModulBauen = (sim) => {
         const e = eingabe.safeParse(await c.req.json().catch(() => null));
         if (!e.success) return c.json({ code: "EINGABE", meldung: "Fülle alle Felder aus" }, 400);
         if (!sim.status().lager) return c.json({ code: "KEIN_LAGER", meldung: "Abgaben gibt es nur im Lager" }, 409);
+        if (sim.rueckgabe.laeuft) return c.json({ code: "RUECKGABE", meldung: "Das Lager wird gerade zurückgegeben" }, 409);
         const t = TEILNEHMENDE.find((x) => x.id === e.data.teilnehmer);
         const m = MEDIKAMENTE.find((x) => x.id === e.data.medikament);
         if (!t || !m) return nichtDa(c);

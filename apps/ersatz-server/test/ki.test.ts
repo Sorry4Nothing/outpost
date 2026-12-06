@@ -43,6 +43,14 @@ describe("KI", () => {
     expect(await verlauf({ ...k, cookie: await anmelden(k.a, k.sim, "fuchs") })).toEqual([]);
   });
 
+  it("nennt bei einem Lager ohne Programm keine Programmpunkte", async () => {
+    const k = await koffer();
+    k.sim.setzeLager({ ...k.sim.status().lager!, programm: false });
+    const strom = await zeilen(await fragen(k, { frage: "Was steht heute im Programm?" }));
+    expect(strom.map((z) => z.text ?? "").join("")).toContain("ohne Programm");
+    expect(strom.at(-1)).toEqual({ ende: true, quellen: [] });
+  });
+
   it("weist leere, zu lange und fremde Eingaben ab", async () => {
     const k = await koffer();
     for (const body of [null, {}, { frage: "  " }, { frage: "x".repeat(501) }, { frage: "ok", person: "luchs" }]) {

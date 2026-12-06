@@ -30,7 +30,8 @@ export const ki: ModulBauen = (sim) => {
         const geprueft = eingabe.safeParse(await c.req.json().catch(() => null));
         if (!geprueft.success) return c.json({ code: "EINGABE", meldung: "Frag in höchstens 500 Zeichen" }, 400);
         // Ohne Lager gäbe es keine Rückgabe, die den Verlauf löscht
-        if (!sim.status().lager) return c.json({ code: "KEIN_LAGER", meldung: "Kein Lager geladen" }, 409);
+        const lager = sim.status().lager;
+        if (!lager) return c.json({ code: "KEIN_LAGER", meldung: "Kein Lager geladen" }, 409);
         const id = c.var.person.id;
         if (laufend.has(id)) return c.json({ code: "LAEUFT", meldung: "Outpost antwortet noch" }, 409);
 
@@ -49,7 +50,7 @@ export const ki: ModulBauen = (sim) => {
         const { frage } = geprueft.data;
         const verlauf = verlaeufe.get(id) ?? [];
         verlaeufe.set(id, verlauf);
-        const { quellen, teile } = antworten(frage, verlauf.filter((e) => e.stand === "fertig"), signal);
+        const { quellen, teile } = antworten(frage, verlauf.filter((e) => e.stand === "fertig"), signal, lager.programm !== false);
         const eintrag: Eintrag = { zeit: new Date().toISOString(), frage, antwort: "", quellen: [], stand: "laeuft" };
         verlauf.push(eintrag);
         if (verlauf.length > MAX_EINTRAEGE) verlauf.shift();

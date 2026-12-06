@@ -1,7 +1,7 @@
 import { el } from "./dom.js";
 import { hinweisband, netzanzeige } from "./komponenten.js";
 import { MODULE } from "./module.js";
-import { gehe, router, seitenwahl } from "./router.js";
+import { gehe, personWechsel, router, seitenwahl } from "./router.js";
 import { ruheWaechter } from "./ruhe.js";
 import { sensorTexte, sperre } from "./seiten/sperre.js";
 import { start } from "./seiten/start.js";
@@ -32,11 +32,12 @@ function zeigen({ seite, teile }, gewechselt) {
     document.body.replaceChildren(el("main", { class: "aus" }, el("p", {}, "Der Koffer ist ausgeschaltet.")), ansage);
     return;
   }
-  const personGewechselt = (person?.id ?? null) !== wer;
-  wer = person?.id ?? null;
   const nr = status ? (status.ereignis?.nr ?? 0) : sync;
   const gedrueckt = sync !== null && nr > sync;
   sync = nr;
+  const jetzt = person?.id ?? null;
+  const personGewechselt = personWechsel(wer, jetzt, !gedrueckt && zustand.seiteBleibt && OFFEN.has(steht?.seite));
+  wer = jetzt;
   // Nach An- oder Abmeldung bleibt nichts von vorher stehen, weder Dialog noch Unterseite; die Sync-Taste ebenso
   if (personGewechselt || gedrueckt) {
     for (const d of document.querySelectorAll("dialog")) {
