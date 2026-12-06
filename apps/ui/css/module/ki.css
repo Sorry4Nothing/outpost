@@ -1,1 +1,47 @@
 /* KI: nur Regeln dieses Moduls */
+.ki-leiste { flex: none; display: flex; align-items: center; gap: 18px; padding: 20px 80px; border-bottom: 1px solid var(--linie); }
+.ki-leiste h2 { font-size: 28px; }
+.ki-leiste p { font-size: 17px; }
+.ki-leiste .ki-loeschen { max-width: 320px; margin-left: auto; font-size: 16px; text-align: right; }
+.ki-zeichen {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 2px solid var(--akzent);
+  border-radius: 50%;
+  background: var(--flaeche-2);
+  color: var(--akzent);
+}
+.ki-verlauf { flex: 1; min-height: 120px; overflow: auto; display: flex; flex-direction: column; gap: 26px; padding: 28px 80px; }
+.ki-verlauf > * { flex: none; }
+/* Fokusrahmen innen, sonst schneidet ihn der Rand ab */
+.ki-verlauf:focus-visible { outline-offset: -3px; }
+.ki-tag { display: flex; align-items: center; gap: 16px; font-size: 16px; font-weight: 400; color: var(--gedaempft); }
+.ki-tag::before, .ki-tag::after { content: ""; flex: 1; height: 1px; background: var(--linie); }
+.ki-frage {
+  align-self: flex-end;
+  max-width: 720px;
+  padding: 18px 24px;
+  border-radius: 20px 20px 6px 20px;
+  background: var(--flaeche-2);
+  font-size: 23px;
+  overflow-wrap: anywhere;
+}
+.ki-antwort { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 20px; max-width: 980px; }
+.ki-antwort .ki-zeichen { width: 64px; height: 64px; }
+.ki-inhalt { display: flex; flex-direction: column; gap: 12px; }
+.ki-wer { font-size: 17px; color: var(--gedaempft); }
+.ki-wer strong { color: var(--schrift); font-weight: 600; }
+.ki-text { font-size: 24px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ki-fuss { display: flex; flex-wrap: wrap; gap: 10px; }
+.ki-fuss .knopf { border-radius: 28px; font-weight: 400; color: var(--gedaempft); }
+.ki-unten { flex: none; display: flex; flex-direction: column; gap: 12px; margin: 0 80px; padding: 20px 0 28px; border-top: 1px solid var(--linie); }
+/* Ohne Meldung kein zusätzlicher Abstand */
+.ki-unten > :empty { display: none; }
+.ki-eingabe { display: flex; gap: 12px; }
+.ki-eingabe .feld { flex: 1; }
+.ki-eingabe .feld-rahmen { height: 80px; border-radius: 16px; }
+.ki-eingabe input::placeholder { color: var(--gedaempft); }
+.ki-eingabe .knopf { min-height: 80px; }
