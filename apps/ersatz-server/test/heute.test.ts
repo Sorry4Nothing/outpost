@@ -82,6 +82,30 @@ describe("Lager heute", () => {
     expect(nachher.dienste).toEqual(vorher.dienste);
   });
 
+  it("teilt die eCamp-Anmeldung mit Lager holen: gleicher Fehlerschalter, gilt für einen Abruf", async () => {
+    const { sim, holen } = await angemeldet();
+    sim.ausfuehren({ art: "netz", netz: "wlan" });
+    const anmeldung = () => holen("/api/lager/programm/ecamp-anmeldung", "POST");
+    const neu = () => holen("/api/lager/programm/aktualisieren", "POST");
+    const schalter = () => sim.ausfuehren({ art: "modul", modul: "lager-holen", knopf: "eCamp schlägt fehl" });
+    schalter();
+    expect((await anmeldung()).status).toBe(422);
+    expect((await neu()).daten.code).toBe("ECAMP_ANMELDUNG");
+    schalter();
+    expect((await anmeldung()).status).toBe(200);
+    expect((await neu()).status).toBe(200);
+    expect((await neu()).daten.code).toBe("ECAMP_ANMELDUNG");
+  });
+
+  it("zeigt nichts, wenn das Lager ohne Programm geholt wurde", async () => {
+    const { sim, holen } = await angemeldet();
+    sim.setzeLager({ ...sim.status().lager!, programm: false });
+    expect((await holen("/api/lager/heute")).daten.punkte).toEqual([]);
+    expect((await holen("/api/lager/vorschau")).daten.punkte).toEqual([]);
+    expect((await holen("/api/lager/programm/se-3-postenlauf-0930")).status).toBe(404);
+    expect((await holen("/api/lager/programm/aktualisieren", "POST")).daten.code).toBe("KEIN_PROGRAMM");
+  });
+
   it("verweigert das Aktualisieren ohne Recht, auch wenn alles bereit ist", async () => {
     const { sim, holen, knopf } = await angemeldet("specht");
     sim.ausfuehren({ art: "netz", netz: "wlan" });

@@ -1,6 +1,7 @@
 // Bildschirm 17: Tageswahl, Programm aus eCamp und Dienste aus Cevi OS
 import { anfrage } from "../../api.js";
 import { el, symbol } from "../../dom.js";
+import { ECAMP_HINWEIS, ecampRahmen } from "../../ecamp.js";
 import { chip, dialog, hinweisband, knopf, zeile, zustandsblock } from "../../komponenten.js";
 import { darf } from "../../rechte.js";
 import { gehe } from "../../router.js";
@@ -11,11 +12,14 @@ const TAKT = 60_000;
 
 export function liste(zustand, wunsch) {
   const zurueck = () => gehe("/");
-  if (!zustand.status?.lager) {
-    const leer = zustandsblock({
-      titel: "Kein Lager geladen",
-      text: "Hole zuerst ein Lager mit der Sync-Taste am Koffer.",
-    });
+  const lager = zustand.status?.lager;
+  // Ohne Programm fehlt die Kachel; die Adresse lässt sich trotzdem aufrufen
+  if (!lager || lager.programm === false) {
+    const leer = zustandsblock(
+      lager
+        ? { titel: "Kein Programm", text: "Das Lager wurde ohne Programm aus eCamp geholt." }
+        : { titel: "Kein Lager geladen", text: "Hole zuerst ein Lager mit der Sync-Taste am Koffer." },
+    );
     return seite(zustand, zurueck, el("div", { class: "heute-inhalt" }, leer));
   }
 
@@ -144,33 +148,48 @@ export function liste(zustand, wunsch) {
         weiter: () => gehe("/wlan"),
       });
     } else if (fehler?.code === "ECAMP_ANMELDUNG") {
-      // Platzhalter: Die eingebettete Anmeldeseite von eCamp kommt mit dem echten Abruf
-      nachfragen({
+      const fenster = nachfragen({
         titel: "Bei eCamp anmelden",
-        symbolName: "schloss",
-        text: "Hier erscheint die Anmeldeseite von eCamp. Melde dich an und aktualisiere nochmals.",
-        knopfText: "Nochmals aktualisieren",
-        weiter: aktualisieren,
+        text: `Danach holt der Koffer das Programm und meldet dich sofort wieder ab. ${ECAMP_HINWEIS}`,
       });
+      fenster.querySelector(".dialog-knoepfe").before(
+        ecampRahmen(() => {
+          fenster.close();
+          anmelden();
+        }),
+      );
+      fenster.querySelector(".ecamp-rahmen button").focus();
     } else if (fehler) {
       meldung.append(hinweisband("Aktualisieren hat nicht geklappt. Das bisherige Programm bleibt.", "fehler"));
     }
+  }
+
+  async function anmelden() {
+    try {
+      await anfrage("POST", "/api/lager/programm/ecamp-anmeldung");
+    } catch {
+      meldung.replaceChildren(hinweisband("Die Anmeldung bei eCamp hat nicht geklappt. Das bisherige Programm bleibt.", "fehler"));
+      return;
+    }
+    await aktualisieren();
   }
 
   function nachfragen({ knopfText, weiter, ...inhaltDialog }) {
     const fenster = dialog({
       ...inhaltDialog,
       knoepfe: [
-        knopf(knopfText, {
-          art: "primaer",
-          onclick: () => {
-            fenster.close();
-            weiter();
-          },
-        }),
+        knopfText &&
+          knopf(knopfText, {
+            art: "primaer",
+            onclick: () => {
+              fenster.close();
+              weiter();
+            },
+          }),
         knopf("Abbrechen", { onclick: () => fenster.close() }),
-      ],
+      ].filter(Boolean),
     });
+    return fenster;
   }
 
   laden();

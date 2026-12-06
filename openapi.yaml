@@ -155,6 +155,7 @@ components:
         tage: { type: integer, minimum: 1 }
         teilnehmende: { type: integer, minimum: 0 }
         synchronisiert: { type: string, description: "Letzter Sync, ISO 8601" }
+        programm: { type: boolean, description: "false: ohne Programm geholt, die Kachel «Lager heute» fehlt" }
     Ereignis:
       type: object
       additionalProperties: false

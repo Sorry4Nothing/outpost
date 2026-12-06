@@ -86,6 +86,36 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Fehler" }
+  /api/lager/programm/ecamp-anmeldung:
+    post:
+      summary: Anmeldung bei eCamp für den nächsten Abruf (Platzhalter für die Rückkehr aus eCamp)
+      x-recht: ecamp.aktualisieren
+      responses:
+        "200":
+          description: Angemeldet, gilt für einen Abruf
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Angenommen" }
+        "401":
+          description: Niemand ist angemeldet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "403":
+          description: Recht fehlt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "409":
+          description: KEIN_LAGER, KEIN_PROGRAMM oder KEIN_INTERNET
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "422":
+          description: ECAMP_FEHLGESCHLAGEN
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
   /api/lager/programm/aktualisieren:
     post:
       summary: Programm neu aus eCamp holen (nicht Cevi OS)
@@ -107,7 +137,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Fehler" }
         "409":
-          description: KEIN_LAGER, KEIN_INTERNET oder ECAMP_ANMELDUNG
+          description: KEIN_LAGER, KEIN_PROGRAMM, KEIN_INTERNET oder ECAMP_ANMELDUNG
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Fehler" }
