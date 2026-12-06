@@ -34,7 +34,7 @@ paths:
       description: >
         Offen, weil die Sitzung während des Ablaufs oder mit dem Lager endet. Ohne begonnene Rückgabe «keine».
         «unterbrochen»: Das Internet fehlt, das Lager ist vollständig auf dem Koffer; mit Netz beginnt der Koffer
-        selbst von vorne.
+        selbst von vorne. Eine neue Anmeldung oder die Sync-Taste beenden das wie «Später» (danach «keine»).
       x-recht: offen
       responses:
         "200":

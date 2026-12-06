@@ -77,6 +77,11 @@ export const rueckgabe: ModulBauen = (sim) => {
     if (lauf.bestaetigt && stelle >= SCHRITTE.length) aufraeumen(lauf);
   }
 
+  // Wird der Koffer wieder benutzt, darf sich das Lager nicht später von selbst löschen: wie «Später»
+  function nichtMehrVersuchen() {
+    if (lauf?.phase === "unterbrochen") ende();
+  }
+
   function antwort() {
     weiter();
     const l = lauf;
@@ -106,6 +111,8 @@ export const rueckgabe: ModulBauen = (sim) => {
   }
 
   return {
+    angemeldet: nichtMehrVersuchen,
+    sync: nichtMehrVersuchen,
     // Verwerfen oder «Lager weg» unter /sim beendet auch eine offene Rückgabe
     lagerWeg() {
       if (lauf?.phase !== "fertig") ende();

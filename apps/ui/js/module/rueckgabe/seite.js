@@ -218,7 +218,7 @@ export function rueckgabe(zustand, teile) {
       zeichen: "schliessen",
       ton: "gefahr",
       ueberschrift: "Rückgabe unterbrochen",
-      text: "Die Verbindung zum Internet ist abgebrochen. Es ist nichts verloren: Das Lager bleibt vollständig auf dem Koffer, die Cloud hat noch nichts übernommen. Sobald wieder Internet da ist, versucht es der Koffer selbst noch einmal. Mit «Später» tut er das nicht, du startest die Rückgabe dann neu in den Einstellungen.",
+      text: "Die Verbindung zum Internet ist abgebrochen. Es ist nichts verloren: Das Lager bleibt vollständig auf dem Koffer, die Cloud hat noch nichts übernommen. Sobald wieder Internet da ist, versucht es der Koffer selbst noch einmal. Meldet sich vorher jemand an, drückt jemand die Sync-Taste oder wählst du «Später», tut er das nicht mehr: Dann startest du die Rückgabe neu in den Einstellungen.",
       knoepfe: [
         knopf("WLAN verbinden", { art: "primaer", symbolName: "wlan", onclick: () => gehe("/rueckgabe/wlan") }),
         knopf("Später", { art: "text", onclick: verlassen }),

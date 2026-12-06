@@ -98,14 +98,28 @@ describe("Lager zurückgeben", () => {
     await warte(200);
     expect(await lauf()).toMatchObject({ phase: "unterbrochen", prozent: 40 });
     expect(lager()).not.toBeNull();
-    // Beim Warten darf weiter erfasst werden
-    cookie = await anmelden(a, sim, "fuchs");
-    expect((await abgabe()).status).toBe(201);
     netz("wlan");
     await warte(0.5);
     expect(await lauf()).toMatchObject({ phase: "laeuft" });
     await warte(6);
     expect(lager()).toBeNull();
+  });
+
+  it.each([
+    ["eine neue Anmeldung", async () => void (cookie = await anmelden(a, sim, "fuchs"))],
+    ["die Sync-Taste", async () => sim.ausfuehren({ art: "sync" })],
+  ])("versucht es nicht mehr von selbst, nachdem %s den Koffer wieder benutzt hat", async (_was, benutzen) => {
+    await zurueckgeben();
+    netz("keins");
+    await warte(1);
+    await benutzen();
+    expect(await lauf()).toMatchObject({ phase: "keine" });
+    netz("wlan");
+    await warte(20);
+    expect(lager()).not.toBeNull();
+    // Das Lager ist normal benutzbar
+    cookie = await anmelden(a, sim, "fuchs");
+    expect((await abgabe()).status).toBe(201);
   });
 
   it("räumt nach der Bestätigung auch ohne Netz auf", async () => {
