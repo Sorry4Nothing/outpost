@@ -101,6 +101,8 @@ export function start({ status, person }) {
         el("h1", { class: "nur-vorlesen", tabindex: "-1" }, "Startseite"),
         kacheln
           .filter((k) => darf(person, k.recht))
+          // Ohne Programm aus eCamp gibt es nichts für heute
+          .filter((k) => k.pfad !== "/heute" || lager?.programm !== false)
           .map((k) => kachel({ ...k, onclick: () => gehe(k.pfad) }, ...(k.kinder ?? []))),
       ),
     ],

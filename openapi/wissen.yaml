@@ -87,6 +87,7 @@ paths:
   /api/wissen/teilnehmende/{id}/gesundheit:
     get:
       summary: Auszug aus dem Gesundheitsblatt, nur was für eine Abgabe nötig ist
+      description: Dieselben Angaben wie beim Notfallblatt. Jeder Zugriff wird protokolliert (Zeit, Person, Blatt, ohne Inhalt).
       x-recht: gesundheit.lesen
       parameters:
         - { name: id, in: path, required: true, schema: { type: string } }

@@ -31,6 +31,22 @@ describe("Medikamentenabgabe", () => {
     expect((await dachs.json("/api/wissen/teilnehmende")).teilnehmende).toEqual([]);
   });
 
+  it("nimmt den Auszug aus dem Notfallblatt und protokolliert jeden Zugriff", async () => {
+    const k = await angemeldet("specht");
+    expect(await k.json("/api/wissen/teilnehmende/t3/gesundheit")).toEqual({
+      rezeptfrei: false,
+      allergien: "Lebensmittel: Haselnüsse",
+    });
+    expect((await k.json("/api/lager/notfallblatt/t3")).rezeptfrei).toBe("Nur nach Rücksprache mit den Eltern");
+    expect(k.sim.zugriffe.map(({ person, blatt, art }) => `${person} ${blatt} ${art}`)).toEqual([
+      "specht t3 Auszug",
+      "specht t3 Blatt",
+    ]);
+    const luchs = await angemeldet("luchs", k.sim);
+    expect((await luchs.holen("/api/wissen/teilnehmende/t3/gesundheit")).status).toBe(403);
+    expect(k.sim.zugriffe).toHaveLength(2);
+  });
+
   it("weist leere Angaben und Unbekannte ab", async () => {
     const k = await angemeldet("specht");
     expect((await k.eintragen({ ...ABGABE, menge: "  " })).status).toBe(400);

@@ -131,7 +131,10 @@ export const wissen: ModulBauen = (sim) => {
       );
       a.get("/api/wissen/teilnehmende/:id/gesundheit", gesundheit, (c) => {
         const t = teilnehmende().find((x) => x.id === c.req.param("id"));
-        return t ? c.json({ rezeptfrei: t.rezeptfrei, allergien: t.allergien }) : nichtDa(c);
+        if (!t) return nichtDa(c);
+        // Erst protokollieren, dann herausgeben
+        sim.protokollieren(c.var.person.id, t.id, "Auszug");
+        return c.json({ rezeptfrei: t.rezeptfrei, allergien: t.allergien });
       });
 
       a.get("/api/wissen/wiki", zugang, (c) => c.json(wikiUebersicht()));

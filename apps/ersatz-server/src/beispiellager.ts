@@ -18,7 +18,17 @@ export const PERSONEN: Person[] = [
   { id: "biber", name: "Biber", funktion: "Küche", rolle: "mitglied" },
 ];
 
-export const LAGER = {
+export type Lager = {
+  name: string;
+  tag: number;
+  tage: number;
+  teilnehmende: number;
+  synchronisiert: string;
+  // false: ohne Programm aus eCamp geholt
+  programm?: boolean;
+};
+
+export const LAGER: Lager = {
   name: "Sommerlager 2027",
   tag: 3,
   tage: 10,

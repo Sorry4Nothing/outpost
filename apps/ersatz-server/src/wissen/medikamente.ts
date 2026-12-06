@@ -1,5 +1,6 @@
 // Erfundene Medikamente und Beispielpersonen. Nichts davon ist echt, es stehen bewusst keine Mengenangaben da.
 // Anschlussstelle für Swissmedic AIPS: MEDIKAMENTE durch den Import mit denselben Feldern ersetzen.
+import { BLAETTER, REZEPTFREI_ERLAUBT } from "../notfall/daten.ts";
 
 const original = "Beispieltext. Hier steht später der unveränderte Originaltext von Swissmedic.";
 
@@ -33,13 +34,18 @@ export const MEDIKAMENTE = [
   medikament("testasan", "Testasan Nasenspray", "Musterstoff C"),
 ];
 
-// Der Auszug aus dem Gesundheitsblatt: nur, was für eine Abgabe nötig ist
-export const TEILNEHMENDE = [
-  { id: "t1", name: "Mila Muster", gruppe: "Gruppe Adler", rezeptfrei: true, allergien: "Insektenstiche, Asthma" },
-  { id: "t2", name: "Noah Beispiel", gruppe: "Gruppe Fuchs", rezeptfrei: true, allergien: "Keine eingetragen" },
-  { id: "t3", name: "Emil Probe", gruppe: "Gruppe Adler", rezeptfrei: false, allergien: "Haselnüsse" },
-  { id: "t4", name: "Lina Vorlage", gruppe: "Gruppe Dachs", rezeptfrei: true, allergien: "Keine eingetragen" },
-];
+// Dieselben Personen wie beim Notfallblatt. Herausgegeben wird nur, was für eine Abgabe nötig ist.
+export const TEILNEHMENDE = BLAETTER.map((b) => ({
+  id: b.id,
+  name: b.name,
+  gruppe: b.gruppe,
+  rezeptfrei: b.rezeptfrei === REZEPTFREI_ERLAUBT,
+  allergien:
+    b.allergien
+      .filter((a) => a.angabe)
+      .map((a) => `${a.art}: ${a.angabe}`)
+      .join("; ") || "Keine eingetragen",
+}));
 
 export type Abgabe = {
   id: string;

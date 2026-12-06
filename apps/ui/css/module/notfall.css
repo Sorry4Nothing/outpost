@@ -1,1 +1,57 @@
 /* Notfall: nur Regeln dieses Moduls */
+.notfall { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); gap: 36px; padding: 26px 34px; }
+.notfall-mit-blatt { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) 412px; }
+/* Innenabstand, damit der Fokusrahmen beim Scrollen nicht abgeschnitten wird */
+.notfall-spalte { display: flex; flex-direction: column; min-height: 0; overflow: auto; padding: 6px; }
+.notfall h2 { font-weight: 400; }
+.notfall-klein { display: block; font-size: 18px; line-height: 1.4; color: var(--gedaempft); }
+
+.notfall-links { gap: 8px; }
+.notfall-ortstitel { display: flex; align-items: center; gap: 8px; }
+.notfall-ortstitel .symbol { width: 20px; height: 20px; }
+.notfall-adresse { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding-bottom: 20px; border-bottom: 1px solid var(--linie); }
+.notfall-ort { font-size: 32px; line-height: 1.15; }
+.notfall-zufahrt { display: block; font-size: 19px; line-height: 1.45; color: var(--gedaempft); }
+.notfall-ablauf { display: flex; flex-direction: column; gap: 12px; padding-top: 14px; }
+.notfall-ablauf li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 18px; }
+.notfall-schritt { display: grid; place-items: center; width: 52px; height: 52px; border: 2px solid var(--gefahr); border-radius: 50%; background: var(--notfall-flaeche); color: var(--gefahr); font: 700 26px var(--titel); }
+.notfall-schritt-titel { display: block; padding-top: 4px; font-size: 24px; font-weight: 600; }
+
+.notfall-ruf { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: center; gap: 20px; min-height: 68px; border-bottom: 1px solid var(--linie); }
+.notfall-rufnummer { font: 700 40px/1 var(--titel); color: var(--gefahr); }
+.notfall-name { display: block; font-size: 22px; font-weight: 500; }
+.notfall h2.notfall-lager { padding: 20px 0 4px; }
+.notfall-kontakt { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--linie); }
+.notfall-telefon { font-size: 24px; white-space: nowrap; }
+
+/* Notfallblatt-Suche */
+.notfall-blattsuche { gap: 14px; padding: 24px; border-radius: 20px; background: var(--flaeche); }
+.notfall-blattsuche h2.titel { font-size: 28px; font-weight: 600; }
+.notfall-blattsuche > * { flex: none; }
+.notfall-blattsuche .feld-rahmen { height: 64px; background: var(--grund); }
+.notfall-blattsuche .notfall-treffer { flex: 1; min-height: 0; overflow: auto; padding: 4px; }
+/* Das Kreuz des Browsers ist viel kleiner als ein Touch-Ziel */
+.notfall-blattsuche input::-webkit-search-cancel-button { display: none; }
+.notfall-treffer .zeile { min-height: 64px; border-bottom: 0; border-radius: var(--radius-klein); }
+.notfall-tasten { display: flex; flex-direction: column; gap: 8px; }
+.notfall-tippen .notfall-nummern { display: none; }
+.notfall-tippen .notfall-blattsuche { grid-column: span 2; gap: 8px; padding: 14px 12px; }
+.notfall-tippen .notfall-erklaerung { display: none; }
+
+/* Notfallblatt offen */
+.notfall-blatt { width: min(1380px, 100vw - 40px); height: min(860px, 100vh - 30px); max-width: none; max-height: none; padding: 0; overflow: hidden; border: 1px solid var(--linie); border-radius: 24px; background: var(--grund); color: var(--schrift); }
+.notfall-blatt[open] { display: flex; flex-direction: column; }
+.notfall-blatt::backdrop { background: rgb(5 5 5 / 0.72); }
+.notfall-blatt > header { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 12px 32px; border-bottom: 1px solid var(--linie); }
+.notfall-blatt header .titel { font-size: 34px; }
+.notfall-inhalt { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr); align-content: start; gap: 36px; padding: 4px 32px 20px; font-size: 19px; line-height: 1.35; }
+.notfall-inhalt:focus-visible { outline-offset: -3px; }
+.notfall-abschnitt { padding: 14px 0 4px; font-size: 15px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gedaempft); }
+.notfall-inhalt dl { margin: 0; }
+.notfall-feld { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--linie); }
+.notfall-feld dt { padding-top: 2px; font-size: 16px; color: var(--gedaempft); }
+.notfall-feld dd { margin: 0; overflow-wrap: anywhere; }
+.notfall-allergie { display: grid; grid-template-columns: 26px 150px minmax(0, 1fr); gap: 10px; padding: 8px 10px; border-radius: 10px; }
+.notfall-allergie .symbol { width: 18px; height: 18px; margin-top: 3px; color: var(--gefahr); }
+.notfall-trifft-zu { margin-bottom: 4px; background: var(--notfall-flaeche); }
+.notfall-allergie:not(.notfall-trifft-zu) > :nth-child(2) { color: var(--gedaempft); }
