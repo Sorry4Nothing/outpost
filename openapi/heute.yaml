@@ -1,0 +1,42 @@
+# Teil des Vertrags (siehe openapi.yaml): Lager heute
+paths:
+  /api/lager/vorschau:
+    get:
+      summary: Nächste Programmpunkte von heute für die Startseite
+      x-recht: koffer.zugang
+      responses:
+        "200":
+          description: Vorschau; ohne Lager leer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Vorschau" }
+        "401":
+          description: Niemand ist angemeldet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "403":
+          description: Recht fehlt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+components:
+  schemas:
+    Vorschau:
+      type: object
+      additionalProperties: false
+      required: [datum, tagesverantwortlich, punkte]
+      properties:
+        datum: { type: [string, "null"], description: "Heute, ISO 8601; ohne Lager null" }
+        tagesverantwortlich: { type: [string, "null"] }
+        punkte:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [zeit, titel, angabe, jetzt]
+            properties:
+              zeit: { type: string }
+              titel: { type: string }
+              angabe: { type: string }
+              jetzt: { type: boolean }

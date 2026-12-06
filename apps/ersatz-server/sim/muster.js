@@ -9,7 +9,7 @@ const reihe = (...kinder) => el("div", { class: "dialog-knoepfe" }, kinder);
 
 document.body.append(
   k.kopfzeile({ status }),
-  k.kopfzeile({ variante: "unterseite", titel: "Unterseite", status, person, beiAbmelden: nichts, zurueck: nichts }),
+  k.kopfzeile({ variante: "unterseite", titel: "Unterseite", status, person, zurueck: nichts }),
   k.kopfzeile({ variante: "rot", titel: "Notfall", status, person, zurueck: nichts }),
   el(
     "main",

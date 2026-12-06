@@ -10,6 +10,15 @@ export const zustand = { status: null, person: null, anmeldung: null, verbunden:
 let hoerer = () => {};
 let bisher = "";
 let versuche = 0;
+let zuletztEingabe = Date.now();
+// Seit dem letzten Abfragen gab es eine Eingabe, die der Server noch nicht kennt
+let ungemeldet = false;
+
+export function eingabe() {
+  zuletztEingabe = Date.now();
+  ungemeldet = true;
+}
+export const ruhtSeit = () => Date.now() - zuletztEingabe;
 
 // 401 heisst «niemand angemeldet»; jeder andere Fehler zählt als fehlende Verbindung
 const ich = () =>
@@ -35,6 +44,13 @@ async function anmelden() {
 export async function abfragen() {
   try {
     const status = await anfrage("GET", "/api/koffer/status");
+    // Sensor und Sync-Taste wecken den Bildschirm wie eine Eingabe
+    if (status.finger || status.ereignis?.nr !== zustand.status?.ereignis?.nr) zuletztEingabe = Date.now();
+    if (ungemeldet && zustand.person) {
+      ungemeldet = false;
+      // Ist die Sitzung schon abgelaufen, sagt es gleich darauf ich()
+      await anfrage("POST", "/api/koffer/aktiv").catch(() => {});
+    }
     let person = await ich();
     // Nur ohne Sitzung liest die Oberfläche den Sensor
     if (!person && status.finger) person = await anmelden();
@@ -49,6 +65,14 @@ export async function abfragen() {
     bisher = jetzt;
     hoerer(zustand);
   }
+}
+
+export async function abmelden() {
+  // Der Klick selbst muss dem Server nicht mehr gemeldet werden
+  ungemeldet = false;
+  // Klappt es nicht, bleibt die Seite stehen und zeigt damit: noch angemeldet
+  await anfrage("POST", "/api/koffer/abmelden").catch(() => {});
+  await abfragen();
 }
 
 export function beobachten(fn) {

@@ -9,6 +9,8 @@ info:
     Ohne Sitzung antwortet eine geschützte Route mit 401, ohne das Recht mit 403.
     Die Sitzung steckt im Cookie «sitzung» (httpOnly, SameSite=Strict).
     Die Routen unter /sim steuern nur die Simulation und gehören nicht zum Vertrag.
+    Hier steht der Kern. Jedes Modul beschreibt seine Routen in «openapi/<modul>.yaml»; der Vertrag ist
+    alles zusammen, und «$ref» gilt im zusammengeführten Dokument.
 paths:
   /api/koffer/status:
     get:
@@ -68,6 +70,49 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Fehler" }
+  /api/koffer/abmelden:
+    post:
+      summary: Sitzung beenden und das Cookie löschen
+      x-recht: koffer.zugang
+      responses:
+        "200":
+          description: Abgemeldet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Angenommen" }
+        "401":
+          description: Niemand ist angemeldet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "403":
+          description: Recht fehlt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+  /api/koffer/aktiv:
+    post:
+      summary: Eingabe am Koffer melden
+      description: >
+        Ohne diesen Aufruf endet die Sitzung nach 5 Minuten im Server. Nur bei echten Eingaben aufrufen,
+        das Abfragen von Status und Person verlängert nichts.
+      x-recht: koffer.zugang
+      responses:
+        "200":
+          description: Die Frist bis zur Abmeldung beginnt neu
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Angenommen" }
+        "401":
+          description: Niemand ist angemeldet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "403":
+          description: Recht fehlt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
   /api/system/herunterfahren:
     post:
       summary: Koffer herunterfahren (steht auch auf dem Sperrbildschirm)
@@ -83,9 +128,11 @@ components:
     Status:
       type: object
       additionalProperties: false
-      required: [netz, eingeschaltet, lager, ereignis, finger]
+      required: [netz, tastatur, schwarzNach, eingeschaltet, lager, ereignis, finger]
       properties:
         netz: { type: string, enum: [kabel, wlan, keins] }
+        tastatur: { type: boolean, description: Eine Tastatur ist angeschlossen. Sonst zeigt die Oberfläche eine eigene. }
+        schwarzNach: { type: integer, minimum: 1, description: Sekunden ohne Eingabe, bis der Bildschirm schwarz wird. }
         eingeschaltet: { type: boolean }
         finger: { type: boolean, description: Auf dem Sensor liegt ein noch nicht gelesener Finger. }
         lager:

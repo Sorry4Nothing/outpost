@@ -2,6 +2,9 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { LAGER, PERSONEN } from "./beispiellager.ts";
+import type { Modul } from "./modul.ts";
+import { MODULE } from "./module.ts";
+import { WLANS } from "./netz/daten.ts";
 import { type Ich, rechteVon } from "./rechte.ts";
 
 export const aktion = z.discriminatedUnion("art", [
@@ -11,14 +14,27 @@ export const aktion = z.discriminatedUnion("art", [
   z.strictObject({ art: z.literal("fehler"), an: z.boolean() }),
   z.strictObject({ art: z.literal("lager"), geladen: z.boolean() }),
   z.strictObject({ art: z.literal("strom") }),
+  z.strictObject({ art: z.literal("tastatur"), an: z.boolean() }),
+  // Zeiten in Sekunden, zum Testen abkürzbar
+  z.strictObject({ art: z.literal("zeiten"), abmelden: z.int().min(1).max(3600), schwarz: z.int().min(1).max(3600) }),
+  // Knopf eines Moduls (Modul.knoepfe)
+  z.strictObject({ art: z.literal("modul"), modul: z.string(), knopf: z.string() }),
 ]);
 
 // So lange gilt ein aufgelegter Finger; danach meldet er niemanden mehr an
 export const FINGER_MS = 5000;
 
+// Der Kern, den auch die Module sehen
+export type Kern = ReturnType<typeof simulation>;
+
 export function simulation() {
+  const module: (Modul & { name: string })[] = [];
   const s = {
-    netz: "keins" as "kabel" | "wlan" | "keins",
+    kabel: false,
+    ssid: null as string | null,
+    tastatur: true,
+    abmeldenNach: 300,
+    schwarzNach: 600,
     eingeschaltet: true,
     lager: LAGER as typeof LAGER | null,
     ereignis: null as { nr: number; art: "sync" } | null,
@@ -26,8 +42,15 @@ export function simulation() {
   };
   let finger: { person: string; bis: number } | null = null;
   // Der Koffer hat einen Bildschirm, also höchstens eine Sitzung
-  let sitzung: { kennung: string; person: string } | null = null;
+  let sitzung: { kennung: string; person: string; zuletzt: number } | null = null;
 
+  // Ein Kabel geht dem WLAN vor
+  const netz = () => (s.kabel ? "kabel" : s.ssid ? "wlan" : "keins");
+  // Ohne Eingabe endet die Sitzung hier im Server, auch wenn die Oberfläche hängt
+  const gueltig = () => {
+    if (sitzung && Date.now() - sitzung.zuletzt >= s.abmeldenNach * 1000) sitzung = null;
+    return sitzung;
+  };
   const fingerLiegt = () => finger !== null && Date.now() < finger.bis;
   const ich = (id: string): Ich | null => {
     const p = PERSONEN.find((x) => x.id === id);
@@ -37,9 +60,27 @@ export function simulation() {
     return { id: p.id, name: p.name, funktion: p.funktion, rolle: p.rolle, rechte };
   };
 
-  return {
+  // Fällt das Lager weg, löschen die Module ihre Lagerdaten
+  const setzeLager = (lager: typeof LAGER | null) => {
+    s.lager = lager;
+    if (!lager) for (const m of module) m.lagerWeg?.();
+  };
+  // Liest den Sensor und verbraucht den Finger; null, wenn keiner aufliegt
+  const fingerLesen = () => {
+    if (!fingerLiegt()) return null;
+    const id = finger!.person;
+    finger = null;
+    return { person: PERSONEN.find((p) => p.id === id) };
+  };
+
+  const kern = {
+    module,
+    setzeLager,
+    fingerLesen,
     status: () => ({
-      netz: s.netz,
+      netz: netz(),
+      tastatur: s.tastatur,
+      schwarzNach: s.schwarzNach,
       eingeschaltet: s.eingeschaltet,
       lager: s.lager,
       ereignis: s.ereignis,
@@ -48,29 +89,43 @@ export function simulation() {
     // Für das Simulationsfenster; die Sitzungskennung verlässt den Server nur als Cookie
     alles: () => ({
       ...s,
+      netz: netz(),
       finger: fingerLiegt(),
-      angemeldet: sitzung?.person ?? null,
+      angemeldet: gueltig()?.person ?? null,
+      module: module
+        .filter((m) => m.knoepfe)
+        .map((m) => ({ name: m.name, knoepfe: Object.keys(m.knoepfe!), stand: m.stand?.() ?? "" })),
       personen: PERSONEN.map(({ id, name, funktion }) => ({ id, name, funktion })),
     }),
     fehlerAn: () => s.fehler,
-    person: (kennung?: string) => (sitzung && sitzung.kennung === kennung ? ich(sitzung.person) : null),
+    person: (kennung?: string) => (gueltig() && sitzung!.kennung === kennung ? ich(sitzung!.person) : null),
+    // Nur nach verlangt() aufrufen: gilt für die laufende Sitzung
+    aktiv() {
+      if (sitzung) sitzung.zuletzt = Date.now();
+    },
+    abmelden() {
+      sitzung = null;
+    },
+    netzStand: () => ({ netz: netz(), ssid: s.ssid }),
+    setzeWlan(ssid: string) {
+      s.ssid = ssid;
+    },
 
     // Liest den Sensor. Wer es ist, bestimmt allein der aufgelegte Finger, nie der Aufrufer.
     anmelden() {
-      if (!fingerLiegt()) return { art: "kein_finger" } as const;
-      const id = finger!.person;
-      finger = null;
+      const gelesen = fingerLesen();
+      if (!gelesen) return { art: "kein_finger" } as const;
       sitzung = null;
-      const p = PERSONEN.find((x) => x.id === id);
+      const p = gelesen.person;
       if (!p) return { art: "nicht_erkannt" } as const;
-      const person = ich(id);
+      const person = ich(p.id);
       if (!person) {
         const meldung = s.lager
           ? `${p.name}, du hast im ${s.lager.name} keinen Zugang zum Koffer.`
           : `${p.name}, ohne geladenes Lager können sich nur Entwickler anmelden.`;
         return { art: "kein_zugang", meldung } as const;
       }
-      sitzung = { kennung: randomUUID(), person: id };
+      sitzung = { kennung: randomUUID(), person: p.id, zuletzt: Date.now() };
       return { art: "ok", kennung: sitzung.kennung, person } as const;
     },
 
@@ -80,12 +135,25 @@ export function simulation() {
       finger = null;
     },
     ausfuehren(a: z.infer<typeof aktion>) {
-      if (a.art === "netz") s.netz = a.netz;
+      if (a.art === "netz") {
+        s.kabel = a.netz === "kabel";
+        if (a.netz === "keins") s.ssid = null;
+        if (a.netz === "wlan") s.ssid ??= WLANS[0].ssid;
+      }
+      if (a.art === "tastatur") s.tastatur = a.an;
+      if (a.art === "zeiten") {
+        s.abmeldenNach = a.abmelden;
+        s.schwarzNach = a.schwarz;
+      }
       if (a.art === "fehler") s.fehler = a.an;
       if (a.art === "strom") s.eingeschaltet = true;
       if (a.art === "lager") {
-        s.lager = a.geladen ? LAGER : null;
+        setzeLager(a.geladen ? LAGER : null);
         sitzung = null;
+      }
+      if (a.art === "modul") {
+        const knoepfe = module.find((m) => m.name === a.modul)?.knoepfe;
+        if (knoepfe && Object.hasOwn(knoepfe, a.knopf)) knoepfe[a.knopf]();
       }
       // Ohne Strom reagieren Sensor und Taste nicht
       if (!s.eingeschaltet) return;
@@ -93,4 +161,6 @@ export function simulation() {
       if (a.art === "finger") finger = { person: a.person, bis: Date.now() + FINGER_MS };
     },
   };
+  module.push(...Object.entries(MODULE).map(([name, bauen]) => ({ name, ...bauen(kern) })));
+  return kern;
 }

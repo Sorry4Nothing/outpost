@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { setCookie } from "hono/cookie";
+import { deleteCookie, setCookie } from "hono/cookie";
 import { csrf } from "hono/csrf";
 import { HTTPException } from "hono/http-exception";
 import { SITZUNG, verlangt } from "./rechte.ts";
@@ -67,10 +67,22 @@ export function app(sim = simulation()) {
     setCookie(c, SITZUNG, r.kennung, { httpOnly: true, sameSite: "Strict", path: "/" });
     return c.json(r.person);
   });
+  a.post("/api/koffer/abmelden", verlangt(sim, "koffer.zugang"), (c) => {
+    sim.abmelden();
+    deleteCookie(c, SITZUNG, { path: "/" });
+    return c.json({ angenommen: true });
+  });
+  // Nur dieser Aufruf zählt als Eingabe; das Abfragen jede Sekunde hält keine Sitzung offen
+  a.post("/api/koffer/aktiv", verlangt(sim, "koffer.zugang"), (c) => {
+    sim.aktiv();
+    return c.json({ angenommen: true });
+  });
   a.post("/api/system/herunterfahren", (c) => {
     sim.herunterfahren();
     return c.json({ angenommen: true }, 202);
   });
+
+  for (const m of sim.module) m.routen(a);
 
   a.get("/sim/api", (c) => c.json(sim.alles()));
   a.post("/sim/api", async (c) => {

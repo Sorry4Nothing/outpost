@@ -1,23 +1,32 @@
 import { el } from "./dom.js";
-import { hinweisband } from "./komponenten.js";
+import { hinweisband, netzanzeige } from "./komponenten.js";
+import { MODULE } from "./module.js";
 import { gehe, router, seitenwahl } from "./router.js";
+import { ruheWaechter } from "./ruhe.js";
 import { sensorTexte, sperre } from "./seiten/sperre.js";
 import { start } from "./seiten/start.js";
 import { wlan } from "./seiten/wlan.js";
 import { beobachten, zustand } from "./zustand.js";
 
-const SEITEN = { "/": start, "/wlan": wlan };
+// Eine Seite ist eine Funktion seite(zustand, teile). Gibt sie eine Liste von Elementen zurück, wird sie bei jeder
+// Zustandsänderung neu gebaut. Gibt sie { elemente, nachfuehren } zurück, wird sie einmal gebaut und bekommt
+// danach nur nachfuehren(zustand): für Eingaben, Scrollpositionen und geladene Daten (docs/oberflaeche.md).
+const SEITEN = Object.assign({ "/": start, "/wlan": wlan }, ...MODULE.map((m) => m.seiten));
 // Ohne Anmeldung erreichbar; alles andere zeigt den Sperrbildschirm
-const OFFEN = new Set([wlan]);
+const OFFEN = new Set([wlan, ...MODULE.flatMap((m) => m.offen ?? [])]);
 
 // Bleibt beim Neuaufbau stehen, sonst liest der Screenreader nichts vor
 const ansage = document.querySelector("#ansage");
+const leiste = el("div", { class: "band-leiste" }, hinweisband("Keine Verbindung zum Koffer.", "fehler"));
 let wer = null;
 let angesagt = 0;
+// Die Seite, die gerade steht
+let steht = null;
 
-function zeigen(seite, gewechselt) {
+function zeigen({ seite, teile }, gewechselt) {
   const { status, person, anmeldung, verbunden } = zustand;
   if (status && !status.eingeschaltet) {
+    steht = null;
     document.body.replaceChildren(el("main", { class: "aus" }, el("p", {}, "Der Koffer ist ausgeschaltet.")), ansage);
     return;
   }
@@ -32,17 +41,14 @@ function zeigen(seite, gewechselt) {
     gehe("/");
   }
   seite = seitenwahl(seite, { angemeldet: !!person, personGewechselt, start: SEITEN["/"], sperre, offen: OFFEN });
-  // shortcut: Jede Statusänderung baut die Seite neu; Seiten mit Eingaben (ab Issue 3) dürfen nur Teile nachführen
-  // Offene Dialoge bleiben stehen, nur die Seite darunter wird neu aufgebaut
-  const dialoge = [...document.querySelectorAll("dialog")];
-  const warFokus = document.activeElement?.textContent;
-  for (const kind of [...document.body.children]) if (kind !== ansage && !dialoge.includes(kind)) kind.remove();
-  document.body.prepend(
-    ...[
-      !verbunden && el("div", { class: "band-leiste" }, hinweisband("Keine Verbindung zum Koffer.", "fehler")),
-      ...seite(zustand),
-    ].filter(Boolean),
-  );
+  if (verbunden) leiste.remove();
+  else if (!leiste.isConnected) document.body.prepend(leiste);
+
+  if (!gewechselt && !personGewechselt && steht?.seite === seite && steht.nachfuehren) {
+    document.querySelector(".kopf-netz")?.replaceWith(netzanzeige(status?.netz));
+    steht.nachfuehren(zustand);
+  } else bauen(seite, teile, gewechselt || personGewechselt);
+
   if (anmeldung && anmeldung.nr !== angesagt) {
     angesagt = anmeldung.nr;
     const { titel, text } = sensorTexte(anmeldung, status?.lager);
@@ -50,10 +56,24 @@ function zeigen(seite, gewechselt) {
     ansage.textContent = "";
     setTimeout(() => (ansage.textContent = `${titel}. ${text}`), 100);
   } else if (!anmeldung) ansage.textContent = "";
+}
+
+function bauen(seite, teile, neueSeite) {
+  // Offene Dialoge bleiben stehen, nur die Seite darunter wird neu aufgebaut
+  const dialoge = [...document.querySelectorAll("dialog")];
+  const warFokus = document.activeElement?.textContent;
+  for (const kind of [...document.body.children]) {
+    if (kind !== ansage && kind !== leiste && !dialoge.includes(kind)) kind.remove();
+  }
+  const ansicht = seite(zustand, teile);
+  const bleibend = !Array.isArray(ansicht);
+  steht = { seite, nachfuehren: bleibend ? ansicht.nachfuehren : null };
+  ansage.before(...(bleibend ? ansicht.elemente : ansicht).filter(Boolean));
   if (dialoge.length) return;
   // Nach dem Seitenwechsel auf den Titel, nach einem Neuaufbau zurück auf denselben Knopf oder Titel
-  if (gewechselt || personGewechselt) document.querySelector("h1")?.focus();
+  if (neueSeite) document.querySelector("h1")?.focus();
   else if (warFokus) [...document.querySelectorAll("button, h1")].find((b) => b.textContent === warFokus)?.focus();
 }
 
+ruheWaechter();
 beobachten(router(SEITEN, zeigen));
