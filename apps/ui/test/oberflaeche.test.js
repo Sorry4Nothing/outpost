@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { darf, RECHTE } from "../js/rechte.js";
+import { darf } from "../js/rechte.js";
 
 const wurzel = fileURLToPath(new URL("..", import.meta.url));
 const quellen = readdirSync(wurzel, { recursive: true })
@@ -11,25 +11,12 @@ const quellen = readdirSync(wurzel, { recursive: true })
   .map((p) => [p, readFileSync(`${wurzel}/${p}`, "utf8")]);
 
 describe("Rechte", () => {
-  const als = (...rollen) => Object.keys(RECHTE).filter((r) => darf({ rollen }, r));
-
-  it("folgt der abgenommenen Matrix", () => {
-    expect(als("entwickler")).toEqual(Object.keys(RECHTE));
-    expect(als("lagerleitung")).toEqual([
-      "gesundheit",
-      "programmAktualisieren",
-      "fingerabdruecke",
-      "lagerZurueckgeben",
-      "system",
-      "neuStarten",
-    ]);
-    expect(als("leitung", "sonderzugriff")).toEqual(["gesundheit"]);
-    expect(als("leitung")).toEqual([]);
-  });
-
-  it("verweigert ohne Person und bei unbekanntem Recht", () => {
-    expect(darf(null, "system")).toBe(false);
-    expect(darf({ rollen: ["entwickler"] }, "toString")).toBe(false);
+  it("zeigt nur, was der Server erlaubt", () => {
+    const person = { rechte: ["koffer.zugang"] };
+    expect(darf(person, "koffer.zugang")).toBe(true);
+    expect(darf(person, "gesundheit.lesen")).toBe(false);
+    expect(darf(null, "koffer.zugang")).toBe(false);
+    expect(darf({}, "koffer.zugang")).toBe(false);
   });
 });
 

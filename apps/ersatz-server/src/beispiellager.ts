@@ -1,21 +1,27 @@
 // Beispieldaten. Alle Namen sind erfunden.
-export type Rolle = "entwickler" | "lagerleitung" | "sonderzugriff" | "leitung";
+import type { Recht, Rolle } from "./rechte.ts";
 
 export type Person = {
   id: string;
   name: string;
   funktion: string;
-  rollen: Rolle[];
-  // «Koffer-Zugang» im Lager; Entwickler haben ihn immer, auch ohne Lager
-  kofferZugang: boolean;
+  rolle: Rolle;
+  // Im Lager einzeln vergebene Rechte
+  imLager?: Recht[];
 };
 
 export const PERSONEN: Person[] = [
-  { id: "dachs", name: "Dachs", funktion: "Entwickler", rollen: ["entwickler"], kofferZugang: true },
-  { id: "fuchs", name: "Fuchs", funktion: "Lagerleitung", rollen: ["lagerleitung"], kofferZugang: true },
-  { id: "specht", name: "Specht", funktion: "Lagersanität", rollen: ["leitung", "sonderzugriff"], kofferZugang: true },
-  { id: "luchs", name: "Luchs", funktion: "Sicherheit", rollen: ["leitung"], kofferZugang: true },
-  { id: "biber", name: "Biber", funktion: "Küche", rollen: ["leitung"], kofferZugang: false },
+  { id: "dachs", name: "Dachs", funktion: "Entwickler", rolle: "entwickler" },
+  { id: "fuchs", name: "Fuchs", funktion: "Lagerleitung", rolle: "lagerleitung" },
+  { id: "specht", name: "Specht", funktion: "Lagersanität", rolle: "mitglied", imLager: ["koffer.zugang", "gesundheit.lesen"] },
+  { id: "luchs", name: "Luchs", funktion: "Sicherheit", rolle: "mitglied", imLager: ["koffer.zugang"] },
+  { id: "biber", name: "Biber", funktion: "Küche", rolle: "mitglied" },
 ];
 
-export const LAGER = { name: "Sommerlager 2027", tag: 3, tage: 10, teilnehmende: 34 };
+export const LAGER = {
+  name: "Sommerlager 2027",
+  tag: 3,
+  tage: 10,
+  teilnehmende: 34,
+  synchronisiert: "2027-07-04T08:12:00+02:00",
+};

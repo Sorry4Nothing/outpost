@@ -189,10 +189,23 @@ button { cursor: pointer; }
 
 /* Seiten */
 .seite { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
-.sperre { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 40px; padding: 40px 80px; }
+.sperre { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 64px; padding: 64px 40px 40px 80px; }
+.sperre-links { display: flex; flex-direction: column; justify-content: center; gap: 40px; }
 .sperre-uhr { font-size: 168px; line-height: 0.9; letter-spacing: -0.02em; }
-.sperre-datum { margin-top: 16px; font-size: 30px; }
+.sperre-datum { display: block; margin-top: 16px; font-size: 30px; }
 .sperre-lager { display: flex; flex-direction: column; gap: 8px; max-width: 640px; padding-top: 32px; border-top: 1px solid var(--linie); }
 .sperre-lager .titel { font-size: 44px; }
+.sperre-angaben { font-size: 22px; }
+.sperre-hinweis { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.sensor { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 48px 32px; border-radius: var(--radius-gross); background: var(--flaeche); text-align: center; }
+.sensor h2 { font-size: 36px; }
+.sensor p { max-width: 340px; color: var(--gedaempft); text-wrap: balance; }
+.sensor .sensor-rat { font-size: 17px; }
+.sensor-fehler { outline: 2px solid var(--gefahr); outline-offset: -2px; }
+.sensor-fehler .symbol-finger { color: var(--gefahr); }
+.platzhalter { padding: 48px 80px; }
+.platzhalter h1 { font-size: 48px; }
 .fuss { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 16px; height: 120px; padding: 0 40px 0 80px; border-top: 1px solid var(--linie); }
+/* Zwei Knöpfe: der erste links, der letzte rechts */
+.fuss > :first-child:not(:only-child) { margin-right: auto; }
 .aus { flex: 1; display: grid; place-items: center; background: #000; color: var(--gedaempft); }

@@ -24,7 +24,8 @@ Unter Windows scheitert Vitest, wenn der Pfad mit kleinem Laufwerksbuchstaben be
 | `apps/ui/js/komponenten.js` | Kopfzeile, Knopf, Kachel, Listenzeile, Chip, Textfeld, Suchfeld, Dialog, Hinweisband, Leer- und Fehlerzustand, Fortschrittsliste |
 | `apps/ui/js/seiten/` | Eine Datei je Bildschirm |
 | `apps/ui/js/router.js`, `zustand.js`, `api.js` | Seitenwechsel, Zustand vom Server, Aufrufe |
-| `apps/ui/js/rechte.js` | Tabelle Recht → Rollen |
+| `apps/ui/js/rechte.js` | `darf(person, recht)` für die Anzeige |
+| `apps/ersatz-server/src/rechte.ts` | Rechte, Rollen und die Prüfung `verlangt(sim, recht)` |
 | `apps/ui/symbole.svg` | Zeichen und Symbole aus den Entwürfen |
 | `apps/ersatz-server/` | Ersatz-Server und Simulation |
 | `openapi.yaml` | Vertrag; `vertrag.test.ts` hält Datei und Server gleich |
@@ -34,4 +35,21 @@ Unter Windows scheitert Vitest, wenn der Pfad mit kleinem Laufwerksbuchstaben be
 - Kein Build, keine CDNs, keine externen Schriften, keine Telemetrie.
 - CSP ohne Inline-Skripte und `style`-Attribute; Elemente entstehen über `dom.js`, nie über `innerHTML`.
 - Fehlt ein Recht, fehlt der Knopf. `rechte.js` steuert nur die Anzeige, der Server setzt durch.
-- Neue Route: zuerst in `openapi.yaml` mit `x-recht`.
+- Neue Route: zuerst in `openapi.yaml` mit `x-recht`, im Server mit `verlangt(sim, "<recht>")`.
+- Neue Seite: in `app.js` eintragen. Ohne Anmeldung ist sie nur erreichbar, wenn sie in `OFFEN` steht.
+
+## Anmeldung und Rechte
+
+Der Sensor wird so simuliert: `/sim` legt einen Finger für 5 Sekunden auf, `status.finger` meldet ihn, der Sperrbildschirm ruft `POST /api/koffer/finger` ohne Body auf. Die Antwort setzt das Sitzungs-Cookie.
+
+| Recht | Wofür | Entwickler | Lagerleitung | Mitglied |
+|---|---|---|---|---|
+| `koffer.zugang` | anmelden, Startseite, Lager heute, Wissen, Karten, KI, Notfall ohne Blatt, Netz, Handys, Lager anzeigen | ja | ja | je Person |
+| `gesundheit.lesen` | Notfallblatt, Medikamentenabgabe | ja | ja | je Person |
+| `ecamp.aktualisieren` | Programm aktualisieren | ja | ja | nein |
+| `finger.verwalten` | Fingerabdrücke im Lager | ja | ja | nein |
+| `lager.zurueckgeben` | Lager zurückgeben | ja | ja | nein |
+| `system.verwalten` | System anzeigen, neu starten | ja | ja | nein |
+| `entwickler` | Lager verwerfen, Fingerabdrücke ohne Lager, Systemupdate, WLAN-Passwort, Entwicklermodus | ja | nein | nein |
+
+Ohne geladenes Lager hat nur der Entwickler Rechte.

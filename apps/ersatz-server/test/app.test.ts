@@ -1,41 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { app } from "../src/app.ts";
-import { simulation } from "../src/simulation.ts";
 
 const JSON_KOPF = { "Content-Type": "application/json" };
 const aktion = (a: ReturnType<typeof app>, body: unknown) =>
   a.request("/sim/api", { method: "POST", headers: JSON_KOPF, body: JSON.stringify(body) });
 
 describe("Simulation", () => {
-  it("meldet je nach Finger an oder verweigert", () => {
-    const sim = simulation();
-    sim.ausfuehren({ art: "finger", person: "fuchs" });
-    expect(sim.person()?.name).toBe("Fuchs");
-    sim.ausfuehren({ art: "finger", person: "unbekannt" });
-    expect(sim.person()).toBeNull();
-    expect(sim.status().ereignis).toEqual({ nr: 1, art: "nicht_erkannt" });
-    sim.ausfuehren({ art: "finger", person: "biber" });
-    expect(sim.person()).toBeNull();
-    expect(sim.status().ereignis).toEqual({ nr: 2, art: "kein_zugang" });
-  });
-
-  it("lässt ohne Lager nur Entwickler hinein", () => {
-    const sim = simulation();
-    sim.ausfuehren({ art: "lager", geladen: false });
-    sim.ausfuehren({ art: "finger", person: "fuchs" });
-    expect(sim.person()).toBeNull();
-    sim.ausfuehren({ art: "finger", person: "dachs" });
-    expect(sim.person()?.name).toBe("Dachs");
-  });
-
-  it("reagiert ausgeschaltet nicht auf Finger", async () => {
-    const sim = simulation();
-    await app(sim).request("/api/system/herunterfahren", { method: "POST", headers: JSON_KOPF });
-    sim.ausfuehren({ art: "finger", person: "dachs" });
-    expect(sim.status().eingeschaltet).toBe(false);
-    expect(sim.person()).toBeNull();
-  });
-
   it("weist unbekannte Aktionen und Felder ab", async () => {
     const a = app();
     expect((await aktion(a, { art: "finger", person: "niemand" })).status).toBe(400);

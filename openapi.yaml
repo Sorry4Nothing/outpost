@@ -5,7 +5,9 @@ info:
   description: >
     Schnittstellen, die der Ersatz-Server bereitstellt und später das Cevi-OS-Backend im Koffer.
     Der Koffer hört nur auf 127.0.0.1. «x-recht» nennt, wer eine Route aufrufen darf:
-    «offen» (auch am Sperrbildschirm) oder «angemeldet».
+    «offen» (auch am Sperrbildschirm) oder der Name eines Rechts (siehe Schema «Recht»).
+    Ohne Sitzung antwortet eine geschützte Route mit 401, ohne das Recht mit 403.
+    Die Sitzung steckt im Cookie «sitzung» (httpOnly, SameSite=Strict).
     Die Routen unter /sim steuern nur die Simulation und gehören nicht zum Vertrag.
 paths:
   /api/koffer/status:
@@ -21,7 +23,7 @@ paths:
   /api/koffer/ich:
     get:
       summary: Die angemeldete Person
-      x-recht: angemeldet
+      x-recht: koffer.zugang
       responses:
         "200":
           description: Angemeldete Person
@@ -30,6 +32,39 @@ paths:
               schema: { $ref: "#/components/schemas/Person" }
         "401":
           description: Niemand ist angemeldet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "403":
+          description: Recht fehlt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+  /api/koffer/finger:
+    post:
+      summary: Anmelden mit dem Finger, der auf dem Sensor liegt
+      description: >
+        Ohne Body; wer sich anmeldet, bestimmt allein der Sensor. Jeder gelesene Finger beendet die
+        bisherige Sitzung, jede Anmeldung bekommt eine neue Kennung. «Status.finger» sagt, wann der Aufruf lohnt.
+      x-recht: offen
+      responses:
+        "200":
+          description: Angemeldet; setzt das Cookie «sitzung»
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Person" }
+        "401":
+          description: Fingerabdruck nicht erkannt (NICHT_ERKANNT)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "403":
+          description: Person hat keinen Zugang zum Koffer (KEIN_ZUGANG); «meldung» ist der Text für den Bildschirm
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "409":
+          description: Kein Finger auf dem Sensor (KEIN_FINGER)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Fehler" }
@@ -48,10 +83,11 @@ components:
     Status:
       type: object
       additionalProperties: false
-      required: [netz, eingeschaltet, lager, ereignis]
+      required: [netz, eingeschaltet, lager, ereignis, finger]
       properties:
         netz: { type: string, enum: [kabel, wlan, keins] }
         eingeschaltet: { type: boolean }
+        finger: { type: boolean, description: Auf dem Sensor liegt ein noch nicht gelesener Finger. }
         lager:
           description: Geladenes Lager. Solange eines geladen ist, ist die Sync-Taste gesperrt.
           oneOf:
@@ -65,30 +101,42 @@ components:
     Lager:
       type: object
       additionalProperties: false
-      required: [name, tag, tage, teilnehmende]
+      required: [name, tag, tage, teilnehmende, synchronisiert]
       properties:
         name: { type: string }
         tag: { type: integer, minimum: 1 }
         tage: { type: integer, minimum: 1 }
         teilnehmende: { type: integer, minimum: 0 }
+        synchronisiert: { type: string, description: "Letzter Sync, ISO 8601" }
     Ereignis:
       type: object
       additionalProperties: false
       required: [nr, art]
       properties:
         nr: { type: integer, minimum: 1 }
-        art: { type: string, enum: [nicht_erkannt, kein_zugang, sync] }
+        art: { type: string, enum: [sync] }
     Person:
       type: object
       additionalProperties: false
-      required: [id, name, funktion, rollen]
+      required: [id, name, funktion, rolle, rechte]
       properties:
         id: { type: string }
         name: { type: string }
         funktion: { type: string }
-        rollen:
+        rolle: { type: string, enum: [entwickler, lagerleitung, mitglied] }
+        rechte:
           type: array
-          items: { type: string, enum: [entwickler, lagerleitung, sonderzugriff, leitung] }
+          items: { $ref: "#/components/schemas/Recht" }
+    Recht:
+      type: string
+      enum:
+        - koffer.zugang
+        - gesundheit.lesen
+        - ecamp.aktualisieren
+        - finger.verwalten
+        - lager.zurueckgeben
+        - system.verwalten
+        - entwickler
     Angenommen:
       type: object
       additionalProperties: false

@@ -9,6 +9,7 @@ function zeigen(s) {
     s.lager ? s.lager.name : "kein Lager",
     `angemeldet: ${person}`,
     s.ereignis && `letztes Ereignis: ${s.ereignis.art} (${s.ereignis.nr})`,
+    s.finger && "Finger auf dem Sensor",
     s.fehler && "API-Fehler an",
   ]
     .filter(Boolean)

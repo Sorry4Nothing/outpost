@@ -2,24 +2,48 @@
 import { anfrage } from "./api.js";
 
 const TAKT = 1000;
+// Danach steht wieder «Finger auflegen», damit kein Name auf dem Sperrbildschirm bleibt
+const FEHLER_DAUER = 20_000;
 
-export const zustand = { status: null, person: null, verbunden: true };
+// anmeldung: letzter abgewiesener Finger ({ nr, code, meldung, bis }) oder null
+export const zustand = { status: null, person: null, anmeldung: null, verbunden: true };
 let hoerer = () => {};
 let bisher = "";
+let versuche = 0;
+
+// 401 heisst «niemand angemeldet»; jeder andere Fehler zählt als fehlende Verbindung
+const ich = () =>
+  anfrage("GET", "/api/koffer/ich").catch((f) => {
+    if (f.status === 401) return null;
+    throw f;
+  });
+
+async function anmelden() {
+  try {
+    const person = await anfrage("POST", "/api/koffer/finger");
+    zustand.anmeldung = null;
+    return person;
+  } catch (f) {
+    // 409: Der Finger ist schon gelesen oder wieder weg
+    if (f.code === "KEIN_FINGER") return null;
+    if (f.code !== "NICHT_ERKANNT" && f.code !== "KEIN_ZUGANG") throw f;
+    zustand.anmeldung = { nr: ++versuche, code: f.code, meldung: f.message, bis: Date.now() + FEHLER_DAUER };
+    return null;
+  }
+}
 
 export async function abfragen() {
   try {
     const status = await anfrage("GET", "/api/koffer/status");
-    // 401 heisst «niemand angemeldet»; jeder andere Fehler zählt als fehlende Verbindung
-    const person = await anfrage("GET", "/api/koffer/ich").catch((f) => {
-      if (f.status === 401) return null;
-      throw f;
-    });
+    let person = await ich();
+    // Nur ohne Sitzung liest die Oberfläche den Sensor
+    if (!person && status.finger) person = await anmelden();
     Object.assign(zustand, { status, person, verbunden: true });
   } catch {
     // Ohne Antwort gilt niemand als angemeldet
     Object.assign(zustand, { person: null, verbunden: false });
   }
+  if (zustand.person || Date.now() >= zustand.anmeldung?.bis) zustand.anmeldung = null;
   const jetzt = JSON.stringify(zustand);
   if (jetzt !== bisher) {
     bisher = jetzt;
