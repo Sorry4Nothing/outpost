@@ -3,7 +3,9 @@ paths:
   /api/lager/notfall:
     get:
       summary: Lageradresse und Lagerkontakte
-      description: Notrufnummern und Ablauf stehen fest in der Oberfläche, damit sie auch ohne Antwort zu sehen sind.
+      description: >-
+        Notrufnummern und Ablauf stehen fest in der Oberfläche und bleiben sichtbar, wenn allein diese Route
+        scheitert. Fällt der Server ganz aus, kommt der Sperrbildschirm.
       x-recht: koffer.zugang
       responses:
         "200":

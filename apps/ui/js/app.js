@@ -20,6 +20,8 @@ const ansage = document.querySelector("#ansage");
 const leiste = el("div", { class: "band-leiste" }, hinweisband("Keine Verbindung zum Koffer.", "fehler"));
 let wer = null;
 let angesagt = 0;
+// Nummer des zuletzt gesehenen Drucks auf die Sync-Taste
+let sync = null;
 // Die Seite, die gerade steht
 let steht = null;
 
@@ -32,13 +34,16 @@ function zeigen({ seite, teile }, gewechselt) {
   }
   const personGewechselt = (person?.id ?? null) !== wer;
   wer = person?.id ?? null;
-  // Nach An- oder Abmeldung bleibt nichts von vorher stehen, weder Dialog noch Unterseite
-  if (personGewechselt) {
+  const nr = status ? (status.ereignis?.nr ?? 0) : sync;
+  const gedrueckt = sync !== null && nr > sync;
+  sync = nr;
+  // Nach An- oder Abmeldung bleibt nichts von vorher stehen, weder Dialog noch Unterseite; die Sync-Taste ebenso
+  if (personGewechselt || gedrueckt) {
     for (const d of document.querySelectorAll("dialog")) {
       d.close();
       d.remove();
     }
-    gehe("/");
+    gehe(gedrueckt ? "/lager-holen" : "/");
   }
   seite = seitenwahl(seite, { angemeldet: !!person, personGewechselt, start: SEITEN["/"], sperre, offen: OFFEN });
   if (verbunden) leiste.remove();
@@ -65,6 +70,7 @@ function bauen(seite, teile, neueSeite) {
   for (const kind of [...document.body.children]) {
     if (kind !== ansage && kind !== leiste && !dialoge.includes(kind)) kind.remove();
   }
+  zustand.sensorBelegt = zustand.seiteBleibt = false;
   const ansicht = seite(zustand, teile);
   const bleibend = !Array.isArray(ansicht);
   steht = { seite, nachfuehren: bleibend ? ansicht.nachfuehren : null };

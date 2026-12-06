@@ -62,7 +62,12 @@ Was der Kern den Modulen gibt:
 - Server: `sim.status()`, `sim.netzStand()`, `sim.setzeLager(lager | null)`, `sim.fingerLesen()` (Bestätigung per Finger). Ein Modul kann `knoepfe` und `stand` für `/sim` anbieten und mit `lagerWeg()` seine Lagerdaten löschen.
 - Oberfläche: Eine Seite unter `/wissen` bekommt für `#/wissen/medikamente/12` als zweites Argument `["medikamente", "12"]`. Variablen ausserhalb der Seitenfunktion überleben das Abmelden: dort nie Personendaten ablegen.
 
-Noch nicht vorgesehen: Reagiert eine Seite am Sperrbildschirm selbst auf den Finger (Lager verwerfen, Issue #4), muss `zustand.js` solange auf die Anmeldung verzichten.
+Eine Seite kann beim Bauen oder später setzen (`app.js` setzt beides vor jedem Bauen zurück):
+
+- `zustand.sensorBelegt`: Der Finger meldet niemanden an, die Seite liest ihn selbst (Lager verwerfen).
+- `zustand.seiteBleibt`: Der schwarze Bildschirm führt nicht auf `/` (laufendes Lager holen).
+
+Die Sync-Taste beendet die Sitzung im Server und führt auf `#/lager-holen`. Ein Modul erfährt davon mit `sync()`.
 
 ## Seiten und Zustand
 
@@ -103,4 +108,4 @@ Der Sensor wird so simuliert: `/sim` legt einen Finger für 5 Sekunden auf, `sta
 
 Ohne geladenes Lager hat nur der Entwickler Rechte.
 
-Ohne Anmeldung offen: Status, Finger, Herunterfahren und «WLAN verbinden» (`/api/netz`, `/api/netz/wlans`, `/api/netz/verbinden`). Die Simulation kennt vier feste WLANs; das Passwort steht unter `/sim`.
+Ohne Anmeldung offen: Status, Finger, Herunterfahren und «WLAN verbinden» (`/api/netz`, `/api/netz/wlans`, `/api/netz/verbinden`). Ebenfalls offen ist Lager holen (`/api/lager-holen/*`), beginnen lässt es sich aber nur nach der Sync-Taste; `DELETE /api/lager` prüft den Finger auf dem Sensor. Die Simulation kennt vier feste WLANs; das Passwort steht unter `/sim`.

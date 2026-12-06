@@ -9,6 +9,11 @@ export type Modul = {
   knoepfe?: Record<string, () => void>;
   // Kurzer Stand neben den Knöpfen unter /sim
   stand?(): string;
+  // Die Sync-Taste wurde gedrückt
+  sync?(): void;
+  // Jemand hat sich angemeldet oder der Koffer fährt herunter: offene Freigaben verfallen
+  angemeldet?(): void;
+  heruntergefahren?(): void;
   // Alles löschen, was zum Lager gehört (Rückgabe, Verwerfen)
   lagerWeg?(): void;
 };

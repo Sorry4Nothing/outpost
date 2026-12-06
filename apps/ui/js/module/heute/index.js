@@ -1,4 +1,7 @@
-// Issue #5: Lager heute. Eigene Seiten dieses Moduls gehören in diesen Ordner, die Gestaltung nach css/module/heute.css.
-import { folgt } from "../../seiten/folgt.js";
+// Lager heute: #/heute, #/heute/<datum> und #/heute/punkt/<id>
+import { liste } from "./liste.js";
+import { punkt } from "./punkt.js";
 
-export default { seiten: { "/heute": folgt("Lager heute") } };
+const heute = (zustand, teile) => (teile[0] === "punkt" ? punkt(zustand, teile[1]) : liste(zustand, teile[0]));
+
+export default { seiten: { "/heute": heute } };

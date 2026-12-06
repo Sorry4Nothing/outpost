@@ -7,7 +7,8 @@ import { knopf, kopfzeile, suchfeld, zeile } from "../../komponenten.js";
 import { darf } from "../../rechte.js";
 import { gehe } from "../../router.js";
 
-// Fest in der Oberfläche: Nummern und Ablauf stehen auch, wenn der Server nicht antwortet
+// Fest in der Oberfläche: Nummern und Ablauf stehen auch, wenn allein /api/lager/notfall scheitert.
+// Fällt der Server ganz aus, kommt der Sperrbildschirm.
 const ABLAUF = [
   ["Sichern und helfen", "Ruhe bewahren, Unfallstelle sichern, Erste Hilfe leisten."],
   ["Notruf wählen", "Lageradresse und Zufahrt durchgeben."],

@@ -14,7 +14,7 @@ const signal = (stufe) =>
   );
 
 // Bleibende Seite: Auswahl und Passwort überstehen das Abfragen des Zustands
-export function wlan({ status, person }) {
+export function wlan({ status, person }, _teile, zurueck = () => gehe("/")) {
   const kabel = el("span");
   const liste = el("div", { class: "wlan-netze" }, el("p", { class: "gedaempft" }, "Suche WLAN …"));
   const rechts = el("section", { class: "wlan-zugang" });
@@ -78,7 +78,7 @@ export function wlan({ status, person }) {
     }
     const meldung = el("div", { role: "status" });
     const ja = knopf("Verbinden", { art: "primaer", symbolName: "wlan", type: "submit" });
-    const knoepfe = el("div", { class: "wlan-knoepfe" }, ja, knopf("Abbrechen", { onclick: () => gehe("/") }));
+    const knoepfe = el("div", { class: "wlan-knoepfe" }, ja, knopf("Abbrechen", { onclick: zurueck }));
     let feld = null;
     let passwort = null;
     hilfe = null;
@@ -154,7 +154,7 @@ export function wlan({ status, person }) {
 
   return {
     elemente: [
-      kopfzeile({ variante: "unterseite", titel: "WLAN verbinden", status, person, zurueck: () => gehe("/") }),
+      kopfzeile({ variante: "unterseite", titel: "WLAN verbinden", status, person, zurueck }),
       el(
         "main",
         { class: "seite wlan" },

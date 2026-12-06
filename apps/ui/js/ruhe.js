@@ -15,7 +15,8 @@ export function ruheWaechter() {
     // Nie schwarz über einer laufenden Sitzung: erst abmelden, in der nächsten Runde abdunkeln
     if (zustand.person) return void abmelden();
     for (const d of document.querySelectorAll("dialog")) d.close();
-    gehe("/");
+    // Ein laufendes Lager holen steht beim Wecken noch da
+    if (!zustand.seiteBleibt) gehe("/");
     decke = dunkel();
   }, 1000);
 }
