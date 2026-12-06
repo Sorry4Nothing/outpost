@@ -1,0 +1,7 @@
+body { margin: 0; padding: 24px; background: var(--grund); color: var(--schrift); font: 18px/1.5 var(--text); }
+h1, h2 { font-family: var(--titel); }
+h2 { margin-bottom: 8px; }
+a { color: var(--akzent); }
+.reihe { display: flex; flex-wrap: wrap; gap: 8px; }
+button { min-height: 56px; padding: 0 20px; border: 1px solid var(--linie-feld); border-radius: var(--radius); background: var(--flaeche); color: inherit; font: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--akzent); outline-offset: 2px; }

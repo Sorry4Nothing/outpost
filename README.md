@@ -6,4 +6,4 @@ Oberfläche und Ersatz-Server für Outpost, den tragbaren Offline-Koffer für Ce
 - `apps/ersatz-server`: simuliert Hardware und Cevi-OS-Backend, bis beides da ist.
 - `openapi.yaml`: Schnittstellen des Ersatz-Servers.
 
-Der Aufbau folgt in den Issues.
+Starten, Aufbau und Regeln: [docs/oberflaeche.md](docs/oberflaeche.md).

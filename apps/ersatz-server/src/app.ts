@@ -1,0 +1,84 @@
+// Ersatz-Server: die API aus openapi.yaml, die Simulation unter /sim und die statische Oberfläche
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { serveStatic } from "@hono/node-server/serve-static";
+import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { csrf } from "hono/csrf";
+import { HTTPException } from "hono/http-exception";
+import { aktion, simulation } from "./simulation.ts";
+
+const UI = fileURLToPath(new URL("../../ui", import.meta.url));
+const SERVER = fileURLToPath(new URL("..", import.meta.url));
+
+const CSP = [
+  "default-src 'none'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "form-action 'none'",
+  "base-uri 'none'",
+  "frame-ancestors 'none'",
+].join("; ");
+
+const fehler = (code: string, meldung: string) => ({ code, meldung });
+
+export function app(sim = simulation()) {
+  const a = new Hono();
+
+  a.onError((e, c) => {
+    // csrf() und bodyLimit() bringen ihre Antwort mit
+    if (e instanceof HTTPException) return e.getResponse();
+    console.error(e);
+    return c.json(fehler("INTERN", "Interner Fehler"), 500);
+  });
+
+  a.use(async (c, next) => {
+    // Nur der Koffer selbst: schützt gegen DNS-Rebinding aus fremden Seiten
+    if (!["localhost", "127.0.0.1"].includes(new URL(c.req.url).hostname)) {
+      return c.json(fehler("HOST", "Unbekannter Host"), 403);
+    }
+    await next();
+    c.header("Content-Security-Policy", CSP);
+    c.header("X-Content-Type-Options", "nosniff");
+    c.header("Cache-Control", "no-store");
+  });
+  a.use(csrf());
+  a.use(bodyLimit({ maxSize: 16 * 1024 }));
+
+  a.use("/api/*", async (c, next) => {
+    if (sim.fehlerAn()) return c.json(fehler("SIM_FEHLER", "Simulierter Fehler"), 500);
+    await next();
+  });
+
+  a.get("/api/koffer/status", (c) => c.json(sim.status()));
+  a.get("/api/koffer/ich", (c) => {
+    const person = sim.person();
+    return person ? c.json(person) : c.json(fehler("NICHT_ANGEMELDET", "Niemand ist angemeldet"), 401);
+  });
+  a.post("/api/system/herunterfahren", (c) => {
+    sim.herunterfahren();
+    return c.json({ angenommen: true }, 202);
+  });
+
+  a.get("/sim/api", (c) => c.json(sim.alles()));
+  a.post("/sim/api", async (c) => {
+    const eingabe = aktion.safeParse(await c.req.json().catch(() => null));
+    if (!eingabe.success) return c.json(fehler("EINGABE", "Unbekannte Aktion"), 400);
+    sim.ausfuehren(eingabe.data);
+    return c.json(sim.alles());
+  });
+  a.use("/sim", serveStatic({ root: SERVER }));
+  a.use("/sim/*", serveStatic({ root: SERVER }));
+
+  // Die Tastenkürzel der Simulation hängt nur der Ersatz-Server an; in apps/ui steht davon nichts
+  a.on("GET", ["/", "/index.html"], async (c) => {
+    const seite = await readFile(`${UI}/index.html`, "utf8");
+    return c.html(seite.replace("</head>", '<script type="module" src="/sim/tasten.js"></script>\n</head>'));
+  });
+  a.use("*", serveStatic({ root: UI }));
+
+  return a;
+}
