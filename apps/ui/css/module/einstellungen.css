@@ -1,0 +1,69 @@
+/* Einstellungen: nur Regeln dieses Moduls */
+.einstellungen { display: grid; grid-template-columns: 320px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 50px; padding: 22px 40px 0; }
+.einstellungen-nav { display: flex; flex-direction: column; gap: 4px; padding-top: 6px; overflow: auto; }
+.einstellungen-nav button { display: flex; flex: none; align-items: center; gap: 18px; min-height: 64px; padding: 0 20px; border: 0; border-radius: var(--radius); background: transparent; color: var(--gedaempft); text-align: left; }
+.einstellungen-nav button[aria-current="page"] { background: var(--flaeche-2); color: var(--schrift); }
+.einstellungen-nav button:disabled { cursor: default; opacity: 0.4; }
+.einstellungen-nav button:focus-visible { outline-offset: -3px; }
+
+/* Seitlicher Innenabstand, damit der Fokusrahmen beim Scrollen nicht abgeschnitten wird */
+.einstellungen-inhalt { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow: auto; padding: 6px 40px 32px 6px; }
+.einstellungen-inhalt > * { flex: none; }
+.einstellungen-inhalt > h2 { font-size: 40px; }
+.einstellungen-einleitung, .einstellungen-fussnote { font-size: 17px; }
+.einstellungen-kopfzeile { padding-top: 12px; font-size: 17px; font-weight: 400; color: var(--gedaempft); }
+
+.einstellungen-reihe { display: flex; align-items: center; gap: 24px; min-height: 67px; padding: 5px 0; border-bottom: 1px solid var(--linie); }
+.einstellungen-reihe dt { flex: 0 0 240px; font-size: 19px; color: var(--gedaempft); }
+.einstellungen-reihe dd { margin: 0; }
+.einstellungen-reihe .einstellungen-wert { flex: 1; min-width: 0; font-size: 21px; overflow-wrap: anywhere; }
+
+.einstellungen-karte { display: flex; flex-direction: column; padding: 24px 24px 12px; border: 1px solid var(--linie); border-radius: var(--radius-gross); }
+.einstellungen-karte h3 { font-size: 17px; font-weight: 400; color: var(--gedaempft); }
+.einstellungen-ap { display: flex; align-items: flex-start; gap: 32px; }
+.einstellungen-ap dl { flex: 1; min-width: 0; }
+.einstellungen-ap figure { display: flex; flex-direction: column; gap: 8px; width: 180px; margin: 0; font-size: 15px; }
+.einstellungen-ap img { width: 180px; height: 180px; border-radius: var(--radius-klein); image-rendering: pixelated; }
+
+.einstellungen-treffer { padding: 4px 16px 8px; border: 1px solid var(--linie); border-radius: var(--radius); }
+.einstellungen-treffer p { padding: 12px 0; }
+.einstellungen-person { display: grid; grid-template-columns: minmax(0, 1fr) 180px 170px; align-items: center; gap: 16px; min-height: 77px; padding: 8px 0; border-bottom: 1px solid var(--linie); }
+.einstellungen-treffer li:last-child { border-bottom: 0; }
+.einstellungen-gut { color: var(--ok); }
+.einstellungen-offen { color: var(--akzent); }
+
+.einstellungen-handys { border-collapse: collapse; text-align: left; }
+.einstellungen-handys th, .einstellungen-handys td { padding: 12px 0; border-bottom: 1px solid var(--linie); text-align: left; font-weight: 400; font-size: 18px; }
+.einstellungen-handys thead th { padding-top: 0; border-bottom: 0; font-size: 16px; color: var(--gedaempft); }
+.einstellungen-handys th:first-child { width: 100%; }
+.einstellungen-handys td { padding-right: 32px; white-space: nowrap; }
+.einstellungen-handys td:last-child { padding-right: 0; }
+
+.einstellungen-grund { display: flex; align-items: center; gap: 12px; }
+.einstellungen-grund .symbol { color: var(--akzent); }
+
+/* Fingerabdruck erfassen */
+.einstellungen-erfassen { display: grid; grid-template-columns: 460px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 64px; padding: 40px 80px 40px 40px; }
+.einstellungen-liste { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.einstellungen-liste > h2 { padding: 0 20px; font-size: 18px; font-weight: 400; }
+.einstellungen-auswahl { overflow: auto; padding: 6px; }
+.einstellungen-auswahl .zeile { border-bottom: 0; border-radius: var(--radius); }
+.einstellungen-sensor { display: flex; flex-direction: column; align-items: center; gap: 28px; min-height: 0; overflow: auto; padding: 32px; border-radius: var(--radius-gross); background: var(--flaeche); text-align: center; }
+/* Mittig, ohne dass bei wenig Höhe oben etwas unerreichbar wird */
+.einstellungen-sensor > :first-child { margin-top: auto; }
+.einstellungen-sensor > :last-child { margin-bottom: auto; }
+.einstellungen-sensor > * { flex-shrink: 0; }
+.einstellungen-punkte { display: flex; gap: 12px; }
+.einstellungen-punkte span { width: 18px; height: 18px; border-radius: 50%; background: var(--linie); }
+.einstellungen-punkte .einstellungen-voll { background: var(--akzent); }
+.einstellungen-anleitung h2 { margin-bottom: 20px; font-size: 40px; }
+.einstellungen-anleitung p { font-size: 22px; color: var(--gedaempft); }
+
+/* Dialoge mit Liste oder Bildschirmtastatur brauchen mehr Platz */
+.einstellungen-dialog { width: 960px; max-height: calc(100vh - 40px); overflow: auto; }
+.einstellungen-dialog[open] { gap: 16px; padding: 40px 48px; }
+.einstellungen-dialog .symbol-gross { color: var(--akzent); }
+.einstellungen-folgen { display: flex; flex-direction: column; gap: 4px; padding-left: 24px; list-style: disc; font-size: 22px; }
+.einstellungen-finger { display: flex; flex: 1; align-items: center; gap: 14px; font-size: 22px; }
+.einstellungen-finger .symbol { width: 28px; height: 38px; color: var(--akzent); }
+.einstellungen-dialog .dialog-knoepfe .knopf:last-child:not(:first-child) { flex: 0 0 auto; }

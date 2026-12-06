@@ -1,5 +1,6 @@
 // Basis-Komponenten. Jede Funktion gibt ein fertiges Element zurück; die Gestaltung steht in css/basis.css.
 import { el, symbol } from "./dom.js";
+import { abmelden } from "./zustand.js";
 
 const NETZ = {
   kabel: ["kabel", "Kabel"],
@@ -31,9 +32,14 @@ export function knopf(text, { art = "sekundaer", symbolName, klein, onclick, lab
   );
 }
 
+// Eigene Funktion: Bleibende Seiten tauschen nur diese Angabe aus (app.js)
+export function netzanzeige(netz) {
+  const [name, text] = NETZ[netz] ?? NETZ.keins;
+  return el("span", { class: "kopf-angabe kopf-netz" }, symbol(name), text);
+}
+
 // Kopfzeile in drei Varianten: «start» (Start und Sperre), «unterseite» und «rot» (Notfall, Erste Hilfe)
-export function kopfzeile({ variante = "start", titel, zurueck, person, status, beiAbmelden }) {
-  const [netzSymbol, netzText] = NETZ[status?.netz] ?? NETZ.keins;
+export function kopfzeile({ variante = "start", titel, zurueck, person, status }) {
   const start = variante === "start";
   return el(
     "header",
@@ -50,14 +56,15 @@ export function kopfzeile({ variante = "start", titel, zurueck, person, status, 
     el(
       "div",
       { class: "kopf-seite kopf-rechts" },
-      el("span", { class: "kopf-angabe" }, symbol(netzSymbol), netzText),
+      netzanzeige(status?.netz),
       person &&
         el(
           "span",
           { class: "kopf-angabe kopf-person" },
+          symbol("finger"),
           [person.name, person.funktion].filter(Boolean).join(" · "),
         ),
-      person && beiAbmelden && knopf("Abmelden", { symbolName: "abmelden", klein: true, onclick: beiAbmelden }),
+      person && knopf("Abmelden", { symbolName: "abmelden", klein: true, onclick: abmelden }),
       uhr("kopf-uhr"),
       !start && el("span", { role: "img", "aria-label": "Outpost" }, symbol("outpost", "zeichen")),
     ),

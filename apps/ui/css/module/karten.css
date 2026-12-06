@@ -1,0 +1,45 @@
+/* Karten: nur Regeln dieses Moduls */
+/* MapLibre aus dem npm-Paket, vom Server unter /vendor ausgeliefert; eigene Regeln darunter gehen vor */
+@import url("/vendor/maplibre/maplibre-gl.css");
+
+.karten { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 420px; grid-template-rows: minmax(0, 1fr); }
+.karten-detail { grid-template-columns: minmax(0, 1fr) 460px; }
+.karten-flaeche { position: relative; overflow: hidden; background: #ece8de; color: var(--schrift); }
+.karten-karte { position: absolute; inset: 0; font: inherit; }
+/* Der Fokusrahmen liegt innen und dunkel: Akzent auf der hellen Karte wäre zu schwach */
+.karten-karte canvas:focus-visible { outline: 4px solid var(--grund); outline-offset: -4px; }
+.karten-ausfall { position: absolute; inset: 0; padding: 0 40px; background: var(--grund); }
+
+.karten-wahl { position: absolute; top: 20px; left: 20px; display: flex; gap: 8px; }
+.karten-wahl .chip { border-color: transparent; background: var(--grund); }
+.karten-wahl .chip[aria-pressed="true"] { border-color: var(--grund); background: var(--schrift); }
+.karten-zoom { position: absolute; top: 20px; right: 20px; display: flex; flex-direction: column; gap: 8px; }
+.karten-zoom .knopf { width: 64px; min-height: 64px; padding: 0; border: 0; background: var(--grund); font-size: 34px; }
+.karten-zoom .knopf:active { background: var(--flaeche-2); }
+.karten-wahl .chip:focus-visible, .karten-zoom .knopf:focus-visible { outline-offset: -6px; }
+.karten-wahl .chip[aria-pressed="true"]:focus-visible { outline-color: var(--grund); }
+.karten-schild { position: absolute; bottom: 16px; padding: 6px 12px; border-radius: 8px; background: var(--grund); font-size: 15px; }
+.karten-quelle { left: 20px; color: var(--gedaempft); }
+.karten-mitte { right: 20px; font-size: 17px; }
+.karten-nadel { color: #1d1d1b; }
+.karten-nadel .symbol { display: block; width: 44px; height: 44px; stroke-width: 2.2; }
+.karten-ortspunkt { width: 18px; height: 18px; border: 4px solid #1d1d1b; border-radius: 50%; background: #fff; }
+
+.karten-seite { display: flex; flex-direction: column; gap: 4px; min-height: 0; overflow: auto; padding: 20px; border-left: 1px solid var(--linie); }
+.karten-gruppe { padding: 6px 4px 4px; font-size: 17px; font-weight: 400; color: var(--gedaempft); }
+.karten-seite .zeile { flex: none; gap: 14px; border-bottom: 0; border-radius: var(--radius); }
+.karten-seite .zeile-titel { font-size: 20px; }
+.karten-strich { flex: none; width: 22px; height: 6px; border-radius: 3px; background: var(--gedaempft); }
+.karten-strich-erste { background: var(--akzent); }
+
+.karten-detail .karten-seite { gap: 18px; padding: 24px; }
+.karten-klein { display: block; font-size: 16px; font-weight: 400; color: var(--gedaempft); }
+.karten-name { font-size: 32px; }
+.karten-angaben { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 0; }
+.karten-angaben dt { font-size: 16px; color: var(--gedaempft); }
+.karten-angaben dd { margin: 0; font-family: var(--titel); font-weight: 600; font-size: 30px; }
+.karten-profil { display: block; width: 100%; height: 130px; margin-top: 6px; }
+.karten-profil-flaeche { fill: var(--flaeche-2); }
+.karten-profil-linie { fill: none; stroke: var(--akzent); stroke-width: 2.5px; }
+.karten-punkt { display: flex; flex-direction: column; padding: 4px 0; font-size: 19px; }
+.karten-stand { margin-top: auto; font-size: 15px; }

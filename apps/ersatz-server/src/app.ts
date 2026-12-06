@@ -4,8 +4,10 @@ import { fileURLToPath } from "node:url";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { deleteCookie, setCookie } from "hono/cookie";
 import { csrf } from "hono/csrf";
 import { HTTPException } from "hono/http-exception";
+import { SITZUNG, verlangt } from "./rechte.ts";
 import { aktion, simulation } from "./simulation.ts";
 
 const UI = fileURLToPath(new URL("../../ui", import.meta.url));
@@ -54,14 +56,33 @@ export function app(sim = simulation()) {
   });
 
   a.get("/api/koffer/status", (c) => c.json(sim.status()));
-  a.get("/api/koffer/ich", (c) => {
-    const person = sim.person();
-    return person ? c.json(person) : c.json(fehler("NICHT_ANGEMELDET", "Niemand ist angemeldet"), 401);
+  a.get("/api/koffer/ich", verlangt(sim, "koffer.zugang"), (c) => c.json(c.var.person));
+  // Steht für den Sensor: Der Body zählt nicht, angemeldet wird nur, wessen Finger aufliegt
+  a.post("/api/koffer/finger", (c) => {
+    const r = sim.anmelden();
+    if (r.art === "kein_finger") return c.json(fehler("KEIN_FINGER", "Kein Finger auf dem Sensor"), 409);
+    if (r.art === "nicht_erkannt") return c.json(fehler("NICHT_ERKANNT", "Fingerabdruck nicht erkannt"), 401);
+    if (r.art === "kein_zugang") return c.json(fehler("KEIN_ZUGANG", r.meldung), 403);
+    // Ohne «Secure»: Der Koffer spricht HTTP und nur über 127.0.0.1
+    setCookie(c, SITZUNG, r.kennung, { httpOnly: true, sameSite: "Strict", path: "/" });
+    return c.json(r.person);
+  });
+  a.post("/api/koffer/abmelden", verlangt(sim, "koffer.zugang"), (c) => {
+    sim.abmelden();
+    deleteCookie(c, SITZUNG, { path: "/" });
+    return c.json({ angenommen: true });
+  });
+  // Nur dieser Aufruf zählt als Eingabe; das Abfragen jede Sekunde hält keine Sitzung offen
+  a.post("/api/koffer/aktiv", verlangt(sim, "koffer.zugang"), (c) => {
+    sim.aktiv();
+    return c.json({ angenommen: true });
   });
   a.post("/api/system/herunterfahren", (c) => {
     sim.herunterfahren();
     return c.json({ angenommen: true }, 202);
   });
+
+  for (const m of sim.module) m.routen(a);
 
   a.get("/sim/api", (c) => c.json(sim.alles()));
   a.post("/sim/api", async (c) => {

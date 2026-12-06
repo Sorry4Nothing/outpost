@@ -1,0 +1,264 @@
+// Bildschirme 25 bis 27: Medikamente. Abgaben nur mit «gesundheit.lesen» (der Server setzt es durch).
+import { anfrage } from "../../api.js";
+import { el, symbol } from "../../dom.js";
+import { chip, dialog, hinweisband, knopf, textfeld, uhrzeit, zeile } from "../../komponenten.js";
+import { darf } from "../../rechte.js";
+import { abschnitt, laden, linkzeile, rahmen, suche, tasten, wann } from "./gemeinsam.js";
+
+export function medikamente(zustand, [id]) {
+  return id ? detail(zustand, id) : uebersicht(zustand);
+}
+
+const leer = (text) => el("p", { class: "gedaempft wissen-leer" }, text);
+
+function uebersicht(zustand) {
+  const r = rahmen(zustand, { titel: "Medikamente", klasse: "wissen" });
+  const zuletzt = el("div");
+  const abgaben = el("div");
+  const gesundheit = darf(zustand.person, "gesundheit.lesen");
+  const ruhe = el(
+    "div",
+    { class: "wissen-spalten wissen-zwei" },
+    abschnitt("Zuletzt nachgeschlagen", zuletzt),
+    gesundheit && abschnitt("Abgaben in diesem Lager", el("p", { class: "wissen-unter" }, "nur mit Gesundheitszugriff"), abgaben),
+  );
+  r.main.append(
+    ...suche({
+      bereich: "medikamente",
+      name: "Name oder Wirkstoff, z. B. Beispiramol",
+      unter: "Beispieldaten mit erfundenen Namen · später die Texte von Swissmedic, Stand beim Lager holen",
+      status: zustand.status,
+      ruhe,
+    }).filter(Boolean),
+  );
+
+  laden(zuletzt, "/api/wissen/zuletzt", ({ eintraege }) => {
+    const liste = eintraege.filter((e) => e.art === "medikamente").slice(0, 5);
+    zuletzt.append(
+      ...(liste.length
+        ? liste.map((e) => linkzeile({ ...e, hinten: el("span", { class: "gedaempft" }, wann(e.zeit)) }))
+        : [leer("Noch nichts nachgeschlagen.")]),
+    );
+  });
+  if (gesundheit) {
+    laden(abgaben, "/api/wissen/abgaben", ({ abgaben: liste }) =>
+      abgaben.append(
+        ...(liste.length
+          ? liste.map((a) =>
+              zeile({
+                titel: `${a.name} · ${a.medikamentName}`,
+                text: `${a.menge}, ${a.grund} · ${a.von}`,
+                hinten: el("span", { class: "zahl gedaempft" }, wann(a.zeit, true)),
+              }),
+            )
+          : [leer("Noch keine Abgaben.")]),
+      ),
+    );
+  }
+  return r;
+}
+
+function detail(zustand, id) {
+  const r = rahmen(zustand, { titel: "Medikamente", zurueck: "/wissen/medikamente", klasse: "wissen wissen-ganz" });
+  const gesundheit = darf(zustand.person, "gesundheit.lesen");
+
+  laden(r.main, `/api/wissen/medikamente/${encodeURIComponent(id)}`, (m) => {
+    const texte = el("div", { class: "wissen-texte" });
+    const zeigen = (teile) =>
+      texte.replaceChildren(
+        ...teile.map((a) =>
+          el("section", { class: a.warnung ? "wissen-gefahr" : undefined }, el("h3", {}, a.titel), el("p", {}, a.text)),
+        ),
+        el("p", { class: "wissen-fuss" }, `Platzhalter · ${m.stand}`),
+      );
+    const fach = chip("Ganzer Text für Fachpersonen", {
+      onclick: () => {
+        const an = fach.getAttribute("aria-pressed") !== "true";
+        fach.setAttribute("aria-pressed", String(an));
+        zeigen(an ? m.fachtext : m.abschnitte);
+      },
+    });
+    zeigen(m.abschnitte);
+
+    const abgaben = el("div", { class: "wissen-liste" });
+    const stand = () =>
+      laden(abgaben, "/api/wissen/abgaben", ({ abgaben: liste }) => {
+        const diese = liste.filter((a) => a.medikament === m.id);
+        abgaben.append(
+          ...(diese.length
+            ? diese.map((a) =>
+                zeile({
+                  titel: a.name,
+                  text: `${a.menge} · ${a.von}`,
+                  hinten: el("span", { class: "zahl gedaempft" }, wann(a.zeit, true)),
+                }),
+              )
+            : [leer("Noch keine Abgaben.")]),
+        );
+      });
+    if (gesundheit) stand();
+
+    r.main.append(
+      el(
+        "div",
+        { class: "wissen-titelband" },
+        el("div", {}, el("h2", { class: "titel" }, m.name), el("p", { class: "gedaempft" }, `Wirkstoff ${m.wirkstoff} · ${m.abgabe}`)),
+        fach,
+      ),
+      el(
+        "div",
+        { class: gesundheit ? "wissen-detail wissen-mit-abgaben" : "wissen-detail" },
+        texte,
+        gesundheit &&
+          el(
+            "aside",
+            { class: "wissen-neben" },
+            abschnitt("Abgaben dieses Medikaments", abgaben),
+            knopf("Abgabe eintragen", { art: "primaer", symbolName: "plus", onclick: () => abgabe(zustand, m, stand) }),
+          ),
+      ),
+    );
+  });
+  return r;
+}
+
+// Bildschirm 27. Ändert sich die Person, entfernt app.js den Dialog mit allen Angaben.
+function abgabe({ status, person }, medikament, gespeichert) {
+  const auswahl = el("select", { id: "wissen-person" }, el("option", { value: "" }, "Person wählen"));
+  const menge = textfeld("Menge");
+  const zeit = textfeld("Uhrzeit", { wert: uhrzeit(new Date()) });
+  const grund = textfeld("Grund");
+  const [mengeFeld, zeitFeld, grundFeld] = [menge, zeit, grund].map((f) => f.querySelector("input"));
+  mengeFeld.maxLength = 40;
+  zeitFeld.maxLength = 5;
+  grundFeld.maxLength = 200;
+
+  const meldung = el("div", { role: "status" });
+  const auszug = el("div", { class: "wissen-auszug", "aria-live": "polite" }, leer("Wähle zuerst die Person."));
+  const tastatur = el("div", { class: "wissen-dialog-tasten" });
+  const speichern = knopf("Abgabe speichern", { art: "primaer", symbolName: "haken", type: "submit" });
+
+  const form = el(
+    "form",
+    {
+      novalidate: true,
+      onsubmit: async (e) => {
+        e.preventDefault();
+        const body = {
+          teilnehmer: auswahl.value,
+          medikament: medikament.id,
+          menge: mengeFeld.value.trim(),
+          uhrzeit: zeitFeld.value.trim(),
+          grund: grundFeld.value.trim(),
+        };
+        const fehlt = [
+          [auswahl, !body.teilnehmer, "Wähle die Person."],
+          [mengeFeld, !body.menge, "Trag die Menge ein."],
+          [zeitFeld, !/^([01]\d|2[0-3]):[0-5]\d$/.test(body.uhrzeit), "Trag die Uhrzeit so ein: 18:15."],
+          [grundFeld, !body.grund, "Trag den Grund ein."],
+        ].find(([, falsch]) => falsch);
+        if (fehlt) {
+          meldung.replaceChildren(hinweisband(fehlt[2], "fehler"));
+          return fehlt[0].focus();
+        }
+        speichern.disabled = true;
+        try {
+          await anfrage("POST", "/api/wissen/abgaben", body);
+          knoten.close();
+          gespeichert();
+        } catch (f) {
+          const text = ["ZUKUNFT", "KEIN_LAGER", "RUECKGABE"].includes(f.code) ? `${f.message}.` : "Speichern hat nicht geklappt.";
+          meldung.replaceChildren(hinweisband(text, "fehler"));
+          speichern.disabled = false;
+        }
+      },
+    },
+    el(
+      "div",
+      { class: "wissen-felder" },
+      el("div", { class: "feld wissen-breit" }, el("label", { class: "feld-name", for: "wissen-person" }, "Person"), auswahl),
+      el(
+        "div",
+        { class: "feld wissen-breit" },
+        el("span", { class: "feld-name" }, "Medikament"),
+        el("p", { class: "wissen-fest" }, `${medikament.name} · ${medikament.wirkstoff}`),
+      ),
+      menge,
+      zeit,
+      el("div", { class: "wissen-breit" }, grund),
+      el("div", { class: "wissen-breit" }, meldung),
+    ),
+    el(
+      "div",
+      { class: "wissen-blatt" },
+      el("h3", { class: "wissen-ueber" }, "Aus dem Gesundheitsblatt"),
+      auszug,
+      el("p", { class: "wissen-fuss" }, `Eingetragen von ${[person.name, person.funktion].join(" · ")}`),
+    ),
+    el("div", { class: "wissen-breit wissen-aktionen" }, speichern),
+    tastatur,
+  );
+
+  const knoten = dialog({ titel: "Abgabe eintragen" });
+  knoten.classList.add("wissen-abgabe");
+  knoten.querySelector("h2").before(el("p", { class: "gedaempft wissen-hinweis" }, "Nur im Lager gespeichert, wird bei der Rückgabe gelöscht"));
+  knoten.querySelector(".dialog-knoepfe").replaceWith(form);
+  knoten.append(knopf("Abbrechen", { art: "text", klein: true, onclick: () => knoten.close() }));
+
+  // Eine Bildschirmtastatur für das Feld, in dem man gerade ist
+  for (const feld of [mengeFeld, zeitFeld, grundFeld]) {
+    feld.addEventListener("focus", () => {
+      const neu = tasten(feld, status);
+      // Der Stand kann sich seit dem Öffnen geändert haben
+      neu.hidden = tastatur.firstChild?.hidden ?? neu.hidden;
+      tastatur.replaceChildren(neu);
+      feld.scrollIntoView({ block: "center" });
+    });
+  }
+  tastatur.append(tasten(mengeFeld, status));
+
+  anfrage("GET", "/api/wissen/teilnehmende").then(
+    ({ teilnehmende }) => {
+      if (!teilnehmende.length) meldung.replaceChildren(hinweisband("Ohne geladenes Lager gibt es keine Abgaben."));
+      auswahl.append(...teilnehmende.map((t) => el("option", { value: t.id }, `${t.name}, ${t.gruppe}`)));
+    },
+    () => meldung.replaceChildren(hinweisband("Die Teilnehmenden lassen sich nicht laden.", "fehler")),
+  );
+
+  auswahl.addEventListener("change", async () => {
+    const wer = auswahl.value;
+    if (!wer) return auszug.replaceChildren(leer("Wähle zuerst die Person."));
+    auszug.replaceChildren(leer("Lädt …"));
+    try {
+      const [blatt, { abgaben }] = await Promise.all([
+        anfrage("GET", `/api/wissen/teilnehmende/${encodeURIComponent(wer)}/gesundheit`),
+        anfrage("GET", "/api/wissen/abgaben"),
+      ]);
+      // Nie die Angaben einer anderen Person zeigen
+      if (auswahl.value !== wer) return;
+      const letzte = abgaben.filter((a) => a.teilnehmer === wer).slice(0, 3);
+      auszug.replaceChildren(
+        el(
+          "p",
+          { class: blatt.rezeptfrei ? "wissen-erlaubt" : "wissen-erlaubt wissen-nicht" },
+          symbol(blatt.rezeptfrei ? "haken" : "warnung"),
+          blatt.rezeptfrei
+            ? "Rezeptfreie Medikamente ohne Rücksprache erlaubt"
+            : "Medikamente nur nach Rücksprache mit den Eltern",
+        ),
+        el("div", { class: "wissen-alarm" }, el("h4", {}, "Allergien"), el("p", {}, blatt.allergien)),
+        abschnitt(
+          "Letzte Abgaben",
+          ...(letzte.length
+            ? letzte.map((a) => el("p", {}, `${wann(a.zeit, true)} · ${a.medikamentName}, ${a.menge}`))
+            : [leer("Keine.")]),
+        ),
+      );
+    } catch {
+      if (auswahl.value === wer) {
+        auszug.replaceChildren(hinweisband("Das Gesundheitsblatt lässt sich nicht laden. Frag vor der Abgabe nach.", "fehler"));
+      }
+    }
+  });
+  auswahl.focus();
+}

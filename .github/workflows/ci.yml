@@ -27,3 +27,13 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm audit --audit-level=high
+      - run: shellcheck deploy/*.sh
+      - run: npm run paket
+      # Fehlt dem Paket eine Abhängigkeit, startet der Server mit reinem Node nicht
+      - name: Paket starten
+        run: |
+          tar -xzf dist/outpost-paket.tar.gz -C "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/outpost-paket/app/apps/ersatz-server"
+          node src/server.ts &
+          curl -fsS -o /dev/null --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8080/api/koffer/status
+          kill %1

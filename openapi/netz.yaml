@@ -1,0 +1,83 @@
+# Teil des Vertrags (siehe openapi.yaml): WLAN verbinden
+paths:
+  /api/netz:
+    get:
+      summary: Netzverbindung des Koffers, auch am Sperrbildschirm
+      x-recht: offen
+      responses:
+        "200":
+          description: Netz
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Netz" }
+  /api/netz/wlans:
+    get:
+      summary: WLAN-Netze in der Nähe
+      x-recht: offen
+      responses:
+        "200":
+          description: Netzliste
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Wlans" }
+  /api/netz/verbinden:
+    post:
+      summary: Mit einem WLAN verbinden
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Zugang" }
+      x-recht: offen
+      responses:
+        "200":
+          description: Verbunden
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Netz" }
+        "400":
+          description: Eingabe ungültig (EINGABE)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "404":
+          description: WLAN nicht in der Liste (UNBEKANNT)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "422":
+          description: Passwort fehlt oder ist falsch (PASSWORT_FALSCH)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+components:
+  schemas:
+    Netz:
+      type: object
+      additionalProperties: false
+      required: [netz, ssid]
+      properties:
+        netz: { type: string, enum: [kabel, wlan, keins] }
+        ssid: { type: [string, "null"], description: Verbundenes WLAN, auch wenn das Kabel Vorrang hat. }
+    Wlans:
+      type: object
+      additionalProperties: false
+      required: [wlans]
+      properties:
+        wlans:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [ssid, signal, gesichert]
+            properties:
+              ssid: { type: string }
+              signal: { type: integer, minimum: 1, maximum: 4 }
+              gesichert: { type: boolean }
+    Zugang:
+      type: object
+      additionalProperties: false
+      required: [ssid]
+      properties:
+        ssid: { type: string, minLength: 1, maxLength: 32 }
+        passwort: { type: string, minLength: 8, maxLength: 63 }

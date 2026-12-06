@@ -22,6 +22,17 @@
 <button type="button" data-aktion='{"art":"netz","netz":"wlan"}'>WLAN</button>
 <button type="button" data-aktion='{"art":"netz","netz":"kabel"}'>Kabel</button>
 </div>
+<p>Passwort aller gesicherten Beispiel-WLANs: <code>lagerfeuer</code></p>
+<h2>Tastatur</h2>
+<div class="reihe">
+<button type="button" data-aktion='{"art":"tastatur","an":true}'>Tastatur angeschlossen</button>
+<button type="button" data-aktion='{"art":"tastatur","an":false}'>Ohne Tastatur</button>
+</div>
+<h2>Abmelden und schwarzer Bildschirm</h2>
+<div class="reihe">
+<button type="button" data-aktion='{"art":"zeiten","abmelden":15,"schwarz":30}'>Kurz: 15 s und 30 s</button>
+<button type="button" data-aktion='{"art":"zeiten","abmelden":300,"schwarz":600}'>Normal: 5 und 10 Minuten</button>
+</div>
 <h2>Lager</h2>
 <div class="reihe">
 <button type="button" data-aktion='{"art":"lager","geladen":true}'>Lager laden</button>
@@ -33,6 +44,7 @@
 <button type="button" data-aktion='{"art":"fehler","an":false}'>API-Fehler aus</button>
 <button type="button" data-aktion='{"art":"strom"}'>Stecker einstecken</button>
 </div>
+<div id="module"></div>
 <h2>Tastenkürzel in der Oberfläche</h2>
 <p>Alt+Umschalt+1 bis 5: Finger auflegen · +0: Finger nicht erkannt · +S: Sync-Taste · +N: Netz wechseln · +F: Fehler an oder aus · +P: Stecker einstecken</p>
 <p><a href="/">Oberfläche</a> · <a href="/sim/muster.html">Musterseite der Komponenten</a></p>

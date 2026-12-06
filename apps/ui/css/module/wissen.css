@@ -1,0 +1,143 @@
+/* Wissen: nur Regeln dieses Moduls */
+.wissen { gap: 20px; padding: 28px 40px 24px; }
+.wissen > * { flex-shrink: 0; }
+/* Seiten mit eigenen Spalten: kein Aussenrand, jede Spalte rollt selbst */
+.wissen-ganz { gap: 0; padding: 0; overflow: hidden; }
+.wissen-ganz > p, .wissen-ganz > .zustand { margin: 0 40px; }
+.wissen-ueber { margin-bottom: 8px; font-size: 18px; font-weight: 400; color: var(--gedaempft); }
+.wissen-unter { font-size: 17px; color: var(--gedaempft); }
+.wissen-fuss { margin-top: auto; font-size: 16px; color: var(--gedaempft); }
+.wissen-ganz > p.wissen-fuss { padding: 14px 0; }
+.wissen-weiter { transform: rotate(180deg); }
+.wissen-spalten { display: grid; gap: 20px 56px; align-items: start; }
+.wissen-zwei { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.wissen-drei { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.wissen-reihe { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.wissen-gefahr .wissen-ueber, .wissen-gefahr .zeile-titel, .wissen-gefahr .kachel-titel, .wissen-gefahr h3 { color: var(--gefahr); }
+.wissen-treffer { padding: 6px; }
+
+/* Übersicht (22) */
+.wissen-start { position: relative; gap: 24px; padding-top: 52px; }
+.wissen-start > .knopf { position: absolute; top: 20px; right: 40px; }
+.wissen-karten { display: grid; gap: 16px; }
+.wissen-karten .kachel { min-height: 180px; }
+.wissen-karten.wissen-drei .kachel { min-height: 220px; }
+.wissen-quelle { font-size: 16px; }
+.wissen-wikipedia { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 12px 26px 12px 0; border-radius: var(--radius-gross); background: var(--flaeche); }
+.wissen-wikipedia > .kachel { flex: 1; }
+
+/* Erste Hilfe (23, 24) */
+.wissen-kopf-ueber { margin-bottom: 6px; font-size: 16px; color: var(--gedaempft); }
+.wissen-kopf-ueber + .kopf-titel { line-height: 1.1; }
+.wissen-karte { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 56px; align-content: start; padding-top: 20px; }
+.wissen-schritte li { display: flex; gap: 20px; padding: 18px 0; border-bottom: 1px solid var(--linie); }
+.wissen-schritte h2 { font-size: 26px; }
+.wissen-nummer { display: grid; flex: none; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--flaeche-2); font-family: var(--titel); font-weight: 700; font-size: 28px; }
+.wissen-neben { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.wissen-alarm { padding: 18px 22px; border-radius: var(--radius); background: var(--notfall-flaeche); }
+.wissen-alarm h2, .wissen-alarm h4 { margin: 0 0 6px; font-size: 18px; color: var(--gefahr); }
+.wissen-punkte { padding-left: 22px; list-style: disc; }
+
+/* Titelband über Detailseiten */
+.wissen-titelband { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 24px; padding: 16px 40px; border-bottom: 1px solid var(--linie); }
+.wissen-titelband h2 { font-size: 40px; }
+.wissen-titelband .wissen-ueber { margin: 0; font-size: 16px; }
+.wissen-titelzeile { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.wissen-titelzeile h2 { font-size: 36px; }
+
+/* Medikament (26) */
+.wissen-detail { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 40px; min-height: 0; padding: 20px 40px; }
+.wissen-mit-abgaben { grid-template-columns: minmax(0, 1fr) 380px; }
+.wissen-texte { columns: 2; column-gap: 40px; column-fill: balance; min-height: 0; overflow: auto; }
+.wissen-texte section { break-inside: avoid; margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid var(--linie); }
+.wissen-texte h3 { margin: 0 0 6px; font-family: var(--titel); font-size: 25px; }
+.wissen-detail .wissen-neben { min-height: 0; }
+.wissen-detail .wissen-neben section { flex: 1; min-height: 0; overflow: auto; padding: 4px; }
+
+/* Abgabe (27) */
+.wissen-abgabe { width: 1100px; max-height: calc(100vh - 40px); padding: 28px 32px; overflow: auto; }
+/* Platz für die Bildschirmtastatur, damit sie das Feld nicht verdeckt */
+.wissen-abgabe:has(.wissen-tasten:not([hidden])) { scroll-padding-bottom: 340px; }
+.wissen-abgabe[open] { gap: 12px; }
+.dialog.wissen-abgabe h2 { font-size: 34px; }
+.dialog.wissen-abgabe p { font-size: 18px; }
+.wissen-abgabe > .knopf { position: absolute; top: 24px; right: 32px; }
+.wissen-abgabe form { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 12px 40px; }
+.wissen-felder > * { min-width: 0; }
+.dialog.wissen-abgabe h3.wissen-ueber, .dialog.wissen-abgabe h2.wissen-ueber { font-size: 18px; }
+.wissen-felder { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; align-content: start; }
+.wissen-breit { grid-column: 1 / -1; }
+.wissen-abgabe select, .dialog.wissen-abgabe p.wissen-fest { width: 100%; height: 72px; padding: 0 22px; border: 2px solid var(--linie-feld); border-radius: var(--radius); background: var(--flaeche); color: var(--schrift); font: inherit; font-size: 22px; }
+.dialog.wissen-abgabe p.wissen-fest { display: flex; align-items: center; border-color: var(--linie); }
+.wissen-blatt, .wissen-auszug { display: flex; flex-direction: column; gap: 14px; }
+.dialog.wissen-abgabe p.wissen-erlaubt { display: flex; gap: 12px; padding: 16px; border-radius: var(--radius); background: var(--flaeche-2); color: var(--schrift); }
+.wissen-erlaubt .symbol { color: var(--ok); }
+.wissen-nicht .symbol { color: var(--gefahr); }
+.dialog.wissen-abgabe .wissen-alarm p { color: var(--schrift); }
+/* Die Tastatur bleibt unten stehen, das Feld rollt darüber in die Mitte */
+.wissen-dialog-tasten { position: sticky; bottom: -28px; grid-column: 1 / -1; padding: 8px 0; background: var(--flaeche); }
+
+/* Seitenleiste für Kategorien und Inhaltsverzeichnisse */
+.wissen-wiki, .wissen-dokument, .wissen-lesen { display: grid; flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+.wissen-wiki, .wissen-dokument { grid-template-columns: 340px minmax(0, 1fr); }
+.wissen-leiste { min-height: 0; overflow: auto; padding: 16px 20px; border-right: 1px solid var(--linie); }
+.wissen-bereich, .wissen-kategorie { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: var(--ziel); padding: 6px 16px; border: 0; border-radius: var(--radius-klein); background: transparent; text-align: left; }
+.wissen-bereich { font-weight: 600; }
+.wissen-kategorie { padding-left: 28px; font-size: 18px; }
+.wissen-unterkapitel { padding-left: 48px; color: var(--gedaempft); }
+.wissen-kategorie[aria-current="true"] { background: var(--flaeche-2); color: var(--schrift); }
+.wissen-klappe { transform: rotate(180deg); }
+.wissen-bereich[aria-expanded="true"] .wissen-klappe { transform: rotate(-90deg); }
+.wissen-inhalt { display: flex; flex-direction: column; gap: 20px; min-height: 0; overflow: auto; padding: 16px 40px; }
+.wissen-register { columns: 3; column-gap: 32px; }
+.wissen-register > * { break-inside: avoid; }
+.wissen-register h3 { margin: 8px 0 0; padding: 0 8px; font-size: 16px; font-weight: 400; }
+.wissen-register .zeile { min-height: var(--ziel); }
+.wissen-register .zeile-titel { font-size: 20px; font-weight: 400; }
+.wissen-register.wissen-zwei-spalten { columns: 2; column-gap: 56px; }
+.wissen-zwei-spalten .zeile { min-height: 64px; padding-block: 6px; }
+
+/* Artikel (29, 34) */
+.wissen-lesen { grid-template-columns: minmax(0, 1fr) 340px; gap: 40px; padding-right: 40px; }
+.wissen-mit-inhalt { grid-template-columns: 300px minmax(0, 1fr) 340px; }
+.wissen-lesen > * { min-height: 0; overflow: auto; }
+.wissen-lesen > .wissen-neben { padding: 20px 4px; }
+.wissen-artikel { padding: 16px 6px 16px 40px; }
+.wissen-mit-inhalt .wissen-artikel { padding-left: 6px; }
+.wissen-artikel p { margin-bottom: 16px; line-height: 1.6; }
+.wissen-artikel h3, .wissen-artikel h4 { margin: 8px 0; font-family: var(--titel); font-size: 1.35em; }
+.wissen-artikel h4 { font-size: 1.15em; }
+.wissen-artikel a { color: var(--akzent); }
+.wissen-stufe-0 { font-size: 17px; }
+.wissen-stufe-1 { font-size: 21px; }
+.wissen-stufe-2 { font-size: 25px; }
+.wissen-stufe-3 { font-size: 30px; }
+.wissen-bilder { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+.wissen-bild { display: grid; flex: none; place-items: center; min-height: 140px; border: 1px dashed var(--linie-feld); border-radius: var(--radius); background: var(--flaeche); font-size: 16px; color: var(--gedaempft); text-align: center; }
+.wissen-gross { min-height: 200px; }
+.wissen-fakten { margin: 0; }
+.wissen-fakten div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--linie); font-size: 18px; }
+.wissen-fakten dt { color: var(--gedaempft); }
+.wissen-fakten dd { margin: 0; }
+
+/* Wikipedia Start (33) */
+.wissen-spalten.wissen-breit-links { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+.wissen-themen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.wissen-themen .kachel { padding: 20px; }
+.wissen-themen .kachel-titel { font-size: 26px; }
+
+/* J+S, Unterlagen, Dokument (30 bis 32) */
+.wissen-sicherheit { display: grid; grid-template-columns: 520px minmax(0, 1fr); gap: 56px; }
+.wissen-sicherheit .wissen-liste { display: flex; flex-direction: column; gap: 20px; }
+.wissen-sicherheit .wissen-liste section { display: flex; flex-direction: column; gap: 10px; }
+.wissen-sicherheit .wissen-liste .wissen-ueber { margin: 0; }
+.wissen-sicherheit .kachel { gap: 2px; padding: 14px 22px; }
+.wissen-sicherheit .kachel-titel { font-size: 26px; }
+.wissen-sicherheit .zeile { min-height: 64px; padding-block: 6px; }
+.wissen-register section + section > .wissen-ueber, .wissen-sicherheit section + section > .wissen-ueber { margin-top: 14px; }
+.wissen-nur { display: flex; align-items: center; gap: 8px; font-size: 16px; }
+.wissen-nur .symbol:first-child { width: 18px; height: 18px; }
+.wissen-vor .symbol { transform: rotate(180deg); }
+.wissen-titelband .knopf[aria-disabled="true"] { opacity: 0.4; }
+.wissen-blaetter { display: flex; justify-content: center; gap: 20px; min-height: 0; margin: 16px 40px 16px 32px; padding: 20px; border-radius: var(--radius); background: #070808; }
+.wissen-blaetter img { width: auto; max-width: calc(50% - 10px); height: 100%; object-fit: contain; }

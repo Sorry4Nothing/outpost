@@ -6,14 +6,15 @@
     "apps/*"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18"
   },
   "scripts": {
     "dev": "npm run dev -w apps/ersatz-server",
     "start": "npm run start -w apps/ersatz-server",
     "lint": "eslint .",
     "typecheck": "npm run typecheck -w apps/ersatz-server",
-    "test": "vitest run"
+    "test": "vitest run",
+    "paket": "node deploy/paket-bauen.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

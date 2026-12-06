@@ -1,0 +1,32 @@
+/* Lager heute: nur Regeln dieses Moduls */
+.heute-detail { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.heute-leiste { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 10px 40px; border-bottom: 1px solid var(--linie); }
+/* Innenabstand, damit der Fokusrahmen beim Scrollen nicht abgeschnitten wird */
+.heute-tage { display: flex; gap: 8px; min-width: 0; padding: 8px 6px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--linie-feld) transparent; }
+.heute-tage .chip { flex: none; }
+.heute-rechts { flex: none; display: flex; align-items: center; gap: 16px; }
+.heute-stand { font-size: 16px; line-height: 1.35; text-align: right; }
+.heute-meldung:not(:empty) { flex: none; padding: 12px 40px 0; }
+.heute-inhalt { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-content: start; gap: 56px; padding: 16px 40px 24px; }
+.heute-inhalt:focus-visible { outline-offset: -4px; }
+p.heute-inhalt { display: block; }
+.heute-ueberschrift { padding: 4px 16px 6px; font-size: 17px; font-weight: 400; color: var(--gedaempft); }
+.heute-programm > p, .heute-dienste > p { padding: 12px 16px; }
+.heute-zeit { width: 62px; font-size: 21px; color: var(--gedaempft); }
+.heute-farbe { flex: none; width: 10px; height: 36px; }
+.heute-marke { display: block; }
+.heute-jetzt .heute-zeit { color: var(--akzent); }
+.heute-pfeil { width: 18px; height: 18px; color: var(--gedaempft); transform: scaleX(-1); }
+
+/* Programmpunkt */
+.heute-wann { display: flex; align-items: center; gap: 10px; font-size: 17px; }
+.heute-wann .heute-farbe { height: 18px; }
+.heute-titel { font-size: 42px; }
+.heute-abschnitte { display: flex; flex-direction: column; gap: 24px; }
+.heute-abschnitte h3 { margin-bottom: 8px; font-size: 26px; }
+.heute-text { white-space: pre-line; overflow-wrap: anywhere; }
+.heute-ablauf { display: grid; grid-template-columns: 90px minmax(0, 1fr) 140px; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--linie); font-size: 19px; }
+.heute-angaben { margin: 0; }
+.heute-angaben div { padding: 12px 0; border-bottom: 1px solid var(--linie); }
+.heute-angaben dt { font-size: 16px; color: var(--gedaempft); }
+.heute-angaben dd { margin: 0; overflow-wrap: anywhere; }

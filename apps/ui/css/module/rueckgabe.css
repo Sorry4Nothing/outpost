@@ -1,0 +1,11 @@
+/* Lager zurückgeben: nur Regeln dieses Moduls. Lauf und Meldungen nutzen die Klassen von «Lager holen». */
+.rueckgabe-fragen { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: start; gap: 80px; padding: 48px 80px 0; }
+.rueckgabe-fragen > section { display: flex; flex-direction: column; gap: 16px; font-size: 20px; }
+.rueckgabe-fragen h1 { font-size: 56px; line-height: 1.05; }
+.rueckgabe-fragen > section > p:last-child { font-size: 22px; line-height: 1.5; }
+.rueckgabe-fragen li { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--linie); font-size: 24px; }
+.rueckgabe-fragen li .symbol { color: var(--ok); }
+.rueckgabe-fragen li > span { display: flex; flex-direction: column; gap: 4px; }
+.rueckgabe-fragen li .gedaempft { font-size: 19px; }
+.rueckgabe-fragen .rueckgabe-offen .symbol { color: var(--akzent); }
+.rueckgabe-fragen .band { grid-column: 1 / -1; }

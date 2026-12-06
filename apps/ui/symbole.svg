@@ -28,4 +28,5 @@
 <symbol id="handy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></symbol>
 <symbol id="hochladen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></symbol>
 <symbol id="code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></symbol>
+<symbol id="hoehenlinien" viewBox="0 0 420 300" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#263029" stroke-width="1.2"><path d="M-40 0C120 70 240 40 420 110M-14 0C140 90 234 70 426 138M12 0C160 110 228 100 432 166M38 0C180 130 222 130 438 194M64 0C200 150 216 160 444 222M90 0C220 170 210 190 450 250M116 0C240 190 204 220 456 278M142 0C260 210 198 250 462 306M168 0C280 230 192 280 468 334"/><path d="M0 210C120 190 220 240 420 215" stroke="#2F4152" stroke-width="7"/></symbol>
 </svg>

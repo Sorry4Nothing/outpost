@@ -1,0 +1,43 @@
+// Schwarzer Bildschirm nach längerer Zeit ohne Eingabe (schont das OLED).
+// Die Abmeldung selbst macht der Server, die Oberfläche meldet ihm nur die Eingaben (zustand.js).
+import { el } from "./dom.js";
+import { gehe } from "./router.js";
+import { abmelden, eingabe, ruhtSeit, zustand } from "./zustand.js";
+
+export function ruheWaechter() {
+  for (const art of ["pointerdown", "pointermove", "keydown", "wheel"]) {
+    window.addEventListener(art, eingabe, { capture: true, passive: true });
+  }
+  let decke = null;
+  setInterval(() => {
+    if (ruhtSeit() < (zustand.status?.schwarzNach ?? 600) * 1000) return decke?.close();
+    if (decke?.isConnected) return;
+    // Nie schwarz über einer laufenden Sitzung: erst abmelden, in der nächsten Runde abdunkeln
+    if (zustand.person) return void abmelden();
+    for (const d of document.querySelectorAll("dialog")) d.close();
+    // Ein laufendes Lager holen steht beim Wecken noch da
+    if (!zustand.seiteBleibt) gehe("/");
+    decke = dunkel();
+  }, 1000);
+}
+
+// Als <dialog>: liegt über allem und fängt das erste Antippen ab, damit darunter nichts auslöst
+function dunkel() {
+  const knoten = el(
+    "dialog",
+    {
+      class: "schwarz",
+      "aria-label": "Bildschirm aus",
+      onclick: () => knoten.close(),
+      onkeydown: (e) => {
+        e.preventDefault();
+        knoten.close();
+      },
+    },
+    el("button", { type: "button", autofocus: true, "aria-label": "Bildschirm einschalten" }),
+  );
+  knoten.addEventListener("close", () => knoten.remove());
+  document.body.append(knoten);
+  knoten.showModal();
+  return knoten;
+}

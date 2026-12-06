@@ -1,0 +1,31 @@
+[Unit]
+Description=Outpost Kiosk (cage + Chromium)
+After=systemd-user-sessions.service plymouth-quit-wait.service outpost-ready.service outpost-server.service dbus.socket systemd-logind.service
+Wants=outpost-server.service dbus.socket systemd-logind.service
+Conflicts=getty@tty1.service
+
+[Service]
+Type=simple
+User=outpost
+PAMName=cage
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty-fail
+StandardOutput=journal
+StandardError=journal
+UtmpIdentifier=tty1
+UtmpMode=user
+Environment=OUTPOST_CHROMIUM=
+EnvironmentFile=-/etc/outpost/kiosk.env
+# Erst starten, wenn der Server antwortet (sonst zeigt Chromium eine Fehlerseite)
+ExecStartPre=/bin/sh -c 'until curl -fs -o /dev/null http://127.0.0.1:8080/; do sleep 0.5; done'
+TimeoutStartSec=60
+ExecStart=/usr/bin/cage -- /usr/bin/chromium --kiosk --ozone-platform=wayland --incognito --no-first-run --no-default-browser-check --noerrdialogs --disable-infobars --disable-features=Translate --disable-background-networking --disable-component-update --disable-sync --password-store=basic $OUTPOST_CHROMIUM http://127.0.0.1:8080/
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=graphical.target
+Alias=display-manager.service

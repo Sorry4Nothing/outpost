@@ -1,0 +1,392 @@
+# Teil des Vertrags (siehe openapi.yaml): Einstellungen
+paths:
+  /api/netz/ap:
+    get:
+      summary: WLAN des Koffers mit Passwort und QR-Code
+      x-recht: koffer.zugang
+      responses:
+        "200":
+          description: Zugang zum WLAN des Koffers
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Zugangspunkt" }
+        "401":
+          description: Niemand ist angemeldet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "403":
+          description: Recht fehlt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+    put:
+      summary: WLAN-Passwort des Koffers ändern
+      x-recht: entwickler
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NeuesPasswort" }
+      responses:
+        "200":
+          description: Geändert; alle Geräte sind getrennt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Zugangspunkt" }
+        "400":
+          description: Eingabe ungültig (EINGABE)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "401":
+          description: Niemand ist angemeldet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "403":
+          description: Recht fehlt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+  /api/finger:
+    get:
+      summary: Personen und ihre Fingerabdrücke
+      description: >
+        Mit Lager alle mit Zugang zum Koffer, ohne Lager (nur Entwickler) alle mit Fingerabdruck. Entwickler sieht nur ein Entwickler.
+      x-recht: finger.verwalten
+      responses:
+        "200":
+          description: Personen
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fingerpersonen" }
+        "401":
+          description: Niemand ist angemeldet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "403":
+          description: Recht fehlt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+  /api/finger/konten:
+    get:
+      summary: Konten aus Cevi OS suchen
+      description: >
+        Ohne Netz nur Personen vom letzten Lager holen. Entwickler findet nur ein Entwickler.
+      x-recht: finger.verwalten
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 2, maxLength: 50 } }
+      responses:
+        "200":
+          description: Höchstens 10 Treffer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fingerkonten" }
+        "400":
+          description: Eingabe ungültig (EINGABE)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "401":
+          description: Niemand ist angemeldet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "403":
+          description: Recht fehlt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+  /api/finger/erfassen:
+    post:
+      summary: Eine Aufnahme mit dem Finger auf dem Sensor
+      description: >
+        Viermal aufrufen, «aufnahme» von 1 bis 4; 1 beginnt von vorne. Erst die vierte speichert den Abdruck.
+      x-recht: finger.verwalten
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Aufnahme" }
+      responses:
+        "200":
+          description: Aufnahme gelesen
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Aufnahmestand" }
+        "400":
+          description: Eingabe ungültig (EINGABE)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "404":
+          description: Person nicht auffindbar oder nicht erfassbar (UNBEKANNT)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "409":
+          description: Kein Finger (KEIN_FINGER) oder falsche Reihenfolge (REIHENFOLGE)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "401":
+          description: Niemand ist angemeldet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "403":
+          description: Recht fehlt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+  /api/handys:
+    get:
+      summary: Handys, die mit dem Koffer abgleichen
+      x-recht: koffer.zugang
+      responses:
+        "200":
+          description: Handys; ohne Lager leer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Handys" }
+        "401":
+          description: Niemand ist angemeldet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "403":
+          description: Recht fehlt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+  /api/einstellungen/lager:
+    get:
+      summary: Angaben zum geladenen Lager
+      x-recht: koffer.zugang
+      responses:
+        "200":
+          description: Lager oder null
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Lagerangaben" }
+        "401":
+          description: Niemand ist angemeldet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "403":
+          description: Recht fehlt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+  /api/system:
+    get:
+      summary: Version, Speicher und Stand der Inhalte
+      x-recht: system.verwalten
+      responses:
+        "200":
+          description: System
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/System" }
+        "401":
+          description: Niemand ist angemeldet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "403":
+          description: Recht fehlt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+  /api/system/neustart:
+    post:
+      summary: Koffer neu starten, das Lager bleibt
+      x-recht: system.verwalten
+      responses:
+        "202":
+          description: Der Koffer startet neu; die Sitzung endet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Angenommen" }
+        "401":
+          description: Niemand ist angemeldet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "403":
+          description: Recht fehlt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+  /api/system/update:
+    post:
+      summary: Updates suchen
+      x-recht: entwickler
+      responses:
+        "200":
+          description: Ergebnis der Suche
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Updatestand" }
+        "409":
+          description: Ein Lager ist geladen (LAGER_GELADEN)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "401":
+          description: Niemand ist angemeldet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "403":
+          description: Recht fehlt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+  /api/system/entwicklermodus:
+    post:
+      summary: Entwicklermodus starten, bestätigt per Finger
+      description: >
+        Ohne Body. Auf dem Sensor muss der Finger der angemeldeten Person liegen.
+      x-recht: entwickler
+      responses:
+        "202":
+          description: Der Desktop startet; die Sitzung endet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Angenommen" }
+        "409":
+          description: Kein Finger auf dem Sensor (KEIN_FINGER)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "422":
+          description: Nicht der Finger der angemeldeten Person (FALSCHER_FINGER)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "401":
+          description: Niemand ist angemeldet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "403":
+          description: Recht fehlt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+components:
+  schemas:
+    Zugangspunkt:
+      type: object
+      additionalProperties: false
+      required: [ssid, passwort, geraete, qr]
+      properties:
+        ssid: { type: string }
+        passwort: { type: string }
+        geraete: { type: integer, minimum: 0 }
+        qr: { type: string, pattern: "^data:image/gif;base64,", description: QR-Code zum Verbinden als data-URL. }
+    NeuesPasswort:
+      type: object
+      additionalProperties: false
+      required: [passwort]
+      properties:
+        passwort: { type: string, minLength: 8, maxLength: 63, pattern: "^[ -~]+$" }
+    Fingerperson:
+      type: object
+      additionalProperties: false
+      required: [id, name, angabe, finger]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        angabe: { type: string }
+        finger: { type: boolean, description: Fingerabdruck vorhanden. }
+    Fingerpersonen:
+      type: object
+      additionalProperties: false
+      required: [personen]
+      properties:
+        personen: { type: array, items: { $ref: "#/components/schemas/Fingerperson" } }
+    Fingerkonten:
+      type: object
+      additionalProperties: false
+      required: [personen, online]
+      properties:
+        personen: { type: array, maxItems: 10, items: { $ref: "#/components/schemas/Fingerperson" } }
+        online: { type: boolean }
+    Aufnahme:
+      type: object
+      additionalProperties: false
+      required: [person, aufnahme]
+      properties:
+        person: { type: string, maxLength: 40 }
+        aufnahme: { type: integer, minimum: 1, maximum: 4 }
+    Aufnahmestand:
+      type: object
+      additionalProperties: false
+      required: [aufnahme, von, fertig]
+      properties:
+        aufnahme: { type: integer, minimum: 1 }
+        von: { type: integer, minimum: 1 }
+        fertig: { type: boolean }
+    Handys:
+      type: object
+      additionalProperties: false
+      required: [handys]
+      properties:
+        handys:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [person, system, abgleich, offen]
+            properties:
+              person: { type: string }
+              system: { type: string }
+              abgleich: { type: string, description: "Letzter Abgleich, ISO 8601" }
+              offen: { type: boolean, description: Auf dem Handy liegt noch Nicht-Abgeglichenes. }
+    Lagerangaben:
+      type: object
+      additionalProperties: false
+      required: [lager]
+      properties:
+        lager:
+          oneOf:
+            - { type: "null" }
+            - type: object
+              additionalProperties: false
+              required: [name, von, bis, geholt, geholtVon, aenderungen]
+              properties:
+                name: { type: string }
+                von: { type: string }
+                bis: { type: string }
+                geholt: { type: string }
+                geholtVon: { type: string }
+                aenderungen: { type: integer, minimum: 0 }
+    System:
+      type: object
+      additionalProperties: false
+      required: [version, speicherFreiGb, speicherGb, inhalte]
+      properties:
+        version: { type: string }
+        speicherFreiGb: { type: integer, minimum: 0 }
+        speicherGb: { type: integer, minimum: 1 }
+        inhalte:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, stand]
+            properties:
+              name: { type: string }
+              stand: { type: string }
+    Updatestand:
+      type: object
+      additionalProperties: false
+      required: [meldung]
+      properties:
+        meldung: { type: string }

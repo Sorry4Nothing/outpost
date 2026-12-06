@@ -1,32 +1,86 @@
 import { el } from "./dom.js";
-import { hinweisband } from "./komponenten.js";
-import { router } from "./router.js";
+import { hinweisband, netzanzeige } from "./komponenten.js";
+import { MODULE } from "./module.js";
+import { gehe, personWechsel, router, seitenwahl } from "./router.js";
+import { ruheWaechter } from "./ruhe.js";
+import { sensorTexte, sperre } from "./seiten/sperre.js";
 import { start } from "./seiten/start.js";
+import { wlan } from "./seiten/wlan.js";
 import { beobachten, zustand } from "./zustand.js";
 
-const SEITEN = { "/": start };
+// Eine Seite ist eine Funktion seite(zustand, teile). Gibt sie eine Liste von Elementen zurück, wird sie bei jeder
+// Zustandsänderung neu gebaut. Gibt sie { elemente, nachfuehren } zurück, wird sie einmal gebaut und bekommt
+// danach nur nachfuehren(zustand): für Eingaben, Scrollpositionen und geladene Daten (docs/oberflaeche.md).
+const SEITEN = Object.assign({ "/": start, "/wlan": wlan }, ...MODULE.map((m) => m.seiten));
+// Ohne Anmeldung erreichbar; alles andere zeigt den Sperrbildschirm
+const OFFEN = new Set([wlan, ...MODULE.flatMap((m) => m.offen ?? [])]);
 
-function zeigen(seite, gewechselt) {
-  const { status, verbunden } = zustand;
+// Bleibt beim Neuaufbau stehen, sonst liest der Screenreader nichts vor
+const ansage = document.querySelector("#ansage");
+const leiste = el("div", { class: "band-leiste" }, hinweisband("Keine Verbindung zum Koffer.", "fehler"));
+let wer = null;
+let angesagt = 0;
+// Nummer des zuletzt gesehenen Drucks auf die Sync-Taste
+let sync = null;
+// Die Seite, die gerade steht
+let steht = null;
+
+function zeigen({ seite, teile }, gewechselt) {
+  const { status, person, anmeldung, verbunden } = zustand;
   if (status && !status.eingeschaltet) {
-    document.body.replaceChildren(el("main", { class: "aus" }, el("p", {}, "Der Koffer ist ausgeschaltet.")));
+    steht = null;
+    document.body.replaceChildren(el("main", { class: "aus" }, el("p", {}, "Der Koffer ist ausgeschaltet.")), ansage);
     return;
   }
-  // shortcut: Jede Statusänderung baut die Seite neu; Seiten mit Eingaben (ab Issue 3) dürfen nur Teile nachführen
+  const nr = status ? (status.ereignis?.nr ?? 0) : sync;
+  const gedrueckt = sync !== null && nr > sync;
+  sync = nr;
+  const jetzt = person?.id ?? null;
+  const personGewechselt = personWechsel(wer, jetzt, !gedrueckt && zustand.seiteBleibt && OFFEN.has(steht?.seite));
+  wer = jetzt;
+  // Nach An- oder Abmeldung bleibt nichts von vorher stehen, weder Dialog noch Unterseite; die Sync-Taste ebenso
+  if (personGewechselt || gedrueckt) {
+    for (const d of document.querySelectorAll("dialog")) {
+      d.close();
+      d.remove();
+    }
+    gehe(gedrueckt ? "/lager-holen" : "/");
+  }
+  seite = seitenwahl(seite, { angemeldet: !!person, personGewechselt, start: SEITEN["/"], sperre, offen: OFFEN });
+  if (verbunden) leiste.remove();
+  else if (!leiste.isConnected) document.body.prepend(leiste);
+
+  if (!gewechselt && !personGewechselt && steht?.seite === seite && steht.nachfuehren) {
+    document.querySelector(".kopf-netz")?.replaceWith(netzanzeige(status?.netz));
+    steht.nachfuehren(zustand);
+  } else bauen(seite, teile, gewechselt || personGewechselt);
+
+  if (anmeldung && anmeldung.nr !== angesagt) {
+    angesagt = anmeldung.nr;
+    const { titel, text } = sensorTexte(anmeldung, status?.lager);
+    // Erst leeren: Auch derselbe Fehler zweimal hintereinander wird vorgelesen
+    ansage.textContent = "";
+    setTimeout(() => (ansage.textContent = `${titel}. ${text}`), 100);
+  } else if (!anmeldung) ansage.textContent = "";
+}
+
+function bauen(seite, teile, neueSeite) {
   // Offene Dialoge bleiben stehen, nur die Seite darunter wird neu aufgebaut
   const dialoge = [...document.querySelectorAll("dialog")];
   const warFokus = document.activeElement?.textContent;
-  for (const kind of [...document.body.children]) if (!dialoge.includes(kind)) kind.remove();
-  document.body.prepend(
-    ...[
-      !verbunden && el("div", { class: "band-leiste" }, hinweisband("Keine Verbindung zum Koffer.", "fehler")),
-      ...seite(zustand),
-    ].filter(Boolean),
-  );
+  for (const kind of [...document.body.children]) {
+    if (kind !== ansage && kind !== leiste && !dialoge.includes(kind)) kind.remove();
+  }
+  zustand.sensorBelegt = zustand.seiteBleibt = false;
+  const ansicht = seite(zustand, teile);
+  const bleibend = !Array.isArray(ansicht);
+  steht = { seite, nachfuehren: bleibend ? ansicht.nachfuehren : null };
+  ansage.before(...(bleibend ? ansicht.elemente : ansicht).filter(Boolean));
   if (dialoge.length) return;
-  // Nach dem Seitenwechsel auf den Titel, nach einem Neuaufbau zurück auf denselben Knopf
-  if (gewechselt) document.querySelector("h1")?.focus();
-  else if (warFokus) [...document.querySelectorAll("button")].find((b) => b.textContent === warFokus)?.focus();
+  // Nach dem Seitenwechsel auf den Titel, nach einem Neuaufbau zurück auf denselben Knopf oder Titel
+  if (neueSeite) document.querySelector("h1")?.focus();
+  else if (warFokus) [...document.querySelectorAll("button, h1")].find((b) => b.textContent === warFokus)?.focus();
 }
 
+ruheWaechter();
 beobachten(router(SEITEN, zeigen));
