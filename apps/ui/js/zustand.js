@@ -6,7 +6,9 @@ const TAKT = 1000;
 const FEHLER_DAUER = 20_000;
 
 // anmeldung: letzter abgewiesener Finger ({ nr, code, meldung, bis }) oder null
-export const zustand = { status: null, person: null, anmeldung: null, verbunden: true };
+// Eine Seite setzt bei Bedarf (app.js setzt beides vor jedem Bauen zurück):
+// sensorBelegt: Sie liest den Finger selbst, er meldet niemanden an. seiteBleibt: Der schwarze Bildschirm führt nicht weg.
+export const zustand = { status: null, person: null, anmeldung: null, verbunden: true, sensorBelegt: false, seiteBleibt: false };
 let hoerer = () => {};
 let bisher = "";
 let versuche = 0;
@@ -53,7 +55,7 @@ export async function abfragen() {
     }
     let person = await ich();
     // Nur ohne Sitzung liest die Oberfläche den Sensor
-    if (!person && status.finger) person = await anmelden();
+    if (!person && status.finger && !zustand.sensorBelegt) person = await anmelden();
     Object.assign(zustand, { status, person, verbunden: true });
   } catch {
     // Ohne Antwort gilt niemand als angemeldet

@@ -157,7 +157,12 @@ export function simulation() {
       }
       // Ohne Strom reagieren Sensor und Taste nicht
       if (!s.eingeschaltet) return;
-      if (a.art === "sync") s.ereignis = { nr: (s.ereignis?.nr ?? 0) + 1, art: "sync" };
+      if (a.art === "sync") {
+        s.ereignis = { nr: (s.ereignis?.nr ?? 0) + 1, art: "sync" };
+        // Lager holen läuft ohne Anmeldung; niemand bleibt dabei angemeldet
+        sitzung = null;
+        for (const m of module) m.sync?.();
+      }
       if (a.art === "finger") finger = { person: a.person, bis: Date.now() + FINGER_MS };
     },
   };

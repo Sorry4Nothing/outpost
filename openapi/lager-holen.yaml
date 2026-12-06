@@ -1,0 +1,200 @@
+# Teil des Vertrags (siehe openapi.yaml): Lager holen und verwerfen.
+# Die Routen unter /api/lager-holen sind offen: Ohne Lager haben nur Entwickler Rechte. Beginnen lässt sich nur,
+# nachdem am Koffer die Sync-Taste gedrückt wurde. Die Sync-Taste beendet eine laufende Sitzung.
+paths:
+  /api/lager-holen/auswahl:
+    get:
+      summary: Lager, die in Cevi OS für den Koffer freigegeben sind
+      x-recht: offen
+      responses:
+        "200":
+          description: Auswahl, kann leer sein
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LagerAuswahl" }
+        "409":
+          description: Sync-Taste nicht gedrückt (KEINE_TASTE), Lager geladen (GESPERRT) oder KEIN_NETZ
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+  /api/lager-holen/lauf:
+    get:
+      summary: Stand des Holens
+      x-recht: offen
+      responses:
+        "200":
+          description: Stand; «keine», wenn nichts begonnen ist
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LagerLauf" }
+  /api/lager-holen/start:
+    post:
+      summary: Ein Lager wählen oder ein abgebrochenes Holen fortsetzen
+      x-recht: offen
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LagerAuftrag" }
+      responses:
+        "200":
+          description: Wartet auf die eCamp-Anmeldung oder läuft
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LagerLauf" }
+        "400":
+          description: Eingabe ungültig (EINGABE)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "404":
+          description: Lager nicht freigegeben (UNBEKANNT)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "409":
+          description: KEINE_TASTE, KEIN_NETZ, GESPERRT, LAEUFT oder PFLICHT
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+  /api/lager-holen/ecamp-anmeldung:
+    post:
+      summary: Nach der eCamp-Anmeldung weiter, oder ohne Programm weiter
+      x-recht: offen
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LagerAnmeldung" }
+      responses:
+        "200":
+          description: Läuft
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LagerLauf" }
+        "400":
+          description: Eingabe ungültig (EINGABE)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "409":
+          description: Keine Anmeldung erwartet (KEIN_LAUF) oder KEIN_NETZ
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "422":
+          description: Anmeldung fehlgeschlagen (ECAMP_FEHLGESCHLAGEN)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+  /api/lager-holen/abbrechen:
+    post:
+      summary: Holen beenden; ein übergebenes Lager bleibt geladen, sonst bleibt es in der Cloud offen
+      x-recht: offen
+      responses:
+        "200":
+          description: Beendet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LagerLauf" }
+  /api/lager:
+    delete:
+      summary: Geladenes Lager verwerfen; löscht die Änderungen seit der Übergabe
+      description: >
+        Das Recht gilt hier für den Finger auf dem Sensor, nicht für die Sitzung. Vorher muss die Sync-Taste
+        gedrückt worden sein. «Status.finger» sagt, wann der Aufruf lohnt.
+      x-recht: entwickler
+      responses:
+        "200":
+          description: Verworfen, die Sync-Taste ist wieder frei
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Angenommen" }
+        "401":
+          description: Kein Finger (KEIN_FINGER) oder nicht erkannt (NICHT_ERKANNT)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "403":
+          description: Finger ohne Entwickler-Recht (KEIN_RECHT)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "409":
+          description: Sync-Taste nicht gedrückt (KEINE_TASTE) oder KEIN_LAGER
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+components:
+  schemas:
+    LagerAuswahl:
+      type: object
+      additionalProperties: false
+      required: [lager]
+      properties:
+        lager:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, name, von, bis, teilnehmende, leitende]
+            properties:
+              id: { type: string }
+              name: { type: string }
+              von: { type: string, description: "Erster Tag, ISO 8601" }
+              bis: { type: string, description: "Letzter Tag, ISO 8601" }
+              teilnehmende: { type: [integer, "null"], description: "null: in Planung" }
+              leitende: { type: integer, minimum: 0 }
+    LagerAuftrag:
+      type: object
+      additionalProperties: false
+      required: [lager]
+      properties:
+        lager: { type: string, maxLength: 40 }
+        weglassen: { type: boolean, description: "Beim Fortsetzen die abgebrochene Zugabe auslassen" }
+    LagerAnmeldung:
+      type: object
+      additionalProperties: false
+      required: [programm]
+      properties:
+        programm: { type: boolean, description: "false: ohne Programm weiter" }
+    LagerLauf:
+      type: object
+      additionalProperties: false
+      required: [taste, phase, lager, geladen, prozent, restSekunden, schritte, hinweise]
+      properties:
+        taste: { type: boolean, description: "Die Sync-Taste wurde gedrückt und der Ablauf ist offen" }
+        phase: { type: string, enum: [keine, ecamp, laeuft, abgebrochen, fertig] }
+        lager:
+          oneOf:
+            - { type: "null" }
+            - type: object
+              additionalProperties: false
+              required: [id, name]
+              properties:
+                id: { type: string }
+                name: { type: string }
+        geladen: { type: boolean, description: "Das Lager ist übergeben, in der Cloud nur noch lesbar" }
+        prozent: { type: integer, minimum: 0, maximum: 100 }
+        restSekunden: { type: integer, minimum: 0 }
+        schritte:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [titel, kurz, text, zustand]
+            properties:
+              titel: { type: string }
+              kurz: { type: string }
+              text: { type: string }
+              zustand: { type: string, enum: [fertig, laeuft, wartet, fehler] }
+              anteil: { type: number, minimum: 0, maximum: 1 }
+        hinweise:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [titel, text]
+            properties:
+              titel: { type: string }
+              text: { type: string }
