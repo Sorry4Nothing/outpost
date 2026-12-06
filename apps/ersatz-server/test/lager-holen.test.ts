@@ -136,6 +136,7 @@ describe("Sync-Taste und Verwerfen", () => {
     const cookie = await anmelden(a, sim, "dachs");
     const ohneFinger = await a.request("/api/lager", { method: "DELETE", headers: { ...JSON_KOPF, Cookie: cookie } });
     expect(ohneFinger.status).toBe(401);
+    sim.ausfuehren({ art: "sync" });
     for (const person of ["unbekannt", "fuchs", "specht", "biber"]) {
       expect((await verwerfen(person)).status, person).toBe(person === "unbekannt" ? 401 : 403);
     }
@@ -149,5 +150,52 @@ describe("Sync-Taste und Verwerfen", () => {
     await holen("abbrechen");
     expect(await verwerfen("dachs")).toMatchObject({ code: "KEINE_TASTE" });
     expect(sim.status().lager).not.toBeNull();
+  });
+});
+
+describe("Verfall der Sync-Taste", () => {
+  const spaeter = (sekunden: number) => vi.advanceTimersByTime(sekunden * 1000);
+  const verwerfen = () => {
+    sim.ausfuehren({ art: "finger", person: "dachs" });
+    return rufe("DELETE", "/api/lager");
+  };
+
+  it("verfällt nach der Zeit bis zum schwarzen Bildschirm, auch vor der eCamp-Anmeldung", async () => {
+    await holen("start", { lager });
+    spaeter(599);
+    expect(await lauf()).toMatchObject({ taste: true, phase: "ecamp" });
+    spaeter(1);
+    expect(await lauf()).toMatchObject({ taste: false, phase: "keine" });
+    expect(await holen("start", { lager })).toMatchObject({ code: "KEINE_TASTE" });
+
+    sim.ausfuehren({ art: "lager", geladen: true });
+    sim.ausfuehren({ art: "sync" });
+    spaeter(600);
+    expect(await verwerfen()).toMatchObject({ code: "KEINE_TASTE" });
+    expect(sim.status().lager).not.toBeNull();
+  });
+
+  it("behält das Ergebnis, erlaubt darüber aber kein Verwerfen", async () => {
+    await los();
+    spaeter(3600);
+    expect(await lauf()).toMatchObject({ taste: true, phase: "fertig" });
+    expect(await verwerfen()).toMatchObject({ code: "KEINE_TASTE" });
+    expect(sim.status().lager).not.toBeNull();
+  });
+
+  it("verfällt bei einer Anmeldung", async () => {
+    sim.ausfuehren({ art: "lager", geladen: true });
+    sim.ausfuehren({ art: "sync" });
+    await anmelden(a, sim, "dachs");
+    expect(await verwerfen()).toMatchObject({ code: "KEINE_TASTE" });
+    expect(sim.status().lager).not.toBeNull();
+  });
+
+  it("verfällt beim Herunterfahren und bricht das Holen ab", async () => {
+    await los();
+    await rufe("POST", "/api/system/herunterfahren");
+    spaeter(3600);
+    expect(await lauf()).toMatchObject({ taste: false, phase: "keine" });
+    expect(sim.status().lager).toBeNull();
   });
 });

@@ -33,7 +33,8 @@ const GESPERRT = fehler("GESPERRT", "Es ist schon ein Lager geladen");
 const KEIN_NETZ = fehler("KEIN_NETZ", "Der Koffer hat kein Netz");
 
 export const lagerHolen: ModulBauen = (sim) => {
-  let taste = false;
+  // Zeitpunkt der letzten Sync-Taste oder Aktion im Ablauf; null: nicht offen
+  let taste: number | null = null;
   let lauf: Lauf | null = null;
   // Schaltbare Fehler unter /sim
   const an = {
@@ -101,14 +102,28 @@ export const lagerHolen: ModulBauen = (sim) => {
     };
   }
 
+  // Die Freigabe der Sync-Taste verfällt wie der Bildschirm; ein begonnenes Holen und sein Ergebnis bleiben
+  function offen() {
+    if (taste !== null && Date.now() - taste >= sim.status().schwarzNach * 1000) {
+      const phase = aktuell()?.phase;
+      if (!phase || phase === "ecamp") {
+        taste = null;
+        lauf = null;
+      }
+    }
+    return taste !== null;
+  }
+
   function antwort() {
+    // Zuerst: Der Verfall kann den Lauf beenden
+    const frei = offen();
     const l = aktuell();
     let stelle = l?.bei ?? 0;
     if (l?.phase === "laeuft") stelle = (Date.now() - l.seit) / dauer();
     if (l?.phase === "fertig") stelle = l.schritte.length;
     const anzahl = l?.schritte.length ?? 0;
     return {
-      taste,
+      taste: frei,
       phase: l?.phase ?? "keine",
       lager: l && { id: l.angebot.id, name: l.angebot.name },
       geladen: l?.geladen ?? false,
@@ -123,23 +138,32 @@ export const lagerHolen: ModulBauen = (sim) => {
     sync() {
       // Eine neue Taste beginnt von vorne; nur ein laufendes Holen bleibt stehen
       if (aktuell()?.phase !== "laeuft") lauf = null;
-      taste = true;
+      taste = Date.now();
+    },
+    angemeldet() {
+      taste = null;
+    },
+    heruntergefahren() {
+      // Ohne Strom läuft nichts weiter; ein noch nicht übergebenes Lager bleibt in der Cloud
+      aktuell();
+      lauf = null;
+      taste = null;
     },
     lagerWeg() {
       lauf = null;
-      taste = false;
+      taste = null;
     },
     knoepfe: Object.fromEntries(
       (Object.keys(an) as (keyof typeof an)[]).map((name) => [name, () => void (an[name] = !an[name])]),
     ),
     stand() {
-      const led = aktuell()?.phase === "laeuft" ? "blinkt" : taste ? "leuchtet" : "aus";
+      const led = aktuell()?.phase === "laeuft" ? "blinkt" : offen() ? "leuchtet" : "aus";
       const aktiv = Object.entries(an).filter(([, wert]) => wert).map(([name]) => name);
       return [`LED der Sync-Taste: ${led}`, aktiv.length && `an: ${aktiv.join(", ")}`].filter(Boolean).join(" · ");
     },
     routen(a) {
       a.get("/api/lager-holen/auswahl", (c) => {
-        if (!taste) return c.json(OHNE_TASTE, 409);
+        if (!offen()) return c.json(OHNE_TASTE, 409);
         if (sim.status().lager) return c.json(GESPERRT, 409);
         if (keinNetz()) return c.json(KEIN_NETZ, 409);
         return c.json({ lager: angebote() });
@@ -150,7 +174,8 @@ export const lagerHolen: ModulBauen = (sim) => {
       a.post("/api/lager-holen/start", async (c) => {
         const eingabe = auftrag.safeParse(await c.req.json().catch(() => null));
         if (!eingabe.success) return c.json(EINGABE, 400);
-        if (!taste) return c.json(OHNE_TASTE, 409);
+        if (!offen()) return c.json(OHNE_TASTE, 409);
+        taste = Date.now();
         if (keinNetz()) return c.json(KEIN_NETZ, 409);
         const { lager, weglassen } = eingabe.data;
         const l = aktuell();
@@ -179,8 +204,10 @@ export const lagerHolen: ModulBauen = (sim) => {
       a.post("/api/lager-holen/ecamp-anmeldung", async (c) => {
         const eingabe = anmeldung.safeParse(await c.req.json().catch(() => null));
         if (!eingabe.success) return c.json(EINGABE, 400);
+        const frei = offen();
         const l = aktuell();
-        if (!taste || l?.phase !== "ecamp") return c.json(fehler("KEIN_LAUF", "Gerade wird keine Anmeldung erwartet"), 409);
+        if (!frei || l?.phase !== "ecamp") return c.json(fehler("KEIN_LAUF", "Gerade wird keine Anmeldung erwartet"), 409);
+        taste = Date.now();
         if (keinNetz()) return c.json(KEIN_NETZ, 409);
         if (!eingabe.data.programm) {
           l.schritte = l.schritte.filter((s) => s !== "programm");
@@ -196,7 +223,7 @@ export const lagerHolen: ModulBauen = (sim) => {
         // Ein noch nicht übergebenes Lager bleibt damit in der Cloud offen, ein übergebenes bleibt geladen
         aktuell();
         lauf = null;
-        taste = false;
+        taste = null;
         return c.json(antwort());
       });
 
@@ -208,11 +235,12 @@ export const lagerHolen: ModulBauen = (sim) => {
         if (!rechteVon(gelesen.person, sim.status().lager !== null).includes("entwickler")) {
           return c.json(fehler("KEIN_RECHT", "Dieser Finger hat kein Entwickler-Recht"), 403);
         }
-        if (!taste) return c.json(OHNE_TASTE, 409);
+        // Nur vom Bildschirm «gesperrt» aus, nie über einem laufenden oder beendeten Holen
+        if (!offen() || lauf) return c.json(OHNE_TASTE, 409);
         if (!sim.status().lager) return c.json(fehler("KEIN_LAGER", "Es ist kein Lager geladen"), 409);
         sim.setzeLager(null);
         // Die Sync-Taste ist wieder frei, der Ablauf geht weiter
-        taste = true;
+        taste = Date.now();
         return c.json({ angenommen: true });
       });
     },

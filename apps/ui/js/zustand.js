@@ -47,7 +47,10 @@ export async function abfragen() {
   try {
     const status = await anfrage("GET", "/api/koffer/status");
     // Sensor und Sync-Taste wecken den Bildschirm wie eine Eingabe
-    if (status.finger || status.ereignis?.nr !== zustand.status?.ereignis?.nr) zuletztEingabe = Date.now();
+    const neueTaste = status.ereignis?.nr !== zustand.status?.ereignis?.nr;
+    if (status.finger || neueTaste) zuletztEingabe = Date.now();
+    // Gleich nach der Sync-Taste hat noch keine Seite den Sensor belegt (nicht bei der allerersten Abfrage)
+    const geradeGedrueckt = neueTaste && zustand.status !== null;
     if (ungemeldet && zustand.person) {
       ungemeldet = false;
       // Ist die Sitzung schon abgelaufen, sagt es gleich darauf ich()
@@ -55,7 +58,7 @@ export async function abfragen() {
     }
     let person = await ich();
     // Nur ohne Sitzung liest die Oberfläche den Sensor
-    if (!person && status.finger && !zustand.sensorBelegt) person = await anmelden();
+    if (!person && status.finger && !zustand.sensorBelegt && !geradeGedrueckt) person = await anmelden();
     Object.assign(zustand, { status, person, verbunden: true });
   } catch {
     // Ohne Antwort gilt niemand als angemeldet

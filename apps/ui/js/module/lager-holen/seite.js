@@ -21,6 +21,9 @@ export function zeitraum(von, bis) {
 export const rest = (sekunden) =>
   sekunden < 60 ? "Noch weniger als eine Minute." : `Noch etwa ${Math.round(sekunden / 60)} Minuten.`;
 
+// Ist das Lager übergeben und das Holen zu Ende, darf sich wieder jemand mit dem Finger anmelden
+export const sensorFrei = (ansicht, geladen) => geladen && ["abgebrochen", "fertig", "kein-netz"].includes(ansicht);
+
 export function lagerHolen(zustand, teile) {
   // Während des ganzen Ablaufs meldet ein Finger niemanden an
   zustand.sensorBelegt = true;
@@ -29,6 +32,7 @@ export function lagerHolen(zustand, teile) {
   const wurzel = el("div", { class: "lager-holen" });
   let status = zustand.status;
   let ansicht = "";
+  let geladen = false;
   let takt;
   let beschaeftigt = false;
 
@@ -36,6 +40,7 @@ export function lagerHolen(zustand, teile) {
   function zeigen(name, art, ...inhalt) {
     ansicht = name;
     zustand.seiteBleibt = BLEIBT.includes(name);
+    zustand.sensorBelegt = !sensorFrei(name, geladen);
     const kopf = kopfzeile(art === "zurueck" ? { variante: "unterseite", titel: "Lager holen", status, zurueck: abbrechen } : { status });
     // Die Überschrift der Seite steht im Inhalt, nicht in der Kopfzeile
     kopf.querySelector("h1")?.replaceWith(el("span", { class: "kopf-titel" }, "Lager holen"));
@@ -102,6 +107,7 @@ export function lagerHolen(zustand, teile) {
       const lauf = await anfrage("GET", `${WURZEL}/lauf`);
       if (!wurzel.isConnected) return;
       if (!lauf.taste) return gehe("/");
+      geladen = lauf.geladen;
       if (lauf.phase === "keine") {
         // Frisch gefragt: Der Stand der Seite hinkt nach dem Verwerfen bis zu einer Sekunde nach
         const { lager } = await anfrage("GET", "/api/koffer/status");
@@ -429,6 +435,7 @@ export function lagerHolen(zustand, teile) {
       status = neu.status;
       if (status.ereignis?.nr !== alt?.ereignis?.nr) {
         ansicht = "";
+        zustand.sensorBelegt = true;
         laden();
       } else if (status.netz !== alt?.netz && (ansicht === "kein-netz" || ansicht === "auswahl")) laden();
       // Nur ein neu aufgelegter Finger zählt, nachdem die Warnung zu sehen ist

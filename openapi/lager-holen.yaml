@@ -1,6 +1,8 @@
 # Teil des Vertrags (siehe openapi.yaml): Lager holen und verwerfen.
 # Die Routen unter /api/lager-holen sind offen: Ohne Lager haben nur Entwickler Rechte. Beginnen lässt sich nur,
 # nachdem am Koffer die Sync-Taste gedrückt wurde. Die Sync-Taste beendet eine laufende Sitzung.
+# Die Freigabe durch die Taste verfällt nach «schwarzNach» ohne Aktion (nicht während und nach dem Holen),
+# bei jeder Anmeldung und beim Herunterfahren.
 paths:
   /api/lager-holen/auswahl:
     get:
@@ -102,7 +104,7 @@ paths:
       summary: Geladenes Lager verwerfen; löscht die Änderungen seit der Übergabe
       description: >
         Das Recht gilt hier für den Finger auf dem Sensor, nicht für die Sitzung. Vorher muss die Sync-Taste
-        gedrückt worden sein. «Status.finger» sagt, wann der Aufruf lohnt.
+        gedrückt worden sein, und über ihr darf kein Holen stehen. «Status.finger» sagt, wann der Aufruf lohnt.
       x-recht: entwickler
       responses:
         "200":

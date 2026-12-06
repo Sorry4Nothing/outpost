@@ -126,10 +126,12 @@ export function simulation() {
         return { art: "kein_zugang", meldung } as const;
       }
       sitzung = { kennung: randomUUID(), person: p.id, zuletzt: Date.now() };
+      for (const m of module) m.angemeldet?.();
       return { art: "ok", kennung: sitzung.kennung, person } as const;
     },
 
     herunterfahren() {
+      for (const m of module) m.heruntergefahren?.();
       s.eingeschaltet = false;
       sitzung = null;
       finger = null;
