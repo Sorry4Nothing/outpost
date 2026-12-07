@@ -1,0 +1,86 @@
+/* Bewegung, die zeigt, was passiert. Nur transform und opacity, Dauer und Kurve aus tokens.css.
+   Wer weniger Bewegung wünscht (prefers-reduced-motion), bekommt keine davon. */
+
+/* Zeichen, die nur zur Bewegung gehören */
+.erkannt, .ki-laeuft { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes ein { from { opacity: 0; } }
+  @keyframes von-rechts { from { opacity: 0; transform: translateX(32px); } }
+  @keyframes von-links { from { opacity: 0; transform: translateX(-32px); } }
+  @keyframes von-unten { from { opacity: 0; transform: translateY(16px); } }
+  @keyframes von-oben { from { opacity: 0; transform: translateY(-12px); } }
+  @keyframes naeher { from { opacity: 0; transform: scale(0.96); } }
+  @keyframes zeichen-ein { from { opacity: 0; transform: scale(0.5); } }
+  /* Finger nicht erkannt: seitlich hin und her, wie ein Kopfschütteln */
+  @keyframes nochmals { 25% { transform: translateX(-12px); } 60% { transform: translateX(10px); } 85% { transform: translateX(-4px); } }
+  /* Kein Zugang: von gross auf die Stelle gesetzt */
+  @keyframes halt { from { opacity: 0; transform: scale(1.25); } }
+  @keyframes erkannt { 55% { opacity: 1; transform: none; } to { opacity: 0; transform: scale(1.12); } }
+  @keyframes unterwegs { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+
+  /* Seitenwechsel: tiefer kommt von rechts, zurück von links */
+  main[data-weg="vor"] { animation: von-rechts var(--dauer) var(--kurve); }
+  main[data-weg="zurueck"] { animation: von-links var(--dauer) var(--kurve); }
+  main[data-weg="wechsel"] { animation: ein var(--dauer) var(--kurve); }
+  main[data-weg="auf"] { animation: naeher var(--dauer-lang) var(--kurve); }
+  /* Zwischen den Abschnitten der Einstellungen bleibt die Auswahl links stehen */
+  main.einstellungen[data-weg="wechsel"] { animation: none; }
+  main.einstellungen[data-weg="wechsel"] .einstellungen-inhalt { animation: ein var(--dauer) var(--kurve); }
+  .lager-holen > main { animation: ein var(--dauer) var(--kurve); }
+  .einstellungen-erfassen:not([hidden]) { animation: von-rechts var(--dauer) var(--kurve); }
+
+  /* Antippen */
+  button { transition: transform var(--dauer-kurz) var(--kurve); }
+  button:active:not(:disabled, [aria-disabled="true"], .schwarz *) { transform: scale(0.97); }
+  .kachel:active:not(:disabled), .zeile:active:not(:disabled) { transform: scale(0.99); }
+
+  /* Dialoge öffnen und schliessen. Geschlossen nimmt keiner mehr etwas an. */
+  dialog {
+    opacity: 0;
+    transition: opacity var(--dauer) var(--kurve), transform var(--dauer) var(--kurve), overlay var(--dauer) allow-discrete, display var(--dauer) allow-discrete;
+  }
+  dialog:not(.schwarz) { transform: translateY(16px); }
+  dialog:not([open]) { pointer-events: none; }
+  dialog[open] { opacity: 1; transform: none; }
+  dialog::backdrop { opacity: 0; transition: opacity var(--dauer) var(--kurve), overlay var(--dauer) allow-discrete, display var(--dauer) allow-discrete; }
+  dialog[open]::backdrop { opacity: 1; }
+  /* Abdunkeln und Aufwecken etwas ruhiger */
+  dialog.schwarz, dialog.schwarz::backdrop { transition-duration: var(--dauer-lang); }
+  @starting-style {
+    dialog[open] { opacity: 0; }
+    dialog[open]:not(.schwarz) { transform: translateY(16px); }
+    dialog[open]::backdrop { opacity: 0; }
+  }
+
+  /* Was dazukommt */
+  .band { animation: von-oben var(--dauer) var(--kurve); }
+  .tastatur:not([hidden]) { animation: von-unten var(--dauer) var(--kurve); }
+  .zustand { animation: ein var(--dauer) var(--kurve); }
+  /* Erst zeigen, wenn das Laden spürbar dauert: sonst blitzt der Text bei jedem Seitenwechsel auf */
+  .laedt { animation: ein var(--dauer) var(--kurve) 300ms backwards; }
+
+  /* Fingerabdruck am Sperrbildschirm */
+  .sensor > :not(.symbol) { animation: ein var(--dauer) var(--kurve); }
+  .sensor[data-code="NICHT_ERKANNT"] > .symbol-finger { animation: nochmals var(--dauer-lang) linear; }
+  .sensor[data-code="KEIN_ZUGANG"] > .symbol-finger { animation: halt var(--dauer-lang) var(--kurve); }
+  /* Erkannt: Der Finger leuchtet grün über der neuen Seite und verschwindet; Antippen geht hindurch */
+  .erkannt { display: grid; place-items: center; position: fixed; top: 0; right: 40px; bottom: 0; width: 440px; pointer-events: none; opacity: 0; animation: erkannt var(--dauer-lang) var(--kurve); }
+  .erkannt .symbol { color: var(--ok); }
+
+  /* Fingerabdruck erfassen */
+  .einstellungen-punkte .einstellungen-voll { animation: zeichen-ein var(--dauer) var(--kurve); }
+  .einstellungen-anleitung > * { animation: ein var(--dauer) var(--kurve); }
+  .einstellungen-fertig > .symbol-finger { color: var(--ok); animation: halt var(--dauer-lang) var(--kurve); }
+
+  /* Lager holen und zurückgeben: Schritt fertig */
+  .schritt-fertig > .symbol, .schritt-fehler > .symbol, .lager-holen-zeichen { animation: zeichen-ein var(--dauer-lang) var(--kurve); }
+
+  /* KI */
+  .ki-neu, .ki-frage:has(+ .ki-neu) { animation: von-unten var(--dauer) var(--kurve); }
+  .ki-text > span { animation: ein var(--dauer) var(--kurve); }
+  .ki-laeuft { display: block; width: 160px; height: 3px; overflow: hidden; background: var(--linie); }
+  .ki-laeuft::before { content: ""; display: block; width: 33%; height: 100%; background: var(--akzent); animation: unterwegs 1.2s linear infinite; }
+
+  .wissen-klappe { transition: transform var(--dauer-kurz) var(--kurve); }
+}

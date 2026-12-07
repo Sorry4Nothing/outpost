@@ -87,8 +87,9 @@ function ki({ status, person }) {
     const hinweis = (satz) => [el("p", { class: "gedaempft" }, satz)];
     return {
       text,
+      antwort,
       stand(stand, quellen = []) {
-        if (stand === "laeuft") fuss.replaceChildren(...hinweis("Outpost schreibt …"));
+        if (stand === "laeuft") fuss.replaceChildren(...hinweis("Outpost schreibt …"), el("span", { class: "ki-laeuft", "aria-hidden": "true" }));
         else if (stand === "abgebrochen") fuss.replaceChildren(...hinweis("Die Antwort ist unvollständig. Frag nochmals."));
         else fuss.replaceChildren(...quellen.map((q) => knopf(`Quelle: ${q.titel}`, { klein: true, onclick: () => gehe(q.pfad) })));
       },
@@ -140,11 +141,13 @@ function ki({ status, person }) {
       leer.remove();
       b = beitrag({ zeit: new Date(), frage });
       b.stand("laeuft");
+      // Nur neue Beiträge bewegen sich, nicht der geladene Verlauf
+      b.antwort.classList.add("ki-neu");
       verlaufblatt.zumEnde();
       ansage.textContent = "Outpost antwortet.";
     };
     const beiZeile = (z) => {
-      if (z.text) b.text.append(z.text);
+      if (z.text) b.text.append(el("span", {}, z.text));
       if (z.ende) {
         fertig = true;
         b.stand("fertig", z.quellen);

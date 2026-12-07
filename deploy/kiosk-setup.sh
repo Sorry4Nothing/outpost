@@ -30,6 +30,7 @@ if [ ! -e /etc/outpost/kiosk.env ]; then
   fi
   cat >>/etc/outpost/kiosk.env <<'E'
 # Skalierung fest statt aus der Auflösung (deploy/README.md), z. B. OUTPOST_SKALIERUNG=1
+# Bewegung aus: --force-prefers-reduced-motion bei OUTPOST_CHROMIUM anhängen
 E
 fi
 

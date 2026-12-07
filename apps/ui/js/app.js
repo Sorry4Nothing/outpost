@@ -1,4 +1,5 @@
-import { el } from "./dom.js";
+import { richtung } from "./bewegung.js";
+import { el, symbol } from "./dom.js";
 import { hinweisband, netzanzeige } from "./komponenten.js";
 import { MODULE } from "./module.js";
 import { gehe, personWechsel, router, seitenwahl } from "./router.js";
@@ -24,6 +25,8 @@ let angesagt = 0;
 let sync = null;
 // Die Seite, die gerade steht
 let steht = null;
+// Adresse der zuletzt gebauten Seite, für die Richtung des Wechsels
+let adresse = null;
 
 function zeigen({ seite, teile }, gewechselt) {
   const { status, person, anmeldung, verbunden } = zustand;
@@ -77,12 +80,25 @@ function bauen(seite, teile, neueSeite) {
   const ansicht = seite(zustand, teile);
   const bleibend = !Array.isArray(ansicht);
   const elemente = (bleibend ? ansicht.elemente : ansicht).filter(Boolean);
+  if (neueSeite) bewegen(seite, elemente);
   steht = { seite, nachfuehren: bleibend ? ansicht.nachfuehren : null };
+  adresse = location.hash;
   ansage.before(...elemente);
   if (offen) return;
   // Nach dem Seitenwechsel auf den Titel, nach einem Neuaufbau zurück auf denselben Knopf oder Titel
   if (neueSeite) document.querySelector("h1")?.focus();
   else if (warFokus) [...document.querySelectorAll("button, h1")].find((b) => b.textContent === warFokus)?.focus();
+}
+
+// Setzt am Inhalt, woher er kommt; die Kopfzeile bleibt stehen (css/bewegung.css)
+function bewegen(seite, elemente) {
+  if (!steht) return;
+  const auf = steht.seite === sperre && seite !== sperre && zustand.person;
+  for (const e of elemente) if (e.matches("main")) e.dataset.weg = auf ? "auf" : richtung(adresse, location.hash);
+  if (!auf) return;
+  const zeichen = el("div", { class: "erkannt", "aria-hidden": "true" }, symbol("finger", "symbol symbol-finger"));
+  zeichen.addEventListener("animationend", () => zeichen.remove());
+  ansage.before(zeichen);
 }
 
 // Sonst ändert die erste Anmeldung die Adresse und baut die Startseite gleich zweimal

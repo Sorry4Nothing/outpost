@@ -1,5 +1,6 @@
 // Seitenweise statt rollen: für alles, was länger werden kann als der Bildschirm.
 // Der Inhalt bleibt ganz im Dokument. Tastatur und Screenreader erreichen alles, der Browser blättert dann selbst mit.
+import { hereinschieben } from "./bewegung.js";
 import { el, symbol } from "./dom.js";
 
 // Platz für den Fokusrahmen oben und unten (basis.css, .blatt)
@@ -95,6 +96,8 @@ export function blaettern(inhalt, { folgen = false, waagrecht = false } = {}) {
     const ziel = richtung > 0 ? alle.find((s) => s > jetzt + 2) : alle.findLast((s) => s < jetzt - 2);
     if (ziel === undefined) return;
     gehe(ziel);
+    // Das Blatt bewegt sich, nicht der Inhalt darin: So stören sich Bewegung und Messen nicht
+    hereinschieben(blatt, waagrecht ? richtung * 32 : 0, waagrecht ? 0 : richtung * 32);
   }
 
   function zeigen() {

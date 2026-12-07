@@ -123,6 +123,11 @@ Ohne Grafikkarte zeichnet der Prozessor der VM jedes Bild, und die Proxmox-Konso
 3. **Prozessor:** Typ «host» statt «kvm64», mindestens 4 Kerne.
 4. **Arbeitsspeicher:** mindestens 4 GB.
 5. **Konsole:** SPICE (virt-viewer) überträgt flüssiger als noVNC.
+6. **Bewegung ausschalten**, falls Übergänge stocken: in `/etc/outpost/kiosk.env` den Schalter anhängen, dann `sudo systemctl restart outpost-kiosk`.
+
+```
+OUTPOST_CHROMIUM=--enable-unsafe-swiftshader --force-prefers-reduced-motion
+```
 
 Die Karte ist ohne Grafikkarte immer träge: WebGL läuft dann ganz auf dem Prozessor.
 

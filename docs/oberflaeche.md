@@ -29,6 +29,7 @@ Unter Windows scheitert Vitest, wenn der Pfad mit kleinem Laufwerksbuchstaben be
 | `apps/ui/js/router.js`, `zustand.js`, `api.js` | Seitenwechsel, Zustand vom Server, Aufrufe |
 | `apps/ui/js/ruhe.js` | Schwarzer Bildschirm ohne Eingabe |
 | `apps/ui/js/blaettern.js` | Seitenweise statt rollen |
+| `apps/ui/js/bewegung.js`, `css/bewegung.css` | Übergänge; Dauer und Kurve in `tokens.css` |
 | `apps/ui/js/bildschirmtastatur.js` | Tastatur mit Schweizer Belegung für Eingabefelder |
 | `apps/ui/js/rechte.js` | `darf(person, recht)` für die Anzeige |
 | `apps/ersatz-server/src/rechte.ts` | Rechte, Rollen und die Prüfung `verlangt(sim, recht)` |
@@ -76,6 +77,10 @@ Die Sync-Taste beendet die Sitzung im Server und führt auf `#/lager-holen`. Ein
 ## Nie rollen
 
 Jeder Bildschirm passt in 1440×900. Was länger werden kann (Listen, Treffer, Artikel, Verlauf), kommt in `blaettern(inhalt)`: grosse Knöpfe, ganze Zeilen, alles bleibt im Dokument. Das Element darum muss eine feste Höhe haben (Flex-Spalte oder Gitterzeile mit `minmax(0, 1fr)`). Beim Ersetzen des Inhalts `zumAnfang()` rufen.
+
+## Bewegung
+
+Bewegung erklärt, was passiert, und steht nur an zwei Orten: `css/bewegung.css` und `js/bewegung.js`. Nur `transform` und `opacity`, Dauer aus den Tokens, ohne Federn. Alles in `css/bewegung.css` gilt nur ohne `prefers-reduced-motion`. Bei jedem Status-Abfragen darf sich nichts bewegen: Elemente nur ersetzen, wenn sich wirklich etwas ändert.
 
 ## Seiten und Zustand
 

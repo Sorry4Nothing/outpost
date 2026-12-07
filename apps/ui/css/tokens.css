@@ -38,6 +38,12 @@
   --radius: 14px;
   --radius-gross: 22px;
 
+  /* Bewegung (css/bewegung.css, js/bewegung.js): Antippen, Wechsel, Grosses */
+  --dauer-kurz: 120ms;
+  --dauer: 180ms;
+  --dauer-lang: 240ms;
+  --kurve: cubic-bezier(0.2, 0, 0, 1);
+
   /* Kleinstes Touch-Ziel */
   --ziel: 56px;
 }

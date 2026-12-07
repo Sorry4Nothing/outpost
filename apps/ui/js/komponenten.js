@@ -1,4 +1,5 @@
 // Basis-Komponenten. Jede Funktion gibt ein fertiges Element zurück; die Gestaltung steht in css/basis.css.
+import { entfernenNachBewegung, gleiten } from "./bewegung.js";
 import { el, symbol } from "./dom.js";
 import { abmelden } from "./zustand.js";
 
@@ -130,7 +131,7 @@ export function dialog({ titel, symbolName, text, knoepfe = [] }) {
     text && el("p", {}, text),
     el("div", { class: "dialog-knoepfe" }, knoepfe),
   );
-  knoten.addEventListener("close", () => knoten.remove());
+  knoten.addEventListener("close", () => entfernenNachBewegung(knoten));
   document.body.append(knoten);
   knoten.showModal();
   return knoten;
@@ -177,7 +178,7 @@ function schritt({ titel, text, zustand, anteil }) {
       {},
       el("div", { class: "schritt-titel" }, titel),
       text && el("div", { class: "schritt-text" }, text),
-      // Für den Screenreader das echte Element, für das Auge ein Balken, der nur verschoben wird
+      // Für den Screenreader das echte Element, für das Auge ein Balken, der sich verschieben lässt
       anteil !== undefined && el("progress", { class: "nur-vorlesen", value: anteil, max: 1, "aria-label": titel }),
       anteil !== undefined && el("div", { class: "balken", "aria-hidden": "true" }, el("span")),
     ),
@@ -186,7 +187,7 @@ function schritt({ titel, text, zustand, anteil }) {
 }
 
 // schritte: { titel, text?, zustand: fertig|laeuft|wartet|fehler, anteil? von 0 bis 1 }
-// Mit einer vorhandenen Liste wird nur ersetzt, was sich geändert hat; der Balken läuft weiter.
+// Mit einer vorhandenen Liste wird nur ersetzt, was sich geändert hat; der Balken gleitet weiter.
 export function fortschrittsliste(schritte, liste = el("ol")) {
   while (liste.childElementCount > schritte.length) liste.lastElementChild.remove();
   schritte.forEach((s, i) => {
@@ -201,7 +202,7 @@ export function fortschrittsliste(schritte, liste = el("ol")) {
     }
     if (s.anteil === undefined) return;
     li.querySelector("progress").value = s.anteil;
-    li.querySelector(".balken span").style.transform = `scaleX(${s.anteil})`;
+    gleiten(li.querySelector(".balken span"), `scaleX(${s.anteil})`);
   });
   return liste;
 }

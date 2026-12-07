@@ -1,5 +1,6 @@
 // Bildschirm 17: Tageswahl, Programm aus eCamp und Dienste aus Cevi OS
 import { anfrage } from "../../api.js";
+import { hereinschieben } from "../../bewegung.js";
 import { blaettern } from "../../blaettern.js";
 import { el, symbol } from "../../dom.js";
 import { ECAMP_HINWEIS, ecampRahmen } from "../../ecamp.js";
@@ -14,6 +15,7 @@ const TAKT = 60_000;
 export function liste(zustand, wunsch) {
   const zurueck = () => gehe("/");
   let tag = wunsch;
+  let woher = 0;
   let gezeigt = "";
   const tage = el("div", { class: "heute-tage", role: "group", "aria-label": "Lagertag" });
   const standText = el("p", { class: "heute-stand gedaempft" });
@@ -48,6 +50,8 @@ export function liste(zustand, wunsch) {
   }
 
   function waehlen(datum) {
+    // Später im Lager kommt von rechts, früher von links
+    if (datum !== tag) woher = datum > tag ? 32 : -32;
     tag = datum;
     gezeigt = "";
     inhaltblatt.zumAnfang();
@@ -100,6 +104,8 @@ export function liste(zustand, wunsch) {
           : el("p", { class: "gedaempft" }, "Keine Dienste eingetragen."),
       ),
     );
+    if (woher) hereinschieben(inhalt, woher, 0);
+    woher = 0;
     if (fokus) inhalt.querySelector(`[data-punkt="${CSS.escape(fokus)}"]`)?.focus();
   }
 

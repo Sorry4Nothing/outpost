@@ -1,6 +1,7 @@
 // Bildschirme 19 bis 21: Notfall und Notfallblatt.
 // Gesundheitsdaten leben nur im Dokument und in Variablen der Seite, nie auf Modulebene (docs/oberflaeche.md).
 import { anfrage } from "../../api.js";
+import { entfernenNachBewegung } from "../../bewegung.js";
 import { bildschirmtastatur } from "../../bildschirmtastatur.js";
 import { blaettern } from "../../blaettern.js";
 import { el, symbol } from "../../dom.js";
@@ -299,7 +300,7 @@ function zeigeBlatt(b) {
   window.addEventListener("hashchange", () => knoten.close(), { signal: offen.signal });
   knoten.addEventListener("close", () => {
     offen.abort();
-    knoten.remove();
+    entfernenNachBewegung(knoten);
   });
   document.body.append(knoten);
   knoten.showModal();

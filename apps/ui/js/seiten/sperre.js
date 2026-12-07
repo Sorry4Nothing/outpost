@@ -67,6 +67,7 @@ export function sperre(zustand) {
     if (welches !== gezeigt.lager || versuch !== gezeigt.versuch) {
       const { titel, text, rat } = sensorTexte(anmeldung, lager);
       sensor.className = anmeldung ? "sensor sensor-fehler" : "sensor";
+      sensor.dataset.code = anmeldung?.code ?? "";
       sensor.replaceChildren(
         ...[
           symbol("finger", "symbol symbol-finger"),
