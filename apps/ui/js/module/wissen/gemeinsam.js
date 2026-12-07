@@ -1,6 +1,7 @@
 // Was die Wissen-Seiten teilen: Rahmen, Laden, Suchen, Zeilen
 import { anfrage } from "../../api.js";
 import { bildschirmtastatur } from "../../bildschirmtastatur.js";
+import { blaettern } from "../../blaettern.js";
 import { el, symbol } from "../../dom.js";
 import { knopf, kopfzeile, suchfeld, uhrzeit, zeile, zustandsblock } from "../../komponenten.js";
 import { gehe } from "../../router.js";
@@ -38,7 +39,7 @@ export function fehlerblock(fehler, nochmals) {
 
 // Lädt in ein Element; fuellen(daten) bekommt es leer
 export function laden(ziel, pfad, fuellen) {
-  ziel.replaceChildren(el("p", { class: "gedaempft" }, "Lädt …"));
+  ziel.replaceChildren(el("p", { class: "gedaempft laedt" }, "Lädt …"));
   anfrage("GET", pfad).then(
     (daten) => {
       ziel.replaceChildren();
@@ -87,11 +88,13 @@ export function suche({ bereich, name, status, ruhe, unter }) {
   const liste = el("div", { class: "wissen-treffer", hidden: true });
   let nummer = 0;
   let warten;
+  const ergebnis = blaettern(el("div", {}, liste, ruhe));
 
   async function suchen() {
     const q = eingabe.value.trim();
     const meine = ++nummer;
     liste.hidden = !q;
+    ergebnis.zumAnfang();
     if (ruhe) ruhe.hidden = !!q;
     if (!q) return (ansage.textContent = "");
     try {
@@ -117,5 +120,5 @@ export function suche({ bereich, name, status, ruhe, unter }) {
   // Nach app.js, das beim Seitenwechsel zuerst den Titel fokussiert
   queueMicrotask(() => eingabe.focus());
 
-  return [feld, unter && el("p", { class: "wissen-unter" }, unter), tasten(eingabe, status), ansage, liste, ruhe];
+  return [feld, unter && el("p", { class: "wissen-unter" }, unter), tasten(eingabe, status), ansage, ergebnis];
 }

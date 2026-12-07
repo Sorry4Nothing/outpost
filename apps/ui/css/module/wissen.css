@@ -1,6 +1,7 @@
 /* Wissen: nur Regeln dieses Moduls */
 .wissen { gap: 20px; padding: 28px 40px 24px; }
 .wissen > * { flex-shrink: 0; }
+.wissen > .blaettern { flex: 1 1 0; }
 /* Seiten mit eigenen Spalten: kein Aussenrand, jede Spalte rollt selbst */
 .wissen-ganz { gap: 0; padding: 0; overflow: hidden; }
 .wissen-ganz > p, .wissen-ganz > .zustand { margin: 0 40px; }
@@ -29,7 +30,7 @@
 /* Erste Hilfe (23, 24) */
 .wissen-kopf-ueber { margin-bottom: 6px; font-size: 16px; color: var(--gedaempft); }
 .wissen-kopf-ueber + .kopf-titel { line-height: 1.1; }
-.wissen-karte { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 56px; align-content: start; padding-top: 20px; }
+.wissen-karte { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 56px; padding-top: 14px; }
 .wissen-schritte li { display: flex; gap: 20px; padding: 18px 0; border-bottom: 1px solid var(--linie); }
 .wissen-schritte h2 { font-size: 26px; }
 .wissen-nummer { display: grid; flex: none; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--flaeche-2); font-family: var(--titel); font-weight: 700; font-size: 28px; }
@@ -48,17 +49,13 @@
 /* Medikament (26) */
 .wissen-detail { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 40px; min-height: 0; padding: 20px 40px; }
 .wissen-mit-abgaben { grid-template-columns: minmax(0, 1fr) 380px; }
-.wissen-texte { columns: 2; column-gap: 40px; column-fill: balance; min-height: 0; overflow: auto; }
-.wissen-texte section { break-inside: avoid; margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid var(--linie); }
+.wissen-texte { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; align-items: start; }
+.wissen-texte section { margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid var(--linie); }
 .wissen-texte h3 { margin: 0 0 6px; font-family: var(--titel); font-size: 25px; }
 .wissen-detail .wissen-neben { min-height: 0; }
-.wissen-detail .wissen-neben section { flex: 1; min-height: 0; overflow: auto; padding: 4px; }
 
 /* Abgabe (27) */
-.wissen-abgabe { width: 1100px; max-height: calc(100vh - 40px); padding: 28px 32px; overflow: auto; }
-/* Platz für die Bildschirmtastatur, damit sie das Feld nicht verdeckt */
-.wissen-abgabe:has(.wissen-tasten:not([hidden])) { scroll-padding-bottom: 340px; }
-.wissen-abgabe[open] { gap: 12px; }
+.dialog.wissen-abgabe { width: 1100px; max-height: calc(100vh - 40px); gap: 12px; padding: 28px 32px; overflow: auto; }
 .dialog.wissen-abgabe h2 { font-size: 34px; }
 .dialog.wissen-abgabe p { font-size: 18px; }
 .wissen-abgabe > .knopf { position: absolute; top: 24px; right: 32px; }
@@ -74,13 +71,23 @@
 .wissen-erlaubt .symbol { color: var(--ok); }
 .wissen-nicht .symbol { color: var(--gefahr); }
 .dialog.wissen-abgabe .wissen-alarm p { color: var(--schrift); }
-/* Die Tastatur bleibt unten stehen, das Feld rollt darüber in die Mitte */
-.wissen-dialog-tasten { position: sticky; bottom: -28px; grid-column: 1 / -1; padding: 8px 0; background: var(--flaeche); }
+.wissen-dialog-tasten { grid-column: 1 / -1; }
+.wissen-blatt > .blaettern { flex: 1 1 0; min-height: 220px; margin: -6px; }
+/* Mit Bildschirmtastatur rücken die Felder zusammen, damit der Dialog ganz auf die Seite passt */
+.wissen-abgabe:has(.wissen-tasten:not([hidden])) :is(.wissen-hinweis, .wissen-fuss) { display: none; }
+/* Das Gesundheitsblatt behält die Höhe: Hinweis und Allergien stehen zusammen auf der ersten Seite */
+.wissen-abgabe:has(.wissen-tasten:not([hidden])) .wissen-blatt { grid-row: span 2; }
+.wissen-abgabe:has(.wissen-tasten:not([hidden])) .wissen-aktionen { grid-column: 1; }
+.dialog.wissen-abgabe:has(.wissen-tasten:not([hidden])) p.wissen-erlaubt { padding: 10px 14px; }
+.wissen-abgabe:has(.wissen-tasten:not([hidden])) .wissen-felder { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 16px; }
+.wissen-abgabe:has(.wissen-tasten:not([hidden])) .wissen-felder > * { grid-column: span 2; }
+.wissen-abgabe:has(.wissen-tasten:not([hidden])) .wissen-felder > .feld:not(.wissen-breit) { grid-column: span 1; }
 
 /* Seitenleiste für Kategorien und Inhaltsverzeichnisse */
 .wissen-wiki, .wissen-dokument, .wissen-lesen { display: grid; flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
 .wissen-wiki, .wissen-dokument { grid-template-columns: 340px minmax(0, 1fr); }
-.wissen-leiste { min-height: 0; overflow: auto; padding: 16px 20px; border-right: 1px solid var(--linie); }
+.wissen-leiste { padding: 10px 14px; }
+.wissen-wiki > .blaettern:first-child, .wissen-dokument > .blaettern, .wissen-mit-inhalt > .blaettern:first-child { padding-bottom: 8px; border-right: 1px solid var(--linie); }
 .wissen-bereich, .wissen-kategorie { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: var(--ziel); padding: 6px 16px; border: 0; border-radius: var(--radius-klein); background: transparent; text-align: left; }
 .wissen-bereich { font-weight: 600; }
 .wissen-kategorie { padding-left: 28px; font-size: 18px; }
@@ -88,7 +95,7 @@
 .wissen-kategorie[aria-current="true"] { background: var(--flaeche-2); color: var(--schrift); }
 .wissen-klappe { transform: rotate(180deg); }
 .wissen-bereich[aria-expanded="true"] .wissen-klappe { transform: rotate(-90deg); }
-.wissen-inhalt { display: flex; flex-direction: column; gap: 20px; min-height: 0; overflow: auto; padding: 16px 40px; }
+.wissen-inhalt { display: flex; flex-direction: column; gap: 20px; padding: 10px 34px; }
 .wissen-register { columns: 3; column-gap: 32px; }
 .wissen-register > * { break-inside: avoid; }
 .wissen-register h3 { margin: 8px 0 0; padding: 0 8px; font-size: 16px; font-weight: 400; }
@@ -100,10 +107,10 @@
 /* Artikel (29, 34) */
 .wissen-lesen { grid-template-columns: minmax(0, 1fr) 340px; gap: 40px; padding-right: 40px; }
 .wissen-mit-inhalt { grid-template-columns: 300px minmax(0, 1fr) 340px; }
-.wissen-lesen > * { min-height: 0; overflow: auto; }
-.wissen-lesen > .wissen-neben { padding: 20px 4px; }
-.wissen-artikel { padding: 16px 6px 16px 40px; }
-.wissen-mit-inhalt .wissen-artikel { padding-left: 6px; }
+.wissen-lesen > .blaettern { padding-block: 8px; }
+.wissen-lesen .wissen-neben { padding-top: 12px; }
+.wissen-artikel { padding: 8px 0 0 34px; }
+.wissen-mit-inhalt .wissen-artikel { padding-left: 0; }
 .wissen-artikel p { margin-bottom: 16px; line-height: 1.6; }
 .wissen-artikel h3, .wissen-artikel h4 { margin: 8px 0; font-family: var(--titel); font-size: 1.35em; }
 .wissen-artikel h4 { font-size: 1.15em; }

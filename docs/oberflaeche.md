@@ -14,6 +14,8 @@ npm start        # oder: npm run dev (startet bei Änderungen neu)
 
 Prüfen: `npm run lint`, `npm run typecheck`, `npm test`.
 
+Passt alles auf eine Seite? `npm run bildschirme` klickt die 49 Bildschirme bei 1440×900 mit allen Rollen durch und meldet, was rollt, abgeschnitten ist oder ausserhalb liegt. Es braucht Chrome und `playwright-core`, das bewusst nicht in `package.json` steht: `npm install --no-save playwright-core`. Dauert rund 4 Minuten.
+
 Unter Windows scheitert Vitest, wenn der Pfad mit kleinem Laufwerksbuchstaben beginnt (`f:\`). Dann zuerst `cd F:\...` mit grossem Buchstaben.
 
 ## Aufbau
@@ -26,6 +28,8 @@ Unter Windows scheitert Vitest, wenn der Pfad mit kleinem Laufwerksbuchstaben be
 | `apps/ui/js/seiten/` | Eine Datei je Bildschirm |
 | `apps/ui/js/router.js`, `zustand.js`, `api.js` | Seitenwechsel, Zustand vom Server, Aufrufe |
 | `apps/ui/js/ruhe.js` | Schwarzer Bildschirm ohne Eingabe |
+| `apps/ui/js/blaettern.js` | Seitenweise statt rollen |
+| `apps/ui/js/bewegung.js`, `css/bewegung.css` | Übergänge; Dauer und Kurve in `tokens.css` |
 | `apps/ui/js/bildschirmtastatur.js` | Tastatur mit Schweizer Belegung für Eingabefelder |
 | `apps/ui/js/rechte.js` | `darf(person, recht)` für die Anzeige |
 | `apps/ersatz-server/src/rechte.ts` | Rechte, Rollen und die Prüfung `verlangt(sim, recht)` |
@@ -69,6 +73,14 @@ Eine Seite kann beim Bauen oder später setzen (`app.js` setzt beides vor jedem 
 - `zustand.seiteBleibt`: Der schwarze Bildschirm führt nicht auf `/` (laufendes Lager holen). Eine offene Seite überlebt damit auch das Ende der Sitzung (Rückgabe).
 
 Die Sync-Taste beendet die Sitzung im Server und führt auf `#/lager-holen`. Ein Modul erfährt davon mit `sync()`.
+
+## Nie rollen
+
+Jeder Bildschirm passt in 1440×900. Was länger werden kann (Listen, Treffer, Artikel, Verlauf), kommt in `blaettern(inhalt)`: grosse Knöpfe, ganze Zeilen, alles bleibt im Dokument. Das Element darum muss eine feste Höhe haben (Flex-Spalte oder Gitterzeile mit `minmax(0, 1fr)`). Beim Ersetzen des Inhalts `zumAnfang()` rufen.
+
+## Bewegung
+
+Bewegung erklärt, was passiert, und steht nur an zwei Orten: `css/bewegung.css` und `js/bewegung.js`. Nur `transform` und `opacity`, Dauer aus den Tokens, ohne Federn. Alles in `css/bewegung.css` gilt nur ohne `prefers-reduced-motion`. Bei jedem Status-Abfragen darf sich nichts bewegen: Elemente nur ersetzen, wenn sich wirklich etwas ändert.
 
 ## Seiten und Zustand
 

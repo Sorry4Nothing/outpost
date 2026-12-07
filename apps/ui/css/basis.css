@@ -107,6 +107,7 @@ button { cursor: pointer; }
   background: transparent;
   text-align: left;
 }
+button.zeile:active { background: var(--flaeche-2); }
 .zeile-inhalt { display: flex; flex-direction: column; flex: 1; min-width: 0; gap: 2px; }
 .zeile-titel { font-size: 22px; font-weight: 500; }
 .zeile-text { font-size: 17px; color: var(--gedaempft); }
@@ -155,7 +156,9 @@ button { cursor: pointer; }
   background: var(--flaeche);
   color: var(--schrift);
 }
-.dialog[open] { display: flex; flex-direction: column; gap: 24px; }
+/* Nur «display» hängt an [open]: Beim Ausblenden darf sich nichts umordnen */
+.dialog { flex-direction: column; gap: 24px; }
+.dialog[open] { display: flex; }
 .dialog::backdrop { background: var(--grund); }
 .dialog h2 { font-size: 48px; }
 .dialog p { font-size: 24px; line-height: 1.45; color: var(--gedaempft); }
@@ -191,10 +194,27 @@ button { cursor: pointer; }
 .schritt-fertig .schritt-stand, .schritt-fertig > .symbol { color: var(--ok); }
 .schritt-laeuft .schritt-stand, .schritt-laeuft > .symbol { color: var(--akzent); }
 .schritt-fehler .schritt-stand, .schritt-fehler > .symbol { color: var(--gefahr); }
-.schritt progress { display: block; width: 100%; height: 8px; margin-top: 14px; border: 0; border-radius: 4px; overflow: hidden; appearance: none; background: var(--linie); }
-.schritt progress::-webkit-progress-bar { background: var(--linie); }
-.schritt progress::-webkit-progress-value { background: var(--akzent); }
-.schritt progress::-moz-progress-bar { background: var(--akzent); }
+.balken { height: 8px; margin-top: 14px; border-radius: 4px; overflow: hidden; background: var(--linie); }
+.balken span { display: block; height: 100%; background: var(--akzent); transform: scaleX(0); transform-origin: left; }
+
+/* Blättern statt rollen (js/blaettern.js). Der Innenabstand hält den Fokusrahmen frei. */
+.blaettern { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
+.blatt { flex: 1; min-height: 0; overflow: hidden; padding: 6px; }
+.blatt-rest, .blatt-luecke { display: block; flex: none; }
+.blaettern-leiste { display: flex; flex: none; align-items: center; justify-content: center; gap: 12px; padding-top: 8px; }
+.blaettern-knopf { flex: 0 1 140px; min-width: var(--ziel); min-height: var(--ziel); padding: 0; }
+.blaettern-zurueck .symbol { transform: rotate(90deg); }
+.blaettern-vor .symbol { transform: rotate(-90deg); }
+.blaettern-knopf[aria-disabled="true"] { cursor: default; opacity: 0.4; }
+.blaettern-stand { min-width: 64px; font-size: 18px; color: var(--gedaempft); text-align: center; }
+.blaettern-quer { flex-direction: row; align-items: center; }
+.blaettern-quer .blatt { display: flex; min-width: 0; }
+.blaettern-quer .blatt > :first-child { flex: none; width: max-content; }
+.blaettern-quer .blaettern-leiste { gap: 6px; padding-top: 0; }
+.blaettern-quer .blaettern-knopf { flex: none; width: var(--ziel); }
+.blaettern-quer .blaettern-zurueck .symbol { transform: none; }
+.blaettern-quer .blaettern-vor .symbol { transform: rotate(180deg); }
+.blaettern-quer .blaettern-stand { min-width: 40px; font-size: 16px; }
 
 /* Seiten */
 .seite { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
@@ -247,8 +267,6 @@ button { cursor: pointer; }
 .wlan-liste { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
 .wlan-liste > h2, .wlan-kabel { padding: 0 8px; font-size: 18px; font-weight: 400; }
 .wlan-kabel { display: flex; align-items: center; gap: 12px; padding-bottom: 8px; }
-/* Innenabstand, damit der Fokusrahmen beim Scrollen nicht abgeschnitten wird */
-.wlan-netze { overflow: auto; padding: 6px; }
 .wlan-netze .zeile { border-bottom: 0; border-radius: var(--radius); }
 .wlan-netze .zeile-text { color: var(--ok); }
 .signal { display: flex; align-items: flex-end; gap: 3px; height: 22px; }

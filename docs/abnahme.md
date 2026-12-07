@@ -127,5 +127,6 @@ Mit abgekürzten Zeiten (Sim «Kurz: 15 s und 30 s»). Die echten 5 und 10 Minut
 | Dialoge | Escape in 21, 49, Passwort, Neustart, Herunterfahren | schliessen, Fokus zurück auf den Auslöser. Neustart legte den Fokus auf die Aktion statt auf «Abbrechen», behoben |
 | Namen für Screenreader | Accessibility-Baum je Bildschirm | keine Schaltfläche, kein Feld, kein Dialog ohne Namen; je Bildschirm eine Überschrift der Stufe 1 |
 | Querscrollen, 1280×720 | sieben Seiten | kein Querscrollen, alle Knöpfe erreichbar |
+| Nie rollen, 1440×900 | `npm run bildschirme` | nachgetragen nach der Abnahme: nichts rollt oder ist abgeschnitten; Längeres wird mit Knöpfen geblättert. Kleinere Auflösungen gleicht der Kiosk mit der Skalierung aus (`deploy/README.md`) |
 
 Nicht geprüft: Vorlesen mit einem Screenreader, echter Touchbildschirm, Kontrast von Rahmen und Symbolen (1.4.11) über die Messungen der früheren Pull Requests hinaus, Textabstände und Vergrösserung.

@@ -1,7 +1,9 @@
 // Bildschirme 19 bis 21: Notfall und Notfallblatt.
 // Gesundheitsdaten leben nur im Dokument und in Variablen der Seite, nie auf Modulebene (docs/oberflaeche.md).
 import { anfrage } from "../../api.js";
+import { entfernenNachBewegung } from "../../bewegung.js";
 import { bildschirmtastatur } from "../../bildschirmtastatur.js";
+import { blaettern } from "../../blaettern.js";
 import { el, symbol } from "../../dom.js";
 import { knopf, kopfzeile, suchfeld, zeile } from "../../komponenten.js";
 import { darf } from "../../rechte.js";
@@ -32,7 +34,7 @@ const kontakt = (funktion, name, telefon) =>
   );
 
 function seite({ status, person }) {
-  const adresse = el("div", { class: "notfall-adresse" }, el("p", { class: "notfall-klein" }, "Wird geladen …"));
+  const adresse = el("div", { class: "notfall-adresse" }, el("p", { class: "notfall-klein laedt" }, "Wird geladen …"));
   const lagerkontakte = el("div", {});
 
   const laden = () =>
@@ -104,7 +106,7 @@ function seite({ status, person }) {
               ),
             ),
           ),
-          lagerkontakte,
+          blaettern(lagerkontakte),
         ),
         blatt?.element,
       ),
@@ -125,6 +127,7 @@ function blattsuche(status) {
     meldung.className = sichtbar ? "notfall-klein" : "nur-vorlesen";
     meldung.textContent = text;
   };
+  const treffer = blaettern(liste);
   const feld = suchfeld("Name suchen", { oninput: suchen });
   const eingabe = feld.querySelector("input");
   eingabe.maxLength = 60;
@@ -149,13 +152,14 @@ function blattsuche(status) {
     el("p", { class: "notfall-klein notfall-erklaerung" }, "Name suchen, antippen zum Öffnen. Jedes Öffnen wird protokolliert."),
     feld,
     meldung,
-    liste,
+    treffer,
     tasten,
   );
 
   async function suchen() {
     const q = eingabe.value.trim();
     const nr = ++frage;
+    treffer.zumAnfang();
     if (q.length < 2) {
       liste.replaceChildren();
       return melden(q ? "Tippe mindestens zwei Buchstaben." : "");
@@ -246,9 +250,9 @@ function zeigeBlatt(b) {
       ),
       knopf("Schliessen", { klein: true, symbolName: "zurueck", onclick: () => knoten.close() }),
     ),
-    el(
+    blaettern(el(
       "div",
-      { class: "notfall-inhalt", tabindex: "0", role: "region", "aria-label": "Angaben" },
+      { class: "notfall-inhalt", role: "region", "aria-label": "Angaben" },
       el(
         "div",
         {},
@@ -288,7 +292,7 @@ function zeigeBlatt(b) {
         ),
         abschnitt("Bemerkungen", el("p", {}, b.bemerkungen ?? "–")),
       ),
-    ),
+    )),
   );
   // Zurück im Browser darf das Blatt nicht über der nächsten Seite stehen lassen.
   // Der Hörer geht mit dem Fenster, sonst hielte er die Angaben im Speicher.
@@ -296,7 +300,7 @@ function zeigeBlatt(b) {
   window.addEventListener("hashchange", () => knoten.close(), { signal: offen.signal });
   knoten.addEventListener("close", () => {
     offen.abort();
-    knoten.remove();
+    entfernenNachBewegung(knoten);
   });
   document.body.append(knoten);
   knoten.showModal();

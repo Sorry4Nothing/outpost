@@ -1,4 +1,5 @@
 // Basis-Komponenten. Jede Funktion gibt ein fertiges Element zurück; die Gestaltung steht in css/basis.css.
+import { entfernenNachBewegung, gleiten } from "./bewegung.js";
 import { el, symbol } from "./dom.js";
 import { abmelden } from "./zustand.js";
 
@@ -17,7 +18,9 @@ export function uhr(klasse, format = uhrzeit) {
   const knoten = el("span", { class: `zahl ${klasse}` }, format(new Date()));
   const takt = setInterval(() => {
     if (!knoten.isConnected) return clearInterval(takt);
-    knoten.textContent = format(new Date());
+    // Nur bei neuer Minute schreiben: Jedes Schreiben zeichnet die grosse Uhr neu
+    const jetzt = format(new Date());
+    if (knoten.textContent !== jetzt) knoten.textContent = jetzt;
   }, 1000);
   return knoten;
 }
@@ -128,7 +131,7 @@ export function dialog({ titel, symbolName, text, knoepfe = [] }) {
     text && el("p", {}, text),
     el("div", { class: "dialog-knoepfe" }, knoepfe),
   );
-  knoten.addEventListener("close", () => knoten.remove());
+  knoten.addEventListener("close", () => entfernenNachBewegung(knoten));
   document.body.append(knoten);
   knoten.showModal();
   return knoten;
@@ -164,26 +167,42 @@ const SCHRITT = {
   fehler: ["warnung", "Fehlgeschlagen"],
 };
 
-// schritte: { titel, text?, zustand: fertig|laeuft|wartet|fehler, anteil? von 0 bis 1 }
-export function fortschrittsliste(schritte) {
+function schritt({ titel, text, zustand, anteil }) {
+  const [name, stand] = SCHRITT[zustand];
   return el(
-    "ol",
-    {},
-    schritte.map(({ titel, text, zustand, anteil }) => {
-      const [name, stand] = SCHRITT[zustand];
-      return el(
-        "li",
-        { class: `schritt schritt-${zustand}` },
-        symbol(name),
-        el(
-          "div",
-          {},
-          el("div", { class: "schritt-titel" }, titel),
-          text && el("div", { class: "schritt-text" }, text),
-          anteil !== undefined && el("progress", { value: anteil, max: 1, "aria-label": titel }),
-        ),
-        el("span", { class: "schritt-stand" }, stand),
-      );
-    }),
+    "li",
+    { class: `schritt schritt-${zustand}` },
+    symbol(name),
+    el(
+      "div",
+      {},
+      el("div", { class: "schritt-titel" }, titel),
+      text && el("div", { class: "schritt-text" }, text),
+      // Für den Screenreader das echte Element, für das Auge ein Balken, der sich verschieben lässt
+      anteil !== undefined && el("progress", { class: "nur-vorlesen", value: anteil, max: 1, "aria-label": titel }),
+      anteil !== undefined && el("div", { class: "balken", "aria-hidden": "true" }, el("span")),
+    ),
+    el("span", { class: "schritt-stand" }, stand),
   );
+}
+
+// schritte: { titel, text?, zustand: fertig|laeuft|wartet|fehler, anteil? von 0 bis 1 }
+// Mit einer vorhandenen Liste wird nur ersetzt, was sich geändert hat; der Balken gleitet weiter.
+export function fortschrittsliste(schritte, liste = el("ol")) {
+  while (liste.childElementCount > schritte.length) liste.lastElementChild.remove();
+  schritte.forEach((s, i) => {
+    let li = liste.children[i];
+    const gleich = JSON.stringify([s.titel, s.text, s.zustand, s.anteil !== undefined]);
+    if (li?.dataset.gleich !== gleich) {
+      const neu = schritt(s);
+      neu.dataset.gleich = gleich;
+      if (li) li.replaceWith(neu);
+      else liste.append(neu);
+      li = neu;
+    }
+    if (s.anteil === undefined) return;
+    li.querySelector("progress").value = s.anteil;
+    gleiten(li.querySelector(".balken span"), `scaleX(${s.anteil})`);
+  });
+  return liste;
 }

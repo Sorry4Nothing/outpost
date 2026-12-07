@@ -1,6 +1,7 @@
 // Bildschirm 37: KI «Outpost». Ein Verlauf pro Person, nur Text.
 import { anfrage, ApiFehler } from "../../api.js";
 import { bildschirmtastatur } from "../../bildschirmtastatur.js";
+import { blaettern } from "../../blaettern.js";
 import { el, symbol } from "../../dom.js";
 import { hinweisband, knopf, kopfzeile, textfeld, zustandsblock } from "../../komponenten.js";
 import { gehe } from "../../router.js";
@@ -10,7 +11,7 @@ const tagName = (d) =>
     ? "Heute"
     : d.toLocaleDateString("de-CH", { weekday: "long", day: "numeric", month: "long" });
 
-const zeichen = () => el("span", { class: "ki-zeichen", "aria-hidden": "true" }, symbol("outpost", "zeichen"));
+const zeichen = () => el("span", { class: "ki-zeichen ganz", "aria-hidden": "true" }, symbol("outpost", "zeichen"));
 
 // anfrage() wartet auf die ganze Antwort; hier kommt sie Zeile für Zeile
 async function strom(frage, signal, beginn, beiZeile) {
@@ -48,7 +49,9 @@ function ki({ status, person }) {
     return { elemente: [kopf, el("main", { class: "seite platzhalter" }, block)], nachfuehren() {} };
   }
 
-  const verlauf = el("div", { class: "ki-verlauf", role: "region", "aria-label": "Verlauf", tabindex: "0" });
+  const verlauf = el("div", { class: "ki-verlauf", role: "region", "aria-label": "Verlauf" });
+  // Folgt dem Ende, solange niemand zurückgeblättert hat
+  const verlaufblatt = blaettern(verlauf, { folgen: true });
   // Vorgelesen wird die fertige Antwort, nicht jedes Wort
   const ansage = el("p", { class: "nur-vorlesen", role: "status" });
   const meldung = el("div");
@@ -63,38 +66,30 @@ function ki({ status, person }) {
   tasten.hidden = status.tastatur;
   let letzterTag = "";
 
-  // Folgt dem Ende nur, wenn niemand hochgescrollt hat
-  function nachUnten(aendern) {
-    const unten = verlauf.scrollHeight - verlauf.scrollTop - verlauf.clientHeight < 40;
-    aendern();
-    if (unten) verlauf.scrollTop = verlauf.scrollHeight;
-  }
-
   function beitrag({ zeit, frage }) {
     const tag = tagName(new Date(zeit));
     if (tag !== letzterTag) verlauf.append(el("h2", { class: "ki-tag" }, (letzterTag = tag)));
     const text = el("p", { class: "ki-text" });
     const fuss = el("div", { class: "ki-fuss" });
-    verlauf.append(
-      el("p", { class: "ki-frage" }, el("span", { class: "nur-vorlesen" }, "Du: "), frage),
+    const antwort = el(
+      "article",
+      { class: "ki-antwort" },
+      zeichen(),
       el(
-        "article",
-        { class: "ki-antwort" },
-        zeichen(),
-        el(
-          "div",
-          { class: "ki-inhalt" },
-          el("p", { class: "ki-wer" }, el("strong", {}, "Outpost"), " · kann Fehler machen"),
-          text,
-          fuss,
-        ),
+        "div",
+        { class: "ki-inhalt" },
+        el("p", { class: "ki-wer" }, el("strong", {}, "Outpost"), " · kann Fehler machen"),
+        text,
+        fuss,
       ),
     );
+    verlauf.append(el("p", { class: "ki-frage" }, el("span", { class: "nur-vorlesen" }, "Du: "), frage), antwort);
     const hinweis = (satz) => [el("p", { class: "gedaempft" }, satz)];
     return {
       text,
+      antwort,
       stand(stand, quellen = []) {
-        if (stand === "laeuft") fuss.replaceChildren(...hinweis("Outpost schreibt …"));
+        if (stand === "laeuft") fuss.replaceChildren(...hinweis("Outpost schreibt …"), el("span", { class: "ki-laeuft", "aria-hidden": "true" }));
         else if (stand === "abgebrochen") fuss.replaceChildren(...hinweis("Die Antwort ist unvollständig. Frag nochmals."));
         else fuss.replaceChildren(...quellen.map((q) => knopf(`Quelle: ${q.titel}`, { klein: true, onclick: () => gehe(q.pfad) })));
       },
@@ -112,7 +107,7 @@ function ki({ status, person }) {
           b.stand(e.stand, e.quellen);
         }
         if (!eintraege.length) verlauf.append(leer);
-        verlauf.scrollTop = verlauf.scrollHeight;
+        verlaufblatt.zumEnde();
         // Gleich nach dem Verlassen kennt der Server den Abbruch manchmal noch nicht: nachfragen, bis alles fertig ist
         senden.disabled = eintraege.some((e) => e.stand === "laeuft");
         if (senden.disabled) setTimeout(() => verlauf.isConnected && laden(), 500);
@@ -146,28 +141,29 @@ function ki({ status, person }) {
       leer.remove();
       b = beitrag({ zeit: new Date(), frage });
       b.stand("laeuft");
-      verlauf.scrollTop = verlauf.scrollHeight;
+      // Nur neue Beiträge bewegen sich, nicht der geladene Verlauf
+      b.antwort.classList.add("ki-neu");
+      verlaufblatt.zumEnde();
       ansage.textContent = "Outpost antwortet.";
     };
-    const beiZeile = (z) =>
-      nachUnten(() => {
-        if (z.text) b.text.append(z.text);
-        if (z.ende) {
-          fertig = true;
-          b.stand("fertig", z.quellen);
-          ansage.textContent = `Outpost: ${b.text.textContent}`;
-        }
-      });
+    const beiZeile = (z) => {
+      if (z.text) b.text.append(el("span", {}, z.text));
+      if (z.ende) {
+        fertig = true;
+        b.stand("fertig", z.quellen);
+        ansage.textContent = `Outpost: ${b.text.textContent}`;
+      }
+    };
     try {
       await strom(frage, abbruch.signal, beginn, beiZeile);
     } catch (f) {
       if (!b && !abbruch.signal.aborted) {
         const text = f.code === "LAEUFT" ? "Outpost antwortet noch. Warte kurz." : "Fragen hat nicht geklappt. Versuche es nochmals.";
-        nachUnten(() => meldung.append(hinweisband(text, "fehler")));
+        meldung.append(hinweisband(text, "fehler"));
       }
     }
     if (b && !fertig) {
-      nachUnten(() => b.stand("abgebrochen"));
+      b.stand("abgebrochen");
       ansage.textContent = "Die Antwort ist unvollständig.";
     }
     abbruch.abort();
@@ -194,13 +190,13 @@ function ki({ status, person }) {
           ),
           el("p", { class: "gedaempft ki-loeschen" }, "Dein Verlauf mit Outpost wird bei der Rückgabe des Lagers gelöscht"),
         ),
-        verlauf,
+        verlaufblatt,
         el("div", { class: "ki-unten" }, meldung, el("form", { class: "ki-eingabe", onsubmit: fragen }, feld, senden), tasten),
         ansage,
       ),
     ],
     nachfuehren({ status: neu }) {
-      if (neu && tasten.hidden !== neu.tastatur) nachUnten(() => (tasten.hidden = neu.tastatur));
+      if (neu) tasten.hidden = neu.tastatur;
     },
   };
 }

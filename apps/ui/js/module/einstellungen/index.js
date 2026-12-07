@@ -1,5 +1,6 @@
 // Bildschirme 38 bis 43, 48 und 49: Einstellungen. Die Abschnitte hängen an #/einstellungen/<id>.
 import { anfrage } from "../../api.js";
+import { blaettern } from "../../blaettern.js";
 import { el, symbol } from "../../dom.js";
 import { knopf, kopfzeile, uhrzeit } from "../../komponenten.js";
 import { darf } from "../../rechte.js";
@@ -166,7 +167,7 @@ function handys() {
     elemente: [
       el("h2", { class: "titel" }, "Verbundene Handys"),
       el("p", { class: "gedaempft einstellungen-einleitung" }, "Handys, die im Lager mit dem Koffer abgleichen. Nur Anzeige."),
-      inhalt,
+      blaettern(inhalt),
     ],
   };
 }

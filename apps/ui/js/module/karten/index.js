@@ -1,5 +1,6 @@
 // Bildschirme 35 und 36: Karte mit Touren und Orten, daneben das Tour-Detail («#/karten/<id>»)
 import { anfrage } from "../../api.js";
+import { blaettern } from "../../blaettern.js";
 import { el, symbol } from "../../dom.js";
 import { chip, knopf, kopfzeile, zeile, zustandsblock } from "../../komponenten.js";
 import { gehe } from "../../router.js";
@@ -17,7 +18,7 @@ const meter = (wert) => `${Math.round(wert)} m`;
 // Bleibende Seite: Karte und Daten werden einmal geladen
 function karten({ status, person }, [id]) {
   const flaeche = el("section", { class: "karten-flaeche", "aria-label": "Karte" });
-  const seite = el("aside", { class: "karten-seite" }, el("p", { class: "gedaempft" }, "Lädt …"));
+  const seite = el("aside", { class: "karten-seite" }, el("p", { class: "gedaempft laedt" }, "Lädt …"));
   // Setzt die Karte, sobald sie steht
   const ansicht = { zeige() {} };
 
@@ -51,7 +52,7 @@ function karten({ status, person }, [id]) {
   return {
     elemente: [
       kopfzeile({ variante: "unterseite", titel: "Karten", zurueck: () => gehe(id ? "/karten" : "/"), status, person }),
-      el("main", { class: id ? "karten karten-detail" : "karten" }, flaeche, seite),
+      el("main", { class: id ? "karten karten-detail" : "karten" }, flaeche, blaettern(seite)),
     ],
     nachfuehren() {},
   };
@@ -173,6 +174,8 @@ async function zeichnen(flaeche, ansicht, { karte, orte, touren }, tour) {
     fitBoundsOptions: heim ? einpassen : {},
     minZoom: 6,
     maxZoom: 17,
+    // Ohne Überblenden der Kacheln: Ohne Grafikkarte zeichnet jedes Bild die ganze Karte neu
+    fadeDuration: 0,
     attributionControl: false,
     dragRotate: false,
     pitchWithRotate: false,
@@ -202,7 +205,7 @@ async function zeichnen(flaeche, ansicht, { karte, orte, touren }, tour) {
         },
       },
       layers: [
-        { id: "grund", type: "raster", source: "grund" },
+        { id: "grund", type: "raster", source: "grund", paint: { "raster-fade-duration": 0 } },
         {
           id: "linien",
           type: "line",

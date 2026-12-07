@@ -14,10 +14,10 @@
   background: var(--flaeche-2);
   color: var(--akzent);
 }
-.ki-verlauf { flex: 1; min-height: 120px; overflow: auto; display: flex; flex-direction: column; gap: 26px; padding: 28px 80px; }
-.ki-verlauf > * { flex: none; }
-/* Fokusrahmen innen, sonst schneidet ihn der Rand ab */
-.ki-verlauf:focus-visible { outline-offset: -3px; }
+.ki > .blaettern { padding: 12px 0 8px; }
+.ki-verlauf { display: flex; flex-direction: column; gap: 26px; padding: 4px 74px; }
+/* Mit Bildschirmtastatur bekommt der Verlauf den Platz der Leiste */
+.ki:has(.tastatur:not([hidden])) .ki-leiste { display: none; }
 .ki-tag { display: flex; align-items: center; gap: 16px; font-size: 16px; font-weight: 400; color: var(--gedaempft); }
 .ki-tag::before, .ki-tag::after { content: ""; flex: 1; height: 1px; background: var(--linie); }
 .ki-frage {

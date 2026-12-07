@@ -1,6 +1,7 @@
 // Bildschirme 39 bis 41: Fingerabdrücke verwalten und erfassen
 import { anfrage } from "../../api.js";
 import { bildschirmtastatur } from "../../bildschirmtastatur.js";
+import { blaettern } from "../../blaettern.js";
 import { el, symbol } from "../../dom.js";
 import { hinweisband, knopf, suchfeld, zeile } from "../../komponenten.js";
 import { abfragen } from "../../zustand.js";
@@ -22,6 +23,8 @@ export function finger({ status }, vollbild) {
   const ueberschrift = el("h3", { class: "einstellungen-kopfzeile" });
   const liste = el("div");
   const treffer = el("div", { class: "einstellungen-treffer", hidden: true });
+  const ergebnis = el("div");
+  const ergebnisblatt = blaettern(ergebnis);
   const anzahl = el("p", { class: "nur-vorlesen", role: "status" });
 
   const name = lager ? "Person aus Cevi OS suchen" : "Konto aus Cevi OS suchen";
@@ -64,6 +67,7 @@ export function finger({ status }, vollbild) {
   async function suchen() {
     const q = eingabe.value.trim();
     const meine = ++nummer;
+    ergebnisblatt.zumAnfang();
     if (q.length < 2) {
       treffer.hidden = true;
       anzahl.textContent = "";
@@ -96,6 +100,7 @@ export function finger({ status }, vollbild) {
     vollbild(erfassen.elemente, erfassen.zu);
   }
 
+  ergebnis.append(treffer, ueberschrift, liste);
   listeLaden();
 
   return {
@@ -111,9 +116,7 @@ export function finger({ status }, vollbild) {
       feld,
       tasten,
       anzahl,
-      treffer,
-      ueberschrift,
-      liste,
+      ergebnisblatt,
       !lager &&
         el(
           "p",
@@ -141,7 +144,9 @@ function erfassenAnsicht(erste, lager, zu) {
   let personen = [erste];
 
   const links = el("div", { class: "einstellungen-auswahl" });
-  const punkte = el("div", { class: "einstellungen-punkte", "aria-hidden": "true" });
+  const punkte = el("div", { class: "einstellungen-punkte", "aria-hidden": "true" }, [1, 2, 3, 4].map(() => el("span")));
+  const rechts = el("section", { class: "einstellungen-sensor" });
+  let anleitung = "";
   const text = el("div", { class: "einstellungen-anleitung", role: "status" });
   const meldung = el("div");
   const schluss = knopf("Abbrechen", { art: "text", onclick: zu });
@@ -160,14 +165,18 @@ function erfassenAnsicht(erste, lager, zu) {
         });
       }),
     );
-    punkte.replaceChildren(...[1, 2, 3, 4].map((n) => el("span", { class: n <= nummer ? "einstellungen-voll" : false })));
+    [...punkte.children].forEach((p, i) => p.classList.toggle("einstellungen-voll", i < nummer));
+    rechts.classList.toggle("einstellungen-fertig", fertig);
+    schluss.textContent = fertig ? "Fertig" : "Abbrechen";
+    const stand = JSON.stringify([ziel.id, nummer, fertig]);
+    if (stand === anleitung) return;
+    anleitung = stand;
     text.replaceChildren(
       el("h2", { class: "titel" }, fertig ? "Fingerabdruck gespeichert" : nummer === 1 ? "Finger auflegen" : "Finger nochmals auflegen"),
       el("p", {}, fertig ? `${ziel.name} kann sich jetzt mit diesem Finger anmelden, sofern die Rolle es erlaubt.` : `Aufnahme ${nummer} von 4 für ${ziel.name}.`),
       // replaceChildren würde ein «false» als Text schreiben
       ...(fertig ? [] : [el("p", {}, TIPPS[nummer - 1])]),
     );
-    schluss.textContent = fertig ? "Fertig" : "Abbrechen";
   }
 
   function waehlen(p) {
@@ -210,6 +219,7 @@ function erfassenAnsicht(erste, lager, zu) {
     laeuft = false;
   }
 
+  rechts.append(symbol("finger", "symbol symbol-finger"), punkte, text, meldung, schluss);
   zeigen();
   anfrage("GET", "/api/finger")
     .then((r) => {
@@ -228,17 +238,9 @@ function erfassenAnsicht(erste, lager, zu) {
         "section",
         { class: "einstellungen-liste" },
         el("h2", { class: "gedaempft" }, lager ? "Personen mit Zugang zum Koffer" : "Personen mit Fingerabdruck"),
-        links,
+        blaettern(links),
       ),
-      el(
-        "section",
-        { class: "einstellungen-sensor" },
-        symbol("finger", "symbol symbol-finger"),
-        punkte,
-        text,
-        meldung,
-        schluss,
-      ),
+      rechts,
     ],
   };
 }

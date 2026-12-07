@@ -5,6 +5,7 @@
 
 .lager-holen-meldung { justify-content: safe center; align-items: flex-start; gap: 28px; padding: 24px 160px; }
 .lager-holen-meldung > * { flex: none; }
+.lager-holen-meldung > .blaettern { flex: 0 1 auto; width: 100%; max-width: 912px; min-height: 220px; margin: -6px; }
 .lager-holen-meldung h1 { max-width: 1100px; font-size: 60px; line-height: 1.05; }
 .lager-holen-meldung > p { max-width: 960px; font-size: 25px; line-height: 1.45; }
 .lager-holen-meldung > .lager-holen-kabel { display: flex; align-items: center; gap: 12px; font-size: 21px; }
@@ -20,9 +21,10 @@
 
 .lager-holen-auswahl { gap: 10px; padding: 48px 80px 24px; }
 .lager-holen-auswahl > * { flex: none; }
+.lager-holen-auswahl > .blaettern { flex: 1 1 0; max-width: 1112px; margin: 16px -6px 0; }
 .lager-holen-auswahl h1 { font-size: 48px; }
 .lager-holen-auswahl > p { font-size: 22px; }
-.lager-holen-auswahl fieldset { display: flex; flex-direction: column; gap: 12px; max-width: 1100px; margin: 22px 0 0; padding: 0; border: 0; }
+.lager-holen-auswahl fieldset { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; border: 0; }
 .lager-holen-wahl { display: flex; align-items: center; gap: 24px; padding: 24px 28px; border-radius: var(--radius); background: var(--flaeche); font-size: 22px; cursor: pointer; }
 .lager-holen-wahl input { flex: none; width: 32px; height: 32px; margin: 0; accent-color: var(--akzent); }
 .lager-holen-wahl input:focus-visible { outline: none; }
@@ -39,7 +41,7 @@
 .lager-holen-ecamp h1 { font-size: 52px; line-height: 1.05; }
 .lager-holen-ecamp > section:first-child .knopf { justify-content: flex-start; margin-top: auto; }
 
-.lager-holen-lauf { display: grid; grid-template-columns: 520px minmax(0, 1fr); align-content: start; gap: 80px; padding: 64px 80px 0; }
+.lager-holen-lauf { display: grid; grid-template-columns: 520px minmax(0, 1fr); align-content: start; gap: 80px; padding: 40px 80px 0; }
 .lager-holen-lauf > section:first-child { display: flex; flex-direction: column; gap: 20px; }
 .lager-holen-lauf h1 { font-size: 20px; font-weight: 400; }
 .lager-holen-prozent { font-size: 160px; line-height: 0.9; }

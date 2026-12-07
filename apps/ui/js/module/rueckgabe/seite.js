@@ -178,12 +178,12 @@ export function rueckgabe(zustand, teile) {
             // Vorgelesen wird nur der Wechsel des Schritts, nicht jede Zahl
             el("p", { class: "nur-vorlesen", role: "status" }),
           ),
-          el("section", { class: "rueckgabe-schritte" }),
+          el("section", { class: "rueckgabe-schritte" }, el("ol")),
         ),
       );
     }
     wurzel.querySelector(".lager-holen-prozent").textContent = `${lauf.prozent} %`;
-    wurzel.querySelector(".rueckgabe-schritte").replaceChildren(fortschrittsliste(lauf.schritte));
+    fortschrittsliste(lauf.schritte, wurzel.querySelector(".rueckgabe-schritte ol"));
     const jetzt = lauf.schritte.find((s) => s.zustand === "laeuft");
     const ansage = wurzel.querySelector("[role=status]");
     const text = jetzt ? `Läuft: ${jetzt.titel}` : "";

@@ -1,5 +1,7 @@
 // Bildschirm 17: Tageswahl, Programm aus eCamp und Dienste aus Cevi OS
 import { anfrage } from "../../api.js";
+import { hereinschieben } from "../../bewegung.js";
+import { blaettern } from "../../blaettern.js";
 import { el, symbol } from "../../dom.js";
 import { ECAMP_HINWEIS, ecampRahmen } from "../../ecamp.js";
 import { chip, dialog, hinweisband, knopf, zeile } from "../../komponenten.js";
@@ -13,11 +15,14 @@ const TAKT = 60_000;
 export function liste(zustand, wunsch) {
   const zurueck = () => gehe("/");
   let tag = wunsch;
+  let woher = 0;
   let gezeigt = "";
   const tage = el("div", { class: "heute-tage", role: "group", "aria-label": "Lagertag" });
   const standText = el("p", { class: "heute-stand gedaempft" });
   const meldung = el("div", { class: "heute-meldung", role: "status" });
-  const inhalt = el("div", { class: "heute-inhalt" }, el("p", { class: "gedaempft" }, "Lade Programm …"));
+  const inhalt = el("div", { class: "heute-inhalt" }, el("p", { class: "gedaempft laedt" }, "Lade Programm …"));
+  const tagblatt = blaettern(tage, { waagrecht: true });
+  const inhaltblatt = blaettern(inhalt);
   const neu =
     darf(zustand.person, "ecamp.aktualisieren") &&
     knopf("Aktualisieren", { symbolName: "aktualisieren", klein: true, onclick: aktualisieren });
@@ -45,8 +50,11 @@ export function liste(zustand, wunsch) {
   }
 
   function waehlen(datum) {
+    // Später im Lager kommt von rechts, früher von links
+    if (datum !== tag) woher = datum > tag ? 32 : -32;
     tag = datum;
     gezeigt = "";
+    inhaltblatt.zumAnfang();
     meldung.replaceChildren();
     markieren();
     // Ohne hashchange: Die Seite bleibt stehen und der Fokus auf dem Tag
@@ -72,7 +80,7 @@ export function liste(zustand, wunsch) {
         }),
       );
       markieren();
-      tage.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest", inline: "center" });
+      requestAnimationFrame(() => tage.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" }));
     }
     standText.replaceChildren("Programm aus eCamp", el("br"), `Stand ${stand(daten.stand)}`);
 
@@ -96,6 +104,8 @@ export function liste(zustand, wunsch) {
           : el("p", { class: "gedaempft" }, "Keine Dienste eingetragen."),
       ),
     );
+    if (woher) hereinschieben(inhalt, woher, 0);
+    woher = 0;
     if (fokus) inhalt.querySelector(`[data-punkt="${CSS.escape(fokus)}"]`)?.focus();
   }
 
@@ -185,8 +195,8 @@ export function liste(zustand, wunsch) {
   const takt = setInterval(() => (inhalt.isConnected ? laden() : clearInterval(takt)), TAKT);
 
   return seite(zustand, zurueck, [
-    el("div", { class: "heute-leiste" }, tage, el("div", { class: "heute-rechts" }, standText, neu)),
+    el("div", { class: "heute-leiste" }, tagblatt, el("div", { class: "heute-rechts" }, standText, neu)),
     meldung,
-    inhalt,
+    inhaltblatt,
   ]);
 }

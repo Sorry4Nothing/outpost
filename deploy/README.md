@@ -33,6 +33,7 @@ Das Skript:
 - lädt Node 24.23.0 von nodejs.org, prüft die SHA-256-Summe und legt es nach `/opt/outpost` (Debian 13 liefert nur Node 20; das System-Node bleibt unberührt),
 - kopiert die Anwendung nach `/opt/outpost/app` (gehört `root`),
 - richtet `outpost-server.service` (Benutzer `outpost-server` ohne Login) und `outpost-kiosk.service` (Benutzer `outpost`) ein,
+- legt `kiosk-start.sh` nach `/opt/outpost`: Es skaliert die Oberfläche nach der Auflösung (unten),
 - legt die Chromium-Richtlinien nach `/etc/chromium/policies/managed/outpost.json`.
 
 Es lässt sich beliebig oft ausführen. Ein Update sind dieselben Befehle ohne `reboot`: Server und Kiosk starten selbst neu.
@@ -86,14 +87,54 @@ Ohne SSH und mit hängendem Kiosk: im GRUB-Menü `e`, an die Zeile mit `linux` d
 | Datei | Inhalt |
 |---|---|
 | `/etc/outpost/server.env` | optional: `OUTPOST_KARTEN=/opt/outpost/daten/karte.mbtiles`, `OUTPOST_OLLAMA=http://127.0.0.1:11434`, `OUTPOST_OLLAMA_MODELL=…` |
-| `/etc/outpost/kiosk.env` | `OUTPOST_CHROMIUM=…`, zusätzliche Chromium-Schalter. Wird nur beim ersten Mal angelegt |
+| `/etc/outpost/kiosk.env` | `OUTPOST_CHROMIUM=…`, zusätzliche Chromium-Schalter; `OUTPOST_SKALIERUNG=…`, fester Faktor. Wird nur beim ersten Mal angelegt |
 
 Danach `sudo systemctl restart outpost-server outpost-kiosk`.
+
+## Bildschirm und Skalierung
+
+Die Oberfläche ist für 1440×900 CSS-Pixel gebaut und braucht kein Scrollen. Der Kiosk rechnet den Faktor beim Start aus der Auflösung: kleinerer Wert aus Breite/1440 und Höhe/900.
+
+| Auflösung | Faktor | Oberfläche | Knopf von 56 px wird |
+|---|---|---|---|
+| 2880×1800 (OLED) | 2 | 1440×900 | 112 Bildpunkte |
+| 1920×1080 | 1.2 | 1600×900 | 67 |
+| 1440×900 | 1 | 1440×900 | 56 |
+| 1280×800 | 0.8888 | 1440×900 | 50 |
+| 1024×768 | 0.7111 | 1440×1080 | 40 |
+
+Unter 1440×900 sind Touch-Ziele und Schrift also kleiner als vorgesehen. Das ist nur für die Test-VM gedacht, nicht für den Koffer.
+
+```
+sudo journalctl -b -u outpost-kiosk | grep Skalierung      # gewählter Faktor
+sh /opt/outpost/kiosk-start.sh --faktor                    # was die Auflösung ergibt
+```
+
+- Fester Faktor: `OUTPOST_SKALIERUNG=1` in `/etc/outpost/kiosk.env`.
+- Ändert sich die Auflösung im Betrieb, startet Chromium nach spätestens 5 Sekunden mit dem neuen Faktor. Man muss sich neu anmelden.
+- Stand früher `--force-device-scale-factor=…` in `OUTPOST_CHROMIUM`, den Schalter entfernen: Unter Wayland ändert er die Grösse der Oberfläche nicht.
+
+## Test-VM: Ruckeln und Pixelfehler
+
+Ohne Grafikkarte zeichnet der Prozessor der VM jedes Bild, und die Proxmox-Konsole (noVNC) überträgt es in Kacheln. Grosse Änderungen können dort stückweise erscheinen. Das hilft, nach Wirkung geordnet (nicht auf eurer VM gemessen):
+
+1. **Anzeige:** In Proxmox unter Hardware → Display «VirtIO-GPU» statt «Default». Mit passender Hardware am Proxmox-Rechner «VirGL GPU»: Dann rechnet dessen Grafikkarte.
+2. **Auflösung 1440×900** in der VM, dann muss nichts umgerechnet werden. Zum Beispiel `video=Virtual-1:1440x900` an `GRUB_CMDLINE_LINUX_DEFAULT` in `/etc/default/grub`, danach `sudo update-grub` und neu starten. Den Namen des Anschlusses zeigt `ls /sys/class/drm`.
+3. **Prozessor:** Typ «host» statt «kvm64», mindestens 4 Kerne.
+4. **Arbeitsspeicher:** mindestens 4 GB.
+5. **Konsole:** SPICE (virt-viewer) überträgt flüssiger als noVNC.
+6. **Bewegung ausschalten**, falls Übergänge stocken: in `/etc/outpost/kiosk.env` den Schalter anhängen, dann `sudo systemctl restart outpost-kiosk`.
+
+```
+OUTPOST_CHROMIUM=--enable-unsafe-swiftshader --force-prefers-reduced-motion
+```
+
+Die Karte ist ohne Grafikkarte immer träge: WebGL läuft dann ganz auf dem Prozessor.
 
 ## Offen
 
 - **Karte (WebGL) in der VM:** Ohne Grafikkarte zeichnet Chromium WebGL nur mit `--enable-unsafe-swiftshader`. Das Skript setzt den Schalter, wenn es eine VM erkennt; auf echter Hardware nicht. Auf der VM prüfen: «Karten» zeigt die Beispielkarte.
-- **Auflösung:** Abgenommen ist 1440×900. Die VM-Anzeige darauf stellen. Auf dem OLED mit 2880×1800 braucht es `OUTPOST_CHROMIUM=--force-device-scale-factor=2`.
+- **Skalierung:** Mit cage und Chromium im Debian-13-Container geprüft, auf der VM und dem OLED noch nicht.
 - **Touch:** Die VM hat keinen Touchbildschirm. Touch ist nur nachgestellt geprüft.
 - **Router-API, BIOS «Start bei Strom», KI-Tempo:** erst mit der Hardware.
 - **Updates des Betriebssystems:** Die Richtlinien schalten nur die Prüfungen von Chromium ab. Die apt-Timer von Debian bleiben wie sie sind.

@@ -1,5 +1,6 @@
 // Bildschirme 25 bis 27: Medikamente. Abgaben nur mit «gesundheit.lesen» (der Server setzt es durch).
 import { anfrage } from "../../api.js";
+import { blaettern } from "../../blaettern.js";
 import { el, symbol } from "../../dom.js";
 import { chip, dialog, hinweisband, knopf, textfeld, uhrzeit, zeile } from "../../komponenten.js";
 import { darf } from "../../rechte.js";
@@ -64,13 +65,16 @@ function detail(zustand, id) {
 
   laden(r.main, `/api/wissen/medikamente/${encodeURIComponent(id)}`, (m) => {
     const texte = el("div", { class: "wissen-texte" });
-    const zeigen = (teile) =>
+    const textblatt = blaettern(texte);
+    const zeigen = (teile) => {
+      textblatt.zumAnfang();
       texte.replaceChildren(
         ...teile.map((a) =>
           el("section", { class: a.warnung ? "wissen-gefahr" : undefined }, el("h3", {}, a.titel), el("p", {}, a.text)),
         ),
         el("p", { class: "wissen-fuss" }, `Platzhalter · ${m.stand}`),
       );
+    };
     const fach = chip("Ganzer Text für Fachpersonen", {
       onclick: () => {
         const an = fach.getAttribute("aria-pressed") !== "true";
@@ -108,12 +112,13 @@ function detail(zustand, id) {
       el(
         "div",
         { class: gesundheit ? "wissen-detail wissen-mit-abgaben" : "wissen-detail" },
-        texte,
+        textblatt,
         gesundheit &&
           el(
             "aside",
             { class: "wissen-neben" },
-            abschnitt("Abgaben dieses Medikaments", abgaben),
+            el("h2", { class: "wissen-ueber" }, "Abgaben dieses Medikaments"),
+            blaettern(abgaben),
             knopf("Abgabe eintragen", { art: "primaer", symbolName: "plus", onclick: () => abgabe(zustand, m, stand) }),
           ),
       ),
@@ -192,7 +197,7 @@ function abgabe({ status, person }, medikament, gespeichert) {
       "div",
       { class: "wissen-blatt" },
       el("h3", { class: "wissen-ueber" }, "Aus dem Gesundheitsblatt"),
-      auszug,
+      blaettern(auszug),
       el("p", { class: "wissen-fuss" }, `Eingetragen von ${[person.name, person.funktion].join(" · ")}`),
     ),
     el("div", { class: "wissen-breit wissen-aktionen" }, speichern),
@@ -246,7 +251,7 @@ function abgabe({ status, person }, medikament, gespeichert) {
             ? "Rezeptfreie Medikamente ohne Rücksprache erlaubt"
             : "Medikamente nur nach Rücksprache mit den Eltern",
         ),
-        el("div", { class: "wissen-alarm" }, el("h4", {}, "Allergien"), el("p", {}, blatt.allergien)),
+        el("div", { class: "wissen-alarm ganz" }, el("h4", {}, "Allergien"), el("p", {}, blatt.allergien)),
         abschnitt(
           "Letzte Abgaben",
           ...(letzte.length

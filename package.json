@@ -14,7 +14,8 @@
     "lint": "eslint .",
     "typecheck": "npm run typecheck -w apps/ersatz-server",
     "test": "vitest run",
-    "paket": "node deploy/paket-bauen.mjs"
+    "paket": "node deploy/paket-bauen.mjs",
+    "bildschirme": "node scripts/bildschirme.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

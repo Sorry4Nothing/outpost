@@ -1,6 +1,7 @@
 // Bildschirm 04: WLAN verbinden; auch ohne Anmeldung erreichbar
 import { anfrage } from "../api.js";
 import { bildschirmtastatur } from "../bildschirmtastatur.js";
+import { blaettern } from "../blaettern.js";
 import { el, symbol } from "../dom.js";
 import { hinweisband, knopf, kopfzeile, textfeld, zeile, zustandsblock } from "../komponenten.js";
 import { gehe } from "../router.js";
@@ -163,7 +164,7 @@ export function wlan({ status, person }, _teile, zurueck = () => gehe("/")) {
           { class: "wlan-liste" },
           el("p", { class: "gedaempft wlan-kabel" }, symbol("kabel"), kabel),
           el("h2", { class: "gedaempft" }, "WLAN in der Nähe"),
-          liste,
+          blaettern(liste),
         ),
         rechts,
       ),

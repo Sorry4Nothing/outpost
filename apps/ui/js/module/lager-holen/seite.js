@@ -1,5 +1,6 @@
 // Eine bleibende Seite: Sie fragt den Stand beim Server ab und zeigt die passende Ansicht.
 import { anfrage } from "../../api.js";
+import { blaettern } from "../../blaettern.js";
 import { el, symbol } from "../../dom.js";
 import { ECAMP_HINWEIS, ecampRahmen } from "../../ecamp.js";
 import { fortschrittsliste, hinweisband, knopf, kopfzeile, zustandsblock } from "../../komponenten.js";
@@ -202,7 +203,7 @@ export function lagerHolen(zustand, teile) {
         { class: "seite lager-holen-auswahl" },
         titel("Welches Lager soll auf den Koffer?"),
         el("p", { class: "gedaempft" }, `Verbunden über ${verbunden}. Während das Lager im Koffer ist, kann man es in der Cloud nur lesen.`),
-        el("fieldset", {}, el("legend", { class: "nur-vorlesen" }, "Lager"), eintraege),
+        blaettern(el("fieldset", {}, el("legend", { class: "nur-vorlesen" }, "Lager"), eintraege)),
       ),
       el(
         "footer",
@@ -269,7 +270,7 @@ export function lagerHolen(zustand, teile) {
             // Vorgelesen wird nur der Wechsel des Schritts, nicht jede Zahl
             el("p", { class: "nur-vorlesen", role: "status" }),
           ),
-          el("section", { class: "lager-holen-schritte" }),
+          el("section", { class: "lager-holen-schritte" }, el("ol")),
         ),
         el(
           "footer",
@@ -287,7 +288,7 @@ export function lagerHolen(zustand, teile) {
     }
     wurzel.querySelector(".lager-holen-prozent").textContent = `${lauf.prozent} %`;
     wurzel.querySelector(".lager-holen-rest").textContent = `${rest(lauf.restSekunden)} Den Koffer eingeschaltet und verbunden lassen.`;
-    wurzel.querySelector(".lager-holen-schritte").replaceChildren(fortschrittsliste(lauf.schritte));
+    fortschrittsliste(lauf.schritte, wurzel.querySelector(".lager-holen-schritte ol"));
     const jetzt = lauf.schritte.find((s) => s.zustand === "laeuft");
     const ansage = wurzel.querySelector("[role=status]");
     const text = jetzt ? `Läuft: ${jetzt.titel}` : "";
@@ -330,11 +331,11 @@ export function lagerHolen(zustand, teile) {
         : "Die Cloud zeigt das Lager ab jetzt nur noch zum Lesen. Wikipedia und Karten sind aktuell. Du kannst den Koffer herunterfahren und einpacken.",
       mehr:
         n > 0 &&
-        el(
+        blaettern(el(
           "ul",
           { class: "lager-holen-hinweise" },
           hinweise.map((h) => el("li", {}, el("strong", {}, h.titel), el("span", { class: "gedaempft" }, h.text))),
-        ),
+        )),
       knoepfe: [
         knopf("Herunterfahren", {
           art: "primaer",

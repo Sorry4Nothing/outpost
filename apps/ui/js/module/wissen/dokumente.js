@@ -1,5 +1,6 @@
 // Bildschirme 30 bis 32: J+S und Sicherheit, Unterlagen zum Lager, Dokument.
 // Die Seiten kommen als Bilder vom Server: Ein eingebettetes PDF sperrt die CSP, so braucht es auch keine Bibliothek.
+import { blaettern } from "../../blaettern.js";
 import { el, symbol } from "../../dom.js";
 import { knopf, zustandsblock } from "../../komponenten.js";
 import { gehe } from "../../router.js";
@@ -62,7 +63,7 @@ export function unterlagen(zustand) {
         el("h2", { class: "titel" }, lager),
         el("p", { class: "wissen-unter" }, `aus Cevi OS, Stand beim Lager holen ${new Date(stand).toLocaleDateString("de-CH")}`),
       ),
-      el("div", { class: "wissen-register wissen-zwei-spalten" }, gruppen.map(zeilen)),
+      blaettern(el("div", { class: "wissen-register wissen-zwei-spalten" }, gruppen.map(zeilen))),
       el("p", { class: "wissen-fuss" }, "Beispieldaten"),
     );
   });
@@ -134,7 +135,7 @@ export function dokument(zustand, [id, abSeite]) {
       el(
         "div",
         { class: "wissen-dokument" },
-        el("nav", { class: "wissen-leiste", "aria-label": "Inhalt" }, el("p", { class: "wissen-ueber" }, "Inhalt"), inhalt),
+        blaettern(el("nav", { class: "wissen-leiste", "aria-label": "Inhalt" }, el("p", { class: "wissen-ueber" }, "Inhalt"), inhalt)),
         blaetter,
       ),
     );

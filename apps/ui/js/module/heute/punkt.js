@@ -1,5 +1,6 @@
 // Bildschirm 18: ein Programmpunkt mit den Inhalten aus eCamp
 import { anfrage } from "../../api.js";
+import { blaettern } from "../../blaettern.js";
 import { el } from "../../dom.js";
 import { knopf, zustandsblock } from "../../komponenten.js";
 import { gehe } from "../../router.js";
@@ -8,7 +9,7 @@ import { balken, kurzdatum, ladeFehler, seite, stand } from "./teile.js";
 export function punkt(zustand, id = "") {
   let datum = "";
   const zurueck = () => gehe(datum ? `/heute/${datum}` : "/heute");
-  const rahmen = el("div", { class: "heute-detail" }, el("p", { class: "gedaempft heute-inhalt" }, "Lade Programmpunkt …"));
+  const rahmen = el("div", { class: "heute-detail" }, el("p", { class: "gedaempft heute-inhalt laedt" }, "Lade Programmpunkt …"));
 
   async function laden() {
     try {
@@ -51,10 +52,9 @@ export function punkt(zustand, id = "") {
         ),
         el("p", { class: "heute-stand gedaempft" }, `aus eCamp · Stand ${stand(p.stand)}`),
       ),
-      // Fokussierbar, damit lange Texte auch mit der Tastatur scrollen
-      el(
+      blaettern(el(
         "div",
-        { class: "heute-inhalt", tabindex: "0", role: "region", "aria-label": "Inhalt des Programmpunkts" },
+        { class: "heute-inhalt", role: "region", "aria-label": "Inhalt des Programmpunkts" },
         el(
           "div",
           { class: "heute-abschnitte" },
@@ -67,7 +67,7 @@ export function punkt(zustand, id = "") {
           { class: "heute-angaben" },
           angaben.map(([name, wert]) => el("div", {}, el("dt", {}, name), el("dd", {}, wert))),
         ),
-      ),
+      )),
     );
   }
 

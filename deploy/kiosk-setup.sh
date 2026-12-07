@@ -28,7 +28,14 @@ if [ ! -e /etc/outpost/kiosk.env ]; then
   else
     echo 'OUTPOST_CHROMIUM=' >/etc/outpost/kiosk.env
   fi
+  cat >>/etc/outpost/kiosk.env <<'E'
+# Skalierung fest statt aus der Auflösung (deploy/README.md), z. B. OUTPOST_SKALIERUNG=1
+# Bewegung aus: --force-prefers-reduced-motion bei OUTPOST_CHROMIUM anhängen
+E
 fi
+
+mkdir -p /opt/outpost
+install -m 644 kiosk-start.sh /opt/outpost/kiosk-start.sh
 
 sed "s/8080/$PORT/g" outpost-kiosk.service >/etc/systemd/system/outpost-kiosk.service
 
