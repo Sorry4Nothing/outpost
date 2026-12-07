@@ -25,14 +25,15 @@
 .karten-nadel .symbol { display: block; width: 44px; height: 44px; stroke-width: 2.2; }
 .karten-ortspunkt { width: 18px; height: 18px; border: 4px solid #1d1d1b; border-radius: 50%; background: #fff; }
 
-.karten-seite { display: flex; flex-direction: column; gap: 4px; min-height: 0; overflow: auto; padding: 20px; border-left: 1px solid var(--linie); }
+.karten > .blaettern { padding: 8px 0; border-left: 1px solid var(--linie); }
+.karten-seite { display: flex; flex-direction: column; gap: 4px; padding: 6px 14px; }
 .karten-gruppe { padding: 6px 4px 4px; font-size: 17px; font-weight: 400; color: var(--gedaempft); }
 .karten-seite .zeile { flex: none; gap: 14px; border-bottom: 0; border-radius: var(--radius); }
 .karten-seite .zeile-titel { font-size: 20px; }
 .karten-strich { flex: none; width: 22px; height: 6px; border-radius: 3px; background: var(--gedaempft); }
 .karten-strich-erste { background: var(--akzent); }
 
-.karten-detail .karten-seite { gap: 18px; padding: 24px; }
+.karten-detail .karten-seite { gap: 14px; padding: 8px 18px; }
 .karten-klein { display: block; font-size: 16px; font-weight: 400; color: var(--gedaempft); }
 .karten-name { font-size: 32px; }
 .karten-angaben { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 0; }
@@ -42,4 +43,4 @@
 .karten-profil-flaeche { fill: var(--flaeche-2); }
 .karten-profil-linie { fill: none; stroke: var(--akzent); stroke-width: 2.5px; }
 .karten-punkt { display: flex; flex-direction: column; padding: 4px 0; font-size: 19px; }
-.karten-stand { margin-top: auto; font-size: 15px; }
+.karten-stand { font-size: 15px; }

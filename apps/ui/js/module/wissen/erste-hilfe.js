@@ -1,4 +1,5 @@
 // Bildschirme 23 und 24: Erste Hilfe. Die Anleitungstexte folgen noch.
+import { blaettern } from "../../blaettern.js";
 import { el, symbol } from "../../dom.js";
 import { knopf, zeile } from "../../komponenten.js";
 import { gehe } from "../../router.js";
@@ -60,7 +61,7 @@ function karte(zustand, id) {
     titel.textContent = k.titel;
     const punkte = (texte) => el("ul", { class: "wissen-punkte" }, texte.map((t) => el("li", {}, t)));
     r.main.append(
-      el(
+      blaettern(el(
         "ol",
         { class: "wissen-schritte" },
         k.schritte.map((s, i) =>
@@ -71,15 +72,15 @@ function karte(zustand, id) {
             el("div", {}, el("h2", {}, s.titel), el("p", { class: "gedaempft" }, s.text)),
           ),
         ),
-      ),
-      el(
+      )),
+      blaettern(el(
         "aside",
         { class: "wissen-neben" },
         el("div", { class: "wissen-alarm" }, el("h2", {}, "Sofort 144, wenn"), punkte(k.alarm)),
         abschnitt("Material", punkte(k.material)),
         abschnitt("Nicht mehr empfohlen", el("p", {}, k.nicht)),
         el("p", { class: "wissen-fuss" }, "Platzhalter · die Anleitung folgt"),
-      ),
+      )),
     );
   });
   return r;

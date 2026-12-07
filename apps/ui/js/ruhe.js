@@ -11,7 +11,7 @@ export function ruheWaechter() {
   let decke = null;
   setInterval(() => {
     if (ruhtSeit() < (zustand.status?.schwarzNach ?? 600) * 1000) return decke?.close();
-    if (decke?.isConnected) return;
+    if (decke?.open) return;
     // Nie schwarz über einer laufenden Sitzung: erst abmelden, in der nächsten Runde abdunkeln
     if (zustand.person) return void abmelden();
     for (const d of document.querySelectorAll("dialog")) d.close();

@@ -45,7 +45,9 @@ export function app(sim = simulation()) {
     await next();
     c.header("Content-Security-Policy", CSP);
     c.header("X-Content-Type-Options", "nosniff");
-    c.header("Cache-Control", "no-store");
+    // Symbole und Schriften bleiben im Speicher: Mit «no-store» lädt Chromium die Symbole bei jedem
+    // Seitenwechsel neu und zeigt sie erst nach dem Text. Alles mit Daten wird nie gespeichert.
+    c.header("Cache-Control", /^\/(symbole\.svg|schrift\/)/.test(c.req.path) ? "max-age=86400" : "no-store");
   });
   a.use(csrf());
   a.use(bodyLimit({ maxSize: 16 * 1024 }));

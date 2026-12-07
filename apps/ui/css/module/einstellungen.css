@@ -9,6 +9,7 @@
 /* Seitlicher Innenabstand, damit der Fokusrahmen beim Scrollen nicht abgeschnitten wird */
 .einstellungen-inhalt { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow: auto; padding: 6px 40px 32px 6px; }
 .einstellungen-inhalt > * { flex: none; }
+.einstellungen-inhalt > .blaettern { flex: 1 1 0; margin: 0 -6px; }
 .einstellungen-inhalt > h2 { font-size: 40px; }
 .einstellungen-einleitung, .einstellungen-fussnote { font-size: 17px; }
 .einstellungen-kopfzeile { padding-top: 12px; font-size: 17px; font-weight: 400; color: var(--gedaempft); }
@@ -46,7 +47,6 @@
 .einstellungen-erfassen { display: grid; grid-template-columns: 460px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 64px; padding: 40px 80px 40px 40px; }
 .einstellungen-liste { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
 .einstellungen-liste > h2 { padding: 0 20px; font-size: 18px; font-weight: 400; }
-.einstellungen-auswahl { overflow: auto; padding: 6px; }
 .einstellungen-auswahl .zeile { border-bottom: 0; border-radius: var(--radius); }
 .einstellungen-sensor { display: flex; flex-direction: column; align-items: center; gap: 28px; min-height: 0; overflow: auto; padding: 32px; border-radius: var(--radius-gross); background: var(--flaeche); text-align: center; }
 /* Mittig, ohne dass bei wenig Höhe oben etwas unerreichbar wird */
@@ -60,8 +60,7 @@
 .einstellungen-anleitung p { font-size: 22px; color: var(--gedaempft); }
 
 /* Dialoge mit Liste oder Bildschirmtastatur brauchen mehr Platz */
-.einstellungen-dialog { width: 960px; max-height: calc(100vh - 40px); overflow: auto; }
-.einstellungen-dialog[open] { gap: 16px; padding: 40px 48px; }
+.dialog.einstellungen-dialog { width: 960px; max-height: calc(100vh - 40px); gap: 16px; padding: 40px 48px; overflow: auto; }
 .einstellungen-dialog .symbol-gross { color: var(--akzent); }
 .einstellungen-folgen { display: flex; flex-direction: column; gap: 4px; padding-left: 24px; list-style: disc; font-size: 22px; }
 .einstellungen-finger { display: flex; flex: 1; align-items: center; gap: 14px; font-size: 22px; }

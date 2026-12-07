@@ -67,6 +67,8 @@ function zeigen({ seite, teile }, gewechselt) {
 function bauen(seite, teile, neueSeite) {
   // Offene Dialoge bleiben stehen, nur die Seite darunter wird neu aufgebaut
   const dialoge = [...document.querySelectorAll("dialog")];
+  // Ein Fenster, das gerade ausblendet, zählt nicht mehr: Der Fokus wartet nicht darauf
+  const offen = dialoge.some((d) => d.open);
   const warFokus = document.activeElement?.textContent;
   for (const kind of [...document.body.children]) {
     if (kind !== ansage && kind !== leiste && !dialoge.includes(kind)) kind.remove();
@@ -74,13 +76,16 @@ function bauen(seite, teile, neueSeite) {
   zustand.sensorBelegt = zustand.seiteBleibt = false;
   const ansicht = seite(zustand, teile);
   const bleibend = !Array.isArray(ansicht);
+  const elemente = (bleibend ? ansicht.elemente : ansicht).filter(Boolean);
   steht = { seite, nachfuehren: bleibend ? ansicht.nachfuehren : null };
-  ansage.before(...(bleibend ? ansicht.elemente : ansicht).filter(Boolean));
-  if (dialoge.length) return;
+  ansage.before(...elemente);
+  if (offen) return;
   // Nach dem Seitenwechsel auf den Titel, nach einem Neuaufbau zurück auf denselben Knopf oder Titel
   if (neueSeite) document.querySelector("h1")?.focus();
   else if (warFokus) [...document.querySelectorAll("button, h1")].find((b) => b.textContent === warFokus)?.focus();
 }
 
+// Sonst ändert die erste Anmeldung die Adresse und baut die Startseite gleich zweimal
+if (!location.hash) history.replaceState(null, "", "#/");
 ruheWaechter();
 beobachten(router(SEITEN, zeigen));

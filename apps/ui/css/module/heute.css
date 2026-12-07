@@ -1,14 +1,13 @@
 /* Lager heute: nur Regeln dieses Moduls */
 .heute-detail { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.heute-leiste { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 10px 40px; border-bottom: 1px solid var(--linie); }
-/* Innenabstand, damit der Fokusrahmen beim Scrollen nicht abgeschnitten wird */
-.heute-tage { display: flex; gap: 8px; min-width: 0; padding: 8px 6px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--linie-feld) transparent; }
-.heute-tage .chip { flex: none; }
+.heute-leiste { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 40px 10px 34px; border-bottom: 1px solid var(--linie); }
+.heute-tage { display: flex; gap: 6px; }
+.heute-tage .chip { flex: none; padding: 0 12px; }
 .heute-rechts { flex: none; display: flex; align-items: center; gap: 16px; }
 .heute-stand { font-size: 16px; line-height: 1.35; text-align: right; }
 .heute-meldung:not(:empty) { flex: none; padding: 12px 40px 0; }
-.heute-inhalt { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-content: start; gap: 56px; padding: 16px 40px 24px; }
-.heute-inhalt:focus-visible { outline-offset: -4px; }
+.heute-inhalt { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-content: start; gap: 56px; padding: 10px 34px 0; }
+.heute > .blaettern, .heute-detail > .blaettern { padding-bottom: 12px; }
 p.heute-inhalt { display: block; }
 .heute-ueberschrift { padding: 4px 16px 6px; font-size: 17px; font-weight: 400; color: var(--gedaempft); }
 .heute-programm > p, .heute-dienste > p { padding: 12px 16px; }

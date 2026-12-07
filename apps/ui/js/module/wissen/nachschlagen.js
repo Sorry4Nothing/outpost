@@ -1,4 +1,5 @@
 // Bildschirme 28, 29, 33 und 34: Cevi-Wiki und Wikipedia. Artikel kommen als Text vom Server, nie als HTML.
+import { blaettern } from "../../blaettern.js";
 import { el, symbol } from "../../dom.js";
 import { knopf, zeile } from "../../komponenten.js";
 import { gehe } from "../../router.js";
@@ -21,7 +22,7 @@ function kategorien(zustand, gewaehlt) {
   const leiste = el("nav", { class: "wissen-leiste", "aria-label": "Kategorien" });
   const inhalt = el("div", { class: "wissen-inhalt" });
   const fuss = el("p", { class: "wissen-fuss" });
-  r.main.append(el("div", { class: "wissen-wiki" }, leiste, inhalt), fuss);
+  r.main.append(el("div", { class: "wissen-wiki" }, blaettern(leiste), blaettern(inhalt)), fuss);
 
   laden(leiste, "/api/wissen/wiki", ({ artikel: anzahl, bereiche }) => {
     fuss.textContent = `Beispieldaten statt wiki.cevi.ch · ${anzahl} Artikel · leere Kategorien werden ausgeblendet`;
@@ -149,10 +150,12 @@ function start(zustand) {
 
 function thema(zustand, id) {
   const r = rahmen(zustand, { titel: "Wikipedia", zurueck: "/wissen/wikipedia", klasse: "wissen" });
-  laden(r.main, "/api/wissen/wikipedia", ({ themen }) => {
+  const inhalt = el("div");
+  r.main.append(blaettern(inhalt));
+  laden(inhalt, "/api/wissen/wikipedia", ({ themen }) => {
     const t = themen.find((x) => x.id === id);
     if (!t) return gehe("/wissen/wikipedia");
-    r.main.append(
+    inhalt.append(
       abschnitt(t.titel, ...t.artikel.map((a) => linkzeile({ titel: a.titel, ziel: `/wissen/wikipedia/artikel/${a.id}` }))),
     );
   });
@@ -248,9 +251,9 @@ function artikel(zustand, buch, id) {
       el(
         "div",
         { class: buch === "wikipedia" ? "wissen-lesen wissen-mit-inhalt" : "wissen-lesen" },
-        inhalt,
-        text,
-        el(
+        inhalt && blaettern(inhalt),
+        blaettern(text),
+        blaettern(el(
           "aside",
           { class: "wissen-neben" },
           a.bild && el("div", { class: "wissen-bild wissen-gross" }, "Bild aus dem Artikel"),
@@ -260,7 +263,7 @@ function artikel(zustand, buch, id) {
             a.fakten.map((f) => el("div", {}, el("dt", {}, f.name), el("dd", {}, f.wert))),
           ),
           a.verwandt.length > 0 && abschnitt("Verwandt", ...a.verwandt.map((v) => linkzeile(v))),
-        ),
+        )),
       ),
       el(
         "p",
