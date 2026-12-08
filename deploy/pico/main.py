@@ -19,7 +19,30 @@ eingang = select.poll()
 eingang.register(sys.stdin, select.POLLIN)
 
 
-def antwort(frist_ms):
+# Ist der Sensor nach dem Wecken bereit, meldet er sich von selbst mit 8 Byte (gemessen: nach 50 bis 80 ms).
+# Erst danach fragen, sonst gilt diese Meldung als Antwort. Bleibt sie aus, wie bisher 500 ms warten.
+def wecken():
+    sensor.read()
+    rst.value(1)
+    gruss = b""
+    ende = time.ticks_add(time.ticks_ms(), 500)
+    while len(gruss) < 8 and time.ticks_diff(ende, time.ticks_ms()) > 0:
+        if sensor.any():
+            gruss += sensor.read()
+        time.sleep_ms(2)
+    time.sleep_ms(20)
+
+
+# Eine Antwort hat 8 Byte; nur beim Holen einer Vorlage (0x31) folgt ein Datenpaket
+def vollstaendig(befehl, daten):
+    if len(daten) < 8:
+        return False
+    if befehl[1] != 0x31 or daten[4] != 0:
+        return True
+    return len(daten) >= 11 + (daten[2] << 8 | daten[3])
+
+
+def antwort(befehl, frist_ms):
     daten = b""
     # Beim Aufnehmen und Erkennen wartet der Sensor, bis ein Finger aufliegt
     ende = time.ticks_add(time.ticks_ms(), frist_ms)
@@ -30,6 +53,8 @@ def antwort(frist_ms):
             daten += sensor.read()
             # Nach dem ersten Byte nur noch auf den Rest warten
             ende = time.ticks_add(time.ticks_ms(), 200)
+            if vollstaendig(befehl, daten):
+                break
         time.sleep_ms(5)
     return daten
 
@@ -56,9 +81,8 @@ while True:
             continue
         if befehl:
             if not wach:
-                rst.value(1)
+                wecken()
                 wach = True
-                time.sleep_ms(500)  # Der Sensor startet
             sensor.read()  # Reste verwerfen
             sensor.write(befehl)
-            print("R", binascii.hexlify(antwort(frist)).decode())
+            print("R", binascii.hexlify(antwort(befehl, frist)).decode())
