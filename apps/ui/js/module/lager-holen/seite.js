@@ -162,7 +162,10 @@ export function lagerHolen(zustand, teile) {
       return meldung("kein-lager", "ort", {
         zeichen: "kalender",
         ueberschrift: "Kein Lager zum Holen",
-        text: "In Cevi OS ist kein Lager für den Koffer freigegeben. Die Lagerleitung gibt das Lager in der Web-Verwaltung unter «Lager» für den Koffer frei.",
+        // Echtes Cevi OS kennt keine Freigabe: Es liefert alle Lager der Abteilung im Entwurf oder aktiv
+        text: status?.offen?.length
+          ? "In Cevi OS gibt es für deine Abteilung kein Lager. Lege dort in der Web-Verwaltung unter «Lager» eines an."
+          : "In Cevi OS ist kein Lager für den Koffer freigegeben. Die Lagerleitung gibt das Lager in der Web-Verwaltung unter «Lager» für den Koffer frei.",
         knoepfe: [knopf("Nochmals prüfen", { art: "primaer", symbolName: "aktualisieren", onclick: laden }), abbrechenKnopf()],
       });
     }
