@@ -5,7 +5,7 @@ import { Ajv2020 } from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { app } from "../src/app.ts";
-import { PERSONEN } from "../src/beispiellager.ts";
+import { MITGLIEDER, PERSONEN } from "../src/beispiellager.ts";
 import { RECHTE, rechteVon } from "../src/rechte.ts";
 import { simulation } from "../src/simulation.ts";
 import { anmelden, JSON_KOPF } from "./helfer.ts";
@@ -89,7 +89,7 @@ describe("Vertrag", () => {
         const fall = FAELLE[`${methode} ${pfad}`];
         await fall?.vorher?.(sim, a, cookie);
         const erhalten = await pruefen(a, methode, pfad, op, cookie);
-        if (recht !== "offen" && !rechteVon(p, geladen).some((r) => r === recht)) expect(erhalten, p.id).toBe(403);
+        if (recht !== "offen" && !rechteVon(p.entwickler, geladen ? MITGLIEDER.get(p.id) : undefined).some((r) => r === recht)) expect(erhalten, p.id).toBe(403);
         else if (!geladen && fall?.ohneLager) expect(erhalten, p.id).toBe(fall.ohneLager);
         else expect(erhalten, p.id).toBeLessThan(300);
       }

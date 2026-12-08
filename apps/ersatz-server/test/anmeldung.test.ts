@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src/app.ts";
-import { PERSONEN } from "../src/beispiellager.ts";
+import { MITGLIEDER, PERSONEN } from "../src/beispiellager.ts";
 import { RECHTE, rechteVon, verlangt } from "../src/rechte.ts";
 import { FINGER_MS, simulation } from "../src/simulation.ts";
 import { anmelden, JSON_KOPF } from "./helfer.ts";
@@ -9,7 +9,8 @@ import { anmelden, JSON_KOPF } from "./helfer.ts";
 const finger = (a: ReturnType<typeof app>, body?: string) =>
   a.request("/api/koffer/finger", { method: "POST", headers: JSON_KOPF, body });
 const ich = (a: ReturnType<typeof app>, cookie: string) => a.request("/api/koffer/ich", { headers: { Cookie: cookie } });
-const von = (id: string, mitLager = true) => rechteVon(PERSONEN.find((p) => p.id === id)!, mitLager);
+const von = (id: string, mitLager = true) =>
+  rechteVon(PERSONEN.find((p) => p.id === id)!.entwickler, mitLager ? MITGLIEDER.get(id) : undefined);
 
 afterEach(() => vi.useRealTimers());
 
@@ -20,6 +21,13 @@ describe("Rechte", () => {
     expect(von("specht")).toEqual(["koffer.zugang", "gesundheit.lesen"]);
     expect(von("luchs")).toEqual(["koffer.zugang"]);
     expect(von("biber")).toEqual([]);
+  });
+
+  it("gibt Leitung und Mitlesen ohne Sanität nur den Zugang", () => {
+    for (const rolle of ["leitung", "team", "lesen"] as const) {
+      expect(rechteVon(false, { rolle, sanitaet: false })).toEqual(["koffer.zugang"]);
+      expect(rechteVon(false, { rolle, sanitaet: true })).toEqual(["koffer.zugang", "gesundheit.lesen"]);
+    }
   });
 
   it("lässt ohne Lager nur dem Entwickler Rechte", () => {
@@ -52,6 +60,15 @@ describe("Anmeldung", () => {
     expect((await ich(a, alt)).status).toBe(401);
     expect((await ich(a, neu)).status).toBe(200);
     expect(JSON.stringify(sim.alles())).not.toContain(neu.split("=")[1]);
+  });
+
+  it("erkennt eine Person erst, wenn ihr Finger erfasst ist", async () => {
+    const sim = simulation();
+    const a = app(sim);
+    sim.ausfuehren({ art: "finger", person: "reh" });
+    expect((await (await finger(a)).json()).code).toBe("NICHT_ERKANNT");
+    sim.personen.fingerSpeichern("reh");
+    expect(await anmelden(a, sim, "reh")).not.toBe("");
   });
 
   it("nimmt die Person nie aus dem Aufruf, sondern nur vom Sensor", async () => {

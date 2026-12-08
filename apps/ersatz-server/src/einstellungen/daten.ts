@@ -2,15 +2,6 @@
 
 export const AP = { ssid: "Outpost", passwort: "lager-waldegg-27", geraete: 7 };
 
-// Konten aus Cevi OS, die nicht im Lager sind: nur mit Internet auffindbar, ohne Rechte am Koffer
-export const KONTEN = [
-  { id: "kondor", name: "Konrad Muster «Kondor»", angabe: "Cevi Beispieldorf", rolle: "mitglied" as const },
-  { id: "otter", name: "Olivia Muster «Otter»", angabe: "Cevi Beispieldorf", rolle: "mitglied" as const },
-];
-
-// Wer am Anfang schon einen Fingerabdruck hat
-export const MIT_FINGER = ["dachs", "fuchs", "luchs"];
-
 // Abgleich relativ zu heute, damit «gestern» auch gestern bleibt
 const vor = (tage: number, stunde: number, minute: number) => {
   const d = new Date();

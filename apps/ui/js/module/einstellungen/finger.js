@@ -27,7 +27,7 @@ export function finger({ status }, vollbild) {
   const ergebnisblatt = blaettern(ergebnis);
   const anzahl = el("p", { class: "nur-vorlesen", role: "status" });
 
-  const name = lager ? "Person aus Cevi OS suchen" : "Konto aus Cevi OS suchen";
+  const name = "Person suchen";
   const feld = suchfeld(name, { oninput: () => spaeterSuchen() });
   const eingabe = feld.querySelector("input");
   eingabe.placeholder = name;
@@ -75,18 +75,19 @@ export function finger({ status }, vollbild) {
     }
     let inhalt;
     try {
-      const { personen, online } = await anfrage("GET", `/api/finger/konten?q=${encodeURIComponent(q)}`);
+      const { personen } = await anfrage("GET", `/api/finger/konten?q=${encodeURIComponent(q)}`);
       if (meine !== nummer) return;
       anzahl.textContent = personen.length === 1 ? "1 Treffer" : `${personen.length} Treffer`;
       inhalt = [
-        personen.length ? el("ul", {}, personen.map(personZeile)) : el("p", {}, "Niemand mit diesem Namen gefunden."),
-        !online && el("p", { class: "gedaempft" }, "Kein Netz: Es erscheinen nur Personen vom letzten Lager holen."),
+        personen.length
+          ? el("ul", {}, personen.map(personZeile))
+          : el("p", {}, "Niemand mit diesem Namen gefunden. Neue Personen kommen mit dem nächsten Abgleich aus Cevi OS."),
       ];
     } catch {
       if (meine !== nummer) return;
       inhalt = [hinweisband("Die Suche hat nicht geklappt. Versuche es nochmals.", "fehler")];
     }
-    treffer.replaceChildren(...inhalt.filter(Boolean));
+    treffer.replaceChildren(...inhalt);
     treffer.hidden = false;
   }
 
@@ -117,12 +118,6 @@ export function finger({ status }, vollbild) {
       tasten,
       anzahl,
       ergebnisblatt,
-      !lager &&
-        el(
-          "p",
-          { class: "gedaempft einstellungen-fussnote" },
-          "Suchen braucht Internet. Ohne Netz erscheinen nur Personen vom letzten Lager holen.",
-        ),
     ],
     nachfuehren(zustand) {
       if (!zustand.status) return;
@@ -209,7 +204,7 @@ function erfassenAnsicht(erste, lager, zu) {
         zeigen();
         const rat =
           f.code === "UNBEKANNT"
-            ? "Diese Person ist nicht auffindbar. Verbinde den Koffer mit dem Internet und suche sie nochmals."
+            ? "Diese Person ist nicht mehr auf dem Koffer. Brich ab und suche sie nochmals."
             : "Das hat nicht geklappt. Lege den Finger nochmals auf.";
         meldung.replaceChildren(hinweisband(rat, "fehler"));
       }

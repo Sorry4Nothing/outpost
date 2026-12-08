@@ -8,9 +8,16 @@ const aktion = (a: ReturnType<typeof app>, body: unknown) =>
 describe("Simulation", () => {
   it("weist unbekannte Aktionen und Felder ab", async () => {
     const a = app();
-    expect((await aktion(a, { art: "finger", person: "niemand" })).status).toBe(400);
+    expect((await aktion(a, { art: "finger", person: "x".repeat(65) })).status).toBe(400);
     expect((await aktion(a, { art: "sync", extra: 1 })).status).toBe(400);
     expect((await aktion(a, null)).status).toBe(400);
+  });
+
+  it("fehlt samt Tastenkürzeln, sobald echte Personen auf dem Koffer liegen", async () => {
+    const a = app(undefined, false);
+    expect((await aktion(a, { art: "finger", person: "dachs" })).status).toBe(404);
+    expect((await a.request("/sim/sim.js")).status).toBe(404);
+    expect(await (await a.request("/")).text()).not.toContain("/sim/");
   });
 
   it("simuliert Fehler der API", async () => {

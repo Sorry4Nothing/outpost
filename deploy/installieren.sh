@@ -63,6 +63,18 @@ id outpost-server >/dev/null 2>&1 ||
   useradd --system --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin outpost-server
 
 sed "s/8080/$PORT/g" outpost-server.service >/etc/systemd/system/outpost-server.service
+# Der Server darf nur ins Netz, wenn Cevi OS eingetragen ist. Die Datei mit dem Schlüssel liest nur root.
+rm -f /etc/systemd/system/outpost-server.service.d/cevi.conf
+if [ -f /etc/outpost/server.env ]; then
+  chown root:root /etc/outpost/server.env
+  chmod 600 /etc/outpost/server.env
+  if grep -q '^OUTPOST_CEVI_URL=' /etc/outpost/server.env; then
+    mkdir -p /etc/systemd/system/outpost-server.service.d
+    printf '[Service]
+IPAddressAllow=any
+' >/etc/systemd/system/outpost-server.service.d/cevi.conf
+  fi
+fi
 systemctl daemon-reload
 systemctl enable outpost-server.service
 systemctl restart outpost-server.service

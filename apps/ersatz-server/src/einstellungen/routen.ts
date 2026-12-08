@@ -2,17 +2,16 @@
 import type { Context } from "hono";
 import qrcode from "qrcode-generator";
 import { z } from "zod";
-import { PERSONEN } from "../beispiellager.ts";
 import type { ModulBauen } from "../modul.ts";
-import { type Ich, rechteVon, verlangt } from "../rechte.ts";
-import { AP, handys, KONTEN, MIT_FINGER, SYSTEM, UEBERGABE } from "./daten.ts";
+import { type Ich, verlangt } from "../rechte.ts";
+import { AP, handys, SYSTEM, UEBERGABE } from "./daten.ts";
 
 // So oft muss der Finger aufliegen, bis der Abdruck gespeichert ist
 const AUFNAHMEN = 4;
 
 // WPA2-Passwort: 8 bis 63 druckbare ASCII-Zeichen
 const neuesPasswort = z.strictObject({ passwort: z.string().regex(/^[\x20-\x7e]{8,63}$/) });
-const aufnahme = z.strictObject({ person: z.string().max(40), aufnahme: z.int().min(1).max(AUFNAHMEN) });
+const aufnahme = z.strictObject({ person: z.string().max(64), aufnahme: z.int().min(1).max(AUFNAHMEN) });
 const suche = z.string().trim().min(2).max(50);
 
 // Inhalt eines WLAN-QR-Codes; \ ; , " : haben darin eine Bedeutung und werden maskiert
@@ -32,28 +31,19 @@ const eingabeFehler = (c: Context) => c.json({ code: "EINGABE", meldung: "Ungül
 
 export const einstellungen: ModulBauen = (sim) => {
   const ap = { ...AP };
-  // shortcut: die Simulation meldet auch Personen ohne Eintrag hier an, mit echtem Sensor entfällt das
-  const abdruecke = new Set(MIT_FINGER);
   let laufend: { wer: string; person: string; anzahl: number } | null = null;
   let zuletzt = "";
 
-  const eintrag = (p: { id: string; name: string; angabe: string }) => ({
+  const eintrag = (p: ReturnType<typeof sim.personen.alle>[number]) => ({
     id: p.id,
-    name: p.name,
-    angabe: p.angabe,
-    finger: abdruecke.has(p.id),
+    name: p.ceviName ? `${p.name} «${p.ceviName}»` : p.name,
+    angabe: sim.ich(p.id)?.funktion ?? (sim.status().lager ? "nicht im Lager" : ""),
+    finger: p.finger,
   });
 
   // Wen diese Person sehen und erfassen darf. Entwickler erfasst nur ein Entwickler: Sonst könnte jemand
   // den eigenen Finger unter deren Namen speichern und bekäme alle Rechte.
-  function konten(ich: Ich, online: boolean) {
-    const personen = PERSONEN.filter((p) => p.rolle !== "entwickler" || ich.rechte.includes("entwickler")).map((p) => ({
-      ...p,
-      angabe: p.funktion,
-    }));
-    return online ? [...personen, ...KONTEN] : personen;
-  }
-  const online = () => sim.status().netz !== "keins";
+  const sichtbar = (ich: Ich) => sim.personen.alle().filter((p) => !p.entwickler || ich.rechte.includes("entwickler"));
 
   return {
     // Leer, damit /sim den Stand zeigt
@@ -76,24 +66,23 @@ export const einstellungen: ModulBauen = (sim) => {
       a.get("/api/finger", verlangt(sim, "finger.verwalten"), (c) => {
         const mitLager = sim.status().lager !== null;
         // Mit Lager alle mit Zugang zum Koffer, ohne Lager alle mit Fingerabdruck
-        const personen = konten(c.var.person, true).filter((p) =>
-          mitLager ? rechteVon(p, true).includes("koffer.zugang") : abdruecke.has(p.id),
-        );
+        const personen = sichtbar(c.var.person).filter((p) => (mitLager ? sim.ich(p.id) !== null : p.finger));
         return c.json({ personen: personen.map(eintrag) });
       });
       a.get("/api/finger/konten", verlangt(sim, "finger.verwalten"), (c) => {
         const q = suche.safeParse(c.req.query("q"));
         if (!q.success) return eingabeFehler(c);
         const gesucht = q.data.toLocaleLowerCase("de-CH");
-        const treffer = konten(c.var.person, online()).filter((p) => p.name.toLocaleLowerCase("de-CH").includes(gesucht));
-        return c.json({ personen: treffer.slice(0, 10).map(eintrag), online: online() });
+        const treffer = sichtbar(c.var.person).filter((p) =>
+          `${p.name} ${p.ceviName ?? ""}`.toLocaleLowerCase("de-CH").includes(gesucht),
+        );
+        return c.json({ personen: treffer.slice(0, 10).map(eintrag) });
       });
       a.post("/api/finger/erfassen", verlangt(sim, "finger.verwalten"), async (c) => {
         const eingabe = aufnahme.safeParse(await c.req.json().catch(() => null));
         if (!eingabe.success) return eingabeFehler(c);
         const { person, aufnahme: nummer } = eingabe.data;
-        // Wer schon einen Abdruck hat, steht auf dem Koffer und lässt sich auch ohne Netz neu erfassen
-        if (!konten(c.var.person, online() || abdruecke.has(person)).some((p) => p.id === person)) {
+        if (!sichtbar(c.var.person).some((p) => p.id === person)) {
           return c.json({ code: "UNBEKANNT", meldung: "Diese Person ist nicht auffindbar" }, 404);
         }
         const wer = c.var.person.id;
@@ -102,7 +91,7 @@ export const einstellungen: ModulBauen = (sim) => {
         if (!sim.fingerLesen()) return c.json({ code: "KEIN_FINGER", meldung: "Kein Finger auf dem Sensor" }, 409);
         const fertig = nummer === AUFNAHMEN;
         laufend = fertig ? null : { wer, person, anzahl: nummer };
-        if (fertig) abdruecke.add(person);
+        if (fertig) sim.personen.fingerSpeichern(person);
         return c.json({ aufnahme: nummer, von: AUFNAHMEN, fertig });
       });
 

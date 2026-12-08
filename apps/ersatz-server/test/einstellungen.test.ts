@@ -54,14 +54,14 @@ describe("Fingerabdrücke", () => {
 
   it("speichert erst nach vier Aufnahmen in der richtigen Reihenfolge", async () => {
     const k = await koffer("fuchs");
-    const specht = async () =>
-      (await k.ruf("GET", "/api/finger")).daten.personen.find((p: { id: string }) => p.id === "specht").finger;
-    expect((await k.ruf("POST", "/api/finger/erfassen", { person: "specht", aufnahme: 1 })).daten.code).toBe("KEIN_FINGER");
-    expect((await erfassen(k, "specht", 4)).daten.code).toBe("REIHENFOLGE");
-    for (const n of [1, 2, 3]) expect((await erfassen(k, "specht", n)).daten).toMatchObject({ fertig: false });
-    expect(await specht()).toBe(false);
-    expect((await erfassen(k, "specht", 4)).daten).toEqual({ aufnahme: 4, von: 4, fertig: true });
-    expect(await specht()).toBe(true);
+    const reh = async () =>
+      (await k.ruf("GET", "/api/finger")).daten.personen.find((p: { id: string }) => p.id === "reh").finger;
+    expect((await k.ruf("POST", "/api/finger/erfassen", { person: "reh", aufnahme: 1 })).daten.code).toBe("KEIN_FINGER");
+    expect((await erfassen(k, "reh", 4)).daten.code).toBe("REIHENFOLGE");
+    for (const n of [1, 2, 3]) expect((await erfassen(k, "reh", n)).daten).toMatchObject({ fertig: false });
+    expect(await reh()).toBe(false);
+    expect((await erfassen(k, "reh", 4)).daten).toEqual({ aufnahme: 4, von: 4, fertig: true });
+    expect(await reh()).toBe(true);
   });
 
   it("mischt keine Aufnahmen zweier Personen", async () => {
@@ -81,22 +81,14 @@ describe("Fingerabdrücke", () => {
     expect((await erfassen(entwickler, "dachs", 1)).status).toBe(200);
   });
 
-  it("sucht fremde Konten nur mit Internet", async () => {
+  it("sucht alle Personen ohne Netz, auch nach dem Cevi-Namen", async () => {
     const k = await koffer("fuchs");
-    expect((await k.ruf("GET", "/api/finger/konten?q=kondor")).daten).toEqual({ personen: [], online: false });
-    k.sim.ausfuehren({ art: "netz", netz: "kabel" });
-    expect(ids(await k.ruf("GET", "/api/finger/konten?q=kondor"))).toEqual(["kondor"]);
+    expect(k.sim.status().netz).toBe("keins");
+    expect((await k.ruf("GET", "/api/finger/konten?q=kondor")).daten.personen).toEqual([
+      { id: "kondor", name: "Konrad Muster «Kondor»", angabe: "nicht im Lager", finger: false },
+    ]);
+    expect(ids(await k.ruf("GET", "/api/finger/konten?q=muster"))).toEqual(["kondor", "otter"]);
     expect((await k.ruf("GET", "/api/finger/konten?q=k")).status).toBe(400);
-  });
-
-  it("erfasst ein fremdes Konto mit Abdruck auch ohne Netz neu", async () => {
-    const k = await koffer("dachs");
-    k.sim.ausfuehren({ art: "netz", netz: "kabel" });
-    for (const n of [1, 2, 3, 4]) await erfassen(k, "kondor", n);
-    k.sim.ausfuehren({ art: "netz", netz: "keins" });
-    expect((await erfassen(k, "kondor", 1)).status).toBe(200);
-    // Ohne Abdruck bleibt ein fremdes Konto ohne Netz unauffindbar
-    expect((await erfassen(k, "otter", 1)).status).toBe(404);
   });
 
   it("verliert die Rechte der Lagerleitung mit dem Lager", async () => {

@@ -1,14 +1,16 @@
 // Alles, was die Hardware und das Backend vorgeben würden, im Arbeitsspeicher
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { LAGER, PERSONEN } from "./beispiellager.ts";
+import { LAGER, mitBeispielen, MITGLIEDER } from "./beispiellager.ts";
 import type { Modul } from "./modul.ts";
 import { MODULE } from "./module.ts";
 import { WLANS } from "./netz/daten.ts";
-import { type Ich, rechteVon } from "./rechte.ts";
+import { personenSpeicher, type Speicher } from "./personen.ts";
+import { type Ich, type ImLager, rechteVon } from "./rechte.ts";
 
 export const aktion = z.discriminatedUnion("art", [
-  z.strictObject({ art: z.literal("finger"), person: z.enum(["unbekannt", ...PERSONEN.map((p) => p.id)]) }),
+  // Kennung einer Person; jede andere ist ein unbekannter Finger
+  z.strictObject({ art: z.literal("finger"), person: z.string().max(64) }),
   z.strictObject({ art: z.literal("sync") }),
   z.strictObject({ art: z.literal("netz"), netz: z.enum(["kabel", "wlan", "keins"]) }),
   z.strictObject({ art: z.literal("fehler"), an: z.boolean() }),
@@ -27,7 +29,20 @@ export const FINGER_MS = 5000;
 // Der Kern, den auch die Module sehen
 export type Kern = ReturnType<typeof simulation>;
 
-export function simulation() {
+const FUNKTION: Record<ImLager["rolle"], string> = {
+  lagerleitung: "Lagerleitung",
+  leitung: "Leitung",
+  team: "Team",
+  lesen: "Mitlesen",
+};
+
+export type Umgebung = {
+  personen?: Speicher;
+  // Holt die Personen aus Cevi OS; die Sync-Taste stösst ihn an
+  abgleich?: () => void;
+};
+
+export function simulation({ personen = mitBeispielen(personenSpeicher()), abgleich }: Umgebung = {}) {
   const module: (Modul & { name: string })[] = [];
   const s = {
     kabel: false,
@@ -60,11 +75,15 @@ export function simulation() {
   };
   const fingerLiegt = () => finger !== null && Date.now() < finger.bis;
   const ich = (id: string): Ich | null => {
-    const p = PERSONEN.find((x) => x.id === id);
+    const p = personen.finden(id);
     if (!p) return null;
-    const rechte = rechteVon(p, s.lager !== null);
+    const imLager = s.lager ? MITGLIEDER.get(id) : undefined;
+    const rechte = rechteVon(p.entwickler, imLager);
     if (!rechte.includes("koffer.zugang")) return null;
-    return { id: p.id, name: p.name, funktion: p.funktion, rolle: p.rolle, rechte };
+    const rolle = p.entwickler ? "entwickler" : imLager?.rolle === "lagerleitung" ? "lagerleitung" : "mitglied";
+    let funktion = "Entwickler";
+    if (!p.entwickler) funktion = imLager!.sanitaet && rolle !== "lagerleitung" ? "Lagersanität" : FUNKTION[imLager!.rolle];
+    return { id, name: p.ceviName ?? p.name, funktion, rolle, rechte };
   };
 
   // Fällt das Lager weg, löschen die Module ihre Lagerdaten
@@ -72,16 +91,19 @@ export function simulation() {
     s.lager = lager;
     if (!lager) for (const m of module) m.lagerWeg?.();
   };
-  // Liest den Sensor und verbraucht den Finger; null, wenn keiner aufliegt
+  // Liest den Sensor und verbraucht den Finger; null, wenn keiner aufliegt. Der Sensor kennt nur erfasste
+  // Finger: Ohne Abdruck ist auch eine bekannte Person nicht erkannt.
   const fingerLesen = () => {
     if (!fingerLiegt()) return null;
-    const id = finger!.person;
+    const p = personen.finden(finger!.person);
     finger = null;
-    return { person: PERSONEN.find((p) => p.id === id) };
+    return { person: p?.finger ? p : undefined };
   };
 
   const kern = {
     module,
+    personen,
+    ich,
     setzeLager,
     fingerLesen,
     ecamp,
@@ -108,7 +130,7 @@ export function simulation() {
       module: module
         .filter((m) => m.knoepfe)
         .map((m) => ({ name: m.name, knoepfe: Object.keys(m.knoepfe!), stand: m.stand?.() ?? "" })),
-      personen: PERSONEN.map(({ id, name, funktion }) => ({ id, name, funktion })),
+      personen: personen.alle().map((p) => ({ id: p.id, name: p.ceviName ?? p.name, funktion: ich(p.id)?.funktion ?? "" })),
     }),
     fehlerAn: () => s.fehler,
     person: (kennung?: string) => (gueltig() && sitzung!.kennung === kennung ? ich(sitzung!.person) : null),
@@ -133,9 +155,10 @@ export function simulation() {
       if (!p) return { art: "nicht_erkannt" } as const;
       const person = ich(p.id);
       if (!person) {
+        const name = p.ceviName ?? p.name;
         const meldung = s.lager
-          ? `${p.name}, du hast im ${s.lager.name} keinen Zugang zum Koffer.`
-          : `${p.name}, ohne geladenes Lager können sich nur Entwickler anmelden.`;
+          ? `${name}, du hast im ${s.lager.name} keinen Zugang zum Koffer.`
+          : `${name}, ohne geladenes Lager können sich nur Entwickler anmelden.`;
         return { art: "kein_zugang", meldung } as const;
       }
       sitzung = { kennung: randomUUID(), person: p.id, zuletzt: Date.now() };
@@ -177,6 +200,7 @@ export function simulation() {
         // Lager holen läuft ohne Anmeldung; niemand bleibt dabei angemeldet
         sitzung = null;
         for (const m of module) m.sync?.();
+        abgleich?.();
       }
       if (a.art === "finger") finger = { person: a.person, bis: Date.now() + FINGER_MS };
     },
