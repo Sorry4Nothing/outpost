@@ -29,7 +29,8 @@ export function wlan({ status, person }, _teile, zurueck = () => gehe("/")) {
   let hilfe = null;
 
   function stand() {
-    kabel.textContent = `Netzwerkkabel: ${netz === "kabel" ? "eingesteckt" : "nicht eingesteckt"}`;
+    kabel.textContent =
+      netz === "kabel" ? "Internet kommt über das Netzwerkkabel" : netz === "wlan" ? "Internet kommt über WLAN" : "Kein Internet";
     anfrage("GET", "/api/netz")
       .then((n) => {
         verbunden = n.ssid;

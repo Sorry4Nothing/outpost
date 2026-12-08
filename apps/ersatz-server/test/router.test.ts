@@ -7,7 +7,7 @@ import { JSON_KOPF } from "./helfer.ts";
 
 // Router im Speicher: prüft die Anmeldung wie GL.iNet und kennt zwei Netze
 function nachgestellt() {
-  const router = { sitzung: "", anmeldungen: 0, ziel: "", zustand: 0, schluessel: "lager-geheim" };
+  const router = { sitzung: "", anmeldungen: 0, ziel: "", zustand: 0, schluessel: "lager-geheim", kabel: false };
   const holen = (async (_url: string, init: RequestInit) => {
     const { method, params } = JSON.parse(String(init.body));
     const antwort = (result: unknown) => Response.json({ result });
@@ -19,8 +19,12 @@ function nachgestellt() {
       router.sitzung = `s${router.anmeldungen}`;
       return antwort({ sid: router.sitzung });
     }
-    const [sid, , was, args] = params;
+    const [sid, modul, was, args] = params;
     if (sid !== router.sitzung) return Response.json({ error: { code: -32000, message: "Access denied" } });
+    if (modul === "system") {
+      const anschluss = (name: string, online: boolean) => ({ interface: name, up: true, online });
+      return antwort({ network: [anschluss("wan", router.kabel), anschluss("wwan", router.zustand === 2)] });
+    }
     if (was === "scan") {
       const netz = (ssid: string, signal: number, enabled = true) => ({ ssid, signal, encryption: { enabled } });
       return antwort({ res: [netz("Lagerhaus", -80), netz("Lagerhaus", -50), netz("Gast", -70, false), netz("", -40)] });
@@ -55,6 +59,19 @@ describe("Reise-Router", () => {
     expect(await v.verbinden("Lagerhaus", "lager-geheim")).toBe("ok");
     expect(v.ssid()).toBe("Lagerhaus");
     expect(router.anmeldungen).toBe(2);
+  });
+
+  it("weiss, womit der Router ins Internet geht", async () => {
+    const { router, verbindung } = nachgestellt();
+    const v = verbindung();
+    expect(v.internet()).toBeNull();
+    await v.nachsehen();
+    expect(v.internet()).toBe("keins");
+    await v.verbinden("Gast");
+    expect(v.internet()).toBe("wlan");
+    router.kabel = true;
+    await v.nachsehen();
+    expect(v.internet()).toBe("kabel");
   });
 
   it("versucht ein falsches Router-Passwort nicht immer wieder", async () => {

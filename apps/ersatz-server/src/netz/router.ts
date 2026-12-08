@@ -39,6 +39,8 @@ export function routerVerbindung({
   let sid: string | null = null;
   let gesperrtBis = 0;
   let verbunden: string | null = null;
+  // Womit der Router ins Internet geht; null, solange er es nicht sagt
+  let online: "kabel" | "wlan" | "keins" | null = null;
 
   async function rpc(method: string, params: unknown, ms = 10_000) {
     const r = await holen(`http://${adresse}/rpc`, {
@@ -75,39 +77,54 @@ export function routerVerbindung({
     }
   }
 
-  async function ruf(methode: string, args: Record<string, unknown> = {}, ms?: number) {
+  async function ruf(modul: string, methode: string, args: Record<string, unknown> = {}, ms?: number) {
     const neu = !sid;
     if (neu) await anmelden();
     try {
-      return await rpc("call", [sid, "repeater", methode, args], ms);
+      return await rpc("call", [sid, modul, methode, args], ms);
     } catch (e) {
       sid = null;
       // Eine alte Anmeldung läuft nach wenigen Minuten ab: einmal neu versuchen
       if (neu) throw e;
       await anmelden();
-      return rpc("call", [sid, "repeater", methode, args], ms);
+      return rpc("call", [sid, modul, methode, args], ms);
     }
   }
 
   async function stand() {
-    const s = await ruf("get_status");
+    const s = await ruf("repeater", "get_status");
     verbunden = s?.state === VERBUNDEN ? String(s.ssid) : null;
     return s;
+  }
+
+  // «wan» ist das Kabel, «wwan» das fremde WLAN; USB oder Mobilfunk zählen wie Kabel: Es braucht dann kein WLAN
+  async function internet() {
+    type Anschluss = { interface?: string; up?: boolean; online?: boolean };
+    const liste = (await ruf("system", "get_status"))?.network as Anschluss[] | undefined;
+    const vorher = online;
+    if (!Array.isArray(liste)) online = null;
+    else {
+      const da = liste.filter((a) => a.up && a.online).map((a) => String(a.interface));
+      online = da.some((name) => !name.startsWith("wwan")) ? "kabel" : da.length ? "wlan" : "keins";
+    }
+    if (online !== vorher) console.log(`Router: Internet ${online ?? "unbekannt"}`);
   }
 
   return {
     // Zuletzt gesehenes WLAN, für die Anzeige oben
     ssid: () => verbunden,
+    internet: () => online,
     async nachsehen() {
       try {
         await stand();
+        await internet();
       } catch {
-        verbunden = null;
+        verbunden = online = null;
       }
     },
     async wlans(): Promise<Wlan[]> {
       type Netz = { ssid?: string; signal?: number; encryption?: { enabled?: boolean } };
-      const netze = ((await ruf("scan", {}, 40_000))?.res ?? []) as Netz[];
+      const netze = ((await ruf("repeater", "scan", {}, 40_000))?.res ?? []) as Netz[];
       const beste = new Map<string, Netz>();
       // Dasselbe WLAN auf zwei Bändern oder Sendern steht nur einmal da, mit dem stärksten
       for (const n of netze) {
@@ -118,12 +135,15 @@ export function routerVerbindung({
         .map((n) => ({ ssid: n.ssid!, signal: stufe(n.signal ?? -100), gesichert: n.encryption?.enabled !== false }));
     },
     async verbinden(ssid: string, schluessel?: string): Promise<"ok" | "fehlgeschlagen"> {
-      const r = await ruf("connect", { ssid, ...(schluessel && { key: schluessel }), remember: true }, 20_000);
+      const r = await ruf("repeater", "connect", { ssid, ...(schluessel && { key: schluessel }), remember: true }, 20_000);
       if (r?.err_code) return "fehlgeschlagen";
       for (let i = 0; i < 30; i++) {
         await new Promise((fertig) => setTimeout(fertig, takt));
         const s = await stand();
-        if (s?.state === VERBUNDEN && s.ssid === ssid) return "ok";
+        if (s?.state === VERBUNDEN && s.ssid === ssid) {
+          await internet();
+          return "ok";
+        }
         if (s?.state === FEHLGESCHLAGEN) break;
       }
       return "fehlgeschlagen";

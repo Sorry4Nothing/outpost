@@ -36,6 +36,9 @@ export function knopf(text, { art = "sekundaer", symbolName, klein, onclick, lab
 }
 
 // Eigene Funktion: Bleibende Seiten tauschen nur diese Angabe aus (app.js)
+// Kommt das Internet über das Kabel am Router, braucht es kein WLAN: dann null, also kein Knopf
+export const wlanKnopfText = (netz) => (netz === "kabel" ? null : netz === "wlan" ? "WLAN wechseln" : "WLAN verbinden");
+
 export function netzanzeige(netz) {
   const [name, text] = NETZ[netz] ?? NETZ.keins;
   return el("span", { class: "kopf-angabe kopf-netz" }, symbol(name), text);

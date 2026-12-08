@@ -146,7 +146,7 @@ export function lagerHolen(zustand, teile) {
       zeichen: "wlan-aus",
       ueberschrift: "Für Lager holen braucht der Koffer Internet",
       text: "Netzwerkkabel in den Router stecken oder ein WLAN verbinden. Danach geht es automatisch weiter.",
-      mehr: el("p", { class: "gedaempft lager-holen-kabel" }, symbol("kabel"), "Netzwerkkabel: nicht eingesteckt"),
+      mehr: el("p", { class: "gedaempft lager-holen-kabel" }, symbol("kabel"), "Netzwerkkabel am Router: kein Internet"),
       knoepfe: [
         knopf("WLAN verbinden", { art: "primaer", symbolName: "wlan", onclick: () => gehe("/lager-holen/wlan") }),
         abbrechenKnopf(),
