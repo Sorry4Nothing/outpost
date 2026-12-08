@@ -44,6 +44,17 @@ async function erkennen(erwartet: boolean) {
   if (erkannt !== erwartet) process.exitCode = 1;
 }
 
+// Drei Aufnahmen ergeben einen Abdruck; passen sie nicht zusammen, scheitert eine davon
+async function aufnehmen() {
+  for (const [i, nr] of [BEFEHL.erfassen1, BEFEHL.erfassen2, BEFEHL.erfassen3].entries()) {
+    const r = await mitFinger(befehl(nr, ...PLATZ, 1));
+    console.log(`    Aufnahme ${i + 1} von 3: ${r.q3 === OK ? "OK" : `FEHLER ${code(r.q3)}`}`);
+    await abheben();
+    if (r.q3 !== OK) return false;
+  }
+  return true;
+}
+
 function pruefe(was: string, q3: number) {
   console.log(`    ${was}: ${q3 === OK ? "OK" : `FEHLER ${code(q3)}`}`);
   if (q3 !== OK) throw new Error(`${was} hat nicht geklappt`);
@@ -76,10 +87,11 @@ try {
   await pico.senden(befehl(BEFEHL.loeschen, ...PLATZ));
 
   console.log("\nTEIL 2: Abdruck aufnehmen (3-mal)");
-  for (const [i, nr] of [BEFEHL.erfassen1, BEFEHL.erfassen2, BEFEHL.erfassen3].entries()) {
-    const r = await mitFinger(befehl(nr, ...PLATZ, 1));
-    pruefe(`Aufnahme ${i + 1} von 3`, r.q3);
-    await abheben();
+  for (let versuch = 1; !(await aufnehmen()); versuch++) {
+    if (versuch === 3) throw new Error("Der Sensor bringt keinen Abdruck zustande");
+    console.log("\nNochmals ab der ersten Aufnahme. Finger flach und mittig, jedes Mal gleich.");
+    await pico.senden(befehl(BEFEHL.loeschen, ...PLATZ));
+    nummer = 1;
   }
 
   console.log("\nTEIL 3: Wird der Finger erkannt?");
