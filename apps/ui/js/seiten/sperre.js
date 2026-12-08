@@ -8,7 +8,9 @@ const zeitpunkt = (iso) =>
   new Date(iso).toLocaleString("de-CH", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
 // Texte am Sensor; app.js liest dieselben auch vor
-export function sensorTexte(anmeldung, lager) {
+export function sensorTexte(anmeldung, lager, sensor) {
+  if (sensor === "liest") return { titel: "Wird gelesen", text: "Finger liegen lassen" };
+  if (sensor === "zu_kurz") return { titel: "Zu kurz", text: "Finger nochmals auflegen und liegen lassen." };
   if (anmeldung?.code === "NICHT_ERKANNT") {
     return {
       titel: "Nicht erkannt",
@@ -60,14 +62,16 @@ export function sperre(zustand) {
     const lager = status?.lager;
     const welches = JSON.stringify(lager ?? null);
     const versuch = anmeldung?.nr ?? 0;
+    const meldet = status?.sensor ?? null;
     if (welches !== gezeigt.lager) {
       links.querySelector(".sperre-lager")?.remove();
       if (lager) links.append(lagerblock(lager));
     }
-    if (welches !== gezeigt.lager || versuch !== gezeigt.versuch) {
-      const { titel, text, rat } = sensorTexte(anmeldung, lager);
-      sensor.className = anmeldung ? "sensor sensor-fehler" : "sensor";
-      sensor.dataset.code = anmeldung?.code ?? "";
+    if (welches !== gezeigt.lager || versuch !== gezeigt.versuch || meldet !== gezeigt.meldet) {
+      const { titel, text, rat } = sensorTexte(anmeldung, lager, meldet);
+      const fehler = meldet === "zu_kurz" || (!meldet && anmeldung);
+      sensor.className = `sensor${fehler ? " sensor-fehler" : ""}${meldet === "liest" ? " sensor-liest" : ""}`;
+      sensor.dataset.code = meldet ?? anmeldung?.code ?? "";
       sensor.replaceChildren(
         ...[
           symbol("finger", "symbol symbol-finger"),
@@ -77,7 +81,7 @@ export function sperre(zustand) {
         ].filter(Boolean),
       );
     }
-    gezeigt = { lager: welches, versuch };
+    gezeigt = { lager: welches, versuch, meldet };
   }
   nachfuehren(zustand);
 

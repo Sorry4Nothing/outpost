@@ -2,6 +2,8 @@
 import { anfrage } from "./api.js";
 
 const TAKT = 1000;
+// Ohne Sitzung wartet jemand am Sensor: Die Rückmeldung soll sofort da sein
+const TAKT_SPERRE = 200;
 // Danach steht wieder «Finger auflegen», damit kein Name auf dem Sperrbildschirm bleibt
 const FEHLER_DAUER = 20_000;
 
@@ -48,7 +50,7 @@ export async function abfragen() {
     const status = await anfrage("GET", "/api/koffer/status");
     // Sensor und Sync-Taste wecken den Bildschirm wie eine Eingabe
     const neueTaste = status.ereignis?.nr !== zustand.status?.ereignis?.nr;
-    if (status.finger || neueTaste) zuletztEingabe = Date.now();
+    if (status.finger || status.sensor || neueTaste) zuletztEingabe = Date.now();
     // Gleich nach der Sync-Taste hat noch keine Seite den Sensor belegt (nicht bei der allerersten Abfrage)
     const geradeGedrueckt = neueTaste && zustand.status !== null;
     if (ungemeldet && zustand.person) {
@@ -56,6 +58,8 @@ export async function abfragen() {
       // Ist die Sitzung schon abgelaufen, sagt es gleich darauf ich()
       await anfrage("POST", "/api/koffer/aktiv").catch(() => {});
     }
+    // Ein neuer Versuch ersetzt die letzte Fehlermeldung
+    if (status.sensor === "liest") zustand.anmeldung = null;
     let person = await ich();
     // Nur ohne Sitzung liest die Oberfläche den Sensor
     if (!person && status.finger && !zustand.sensorBelegt && !geradeGedrueckt) person = await anmelden();
@@ -87,7 +91,7 @@ export function beobachten(fn) {
     try {
       await abfragen();
     } finally {
-      setTimeout(runde, TAKT);
+      setTimeout(runde, zustand.person ? TAKT : TAKT_SPERRE);
     }
   };
   runde();

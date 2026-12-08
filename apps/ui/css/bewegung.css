@@ -2,7 +2,7 @@
    Wer weniger Bewegung wünscht (prefers-reduced-motion), bekommt keine davon. */
 
 /* Zeichen, die nur zur Bewegung gehören */
-.erkannt, .ki-laeuft { display: none; }
+.ki-laeuft { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
   @keyframes ein { from { opacity: 0; } }
@@ -16,7 +16,8 @@
   @keyframes nochmals { 25% { transform: translateX(-12px); } 60% { transform: translateX(10px); } 85% { transform: translateX(-4px); } }
   /* Kein Zugang: von gross auf die Stelle gesetzt */
   @keyframes halt { from { opacity: 0; transform: scale(1.25); } }
-  @keyframes erkannt { 55% { opacity: 1; transform: none; } to { opacity: 0; transform: scale(1.12); } }
+  @keyframes erkannt { to { opacity: 0; } }
+  @keyframes liest { 50% { transform: scale(1.1); } }
   @keyframes unterwegs { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
 
   /* Seitenwechsel: tiefer kommt von rechts, zurück von links */
@@ -64,9 +65,11 @@
   .sensor > :not(.symbol) { animation: ein var(--dauer) var(--kurve); }
   .sensor[data-code="NICHT_ERKANNT"] > .symbol-finger { animation: nochmals var(--dauer-lang) linear; }
   .sensor[data-code="KEIN_ZUGANG"] > .symbol-finger { animation: halt var(--dauer-lang) var(--kurve); }
-  /* Erkannt: Der Finger leuchtet grün über der neuen Seite und verschwindet; Antippen geht hindurch */
-  .erkannt { display: grid; place-items: center; position: fixed; top: 0; right: 40px; bottom: 0; width: 440px; pointer-events: none; opacity: 0; animation: erkannt var(--dauer-lang) var(--kurve); }
-  .erkannt .symbol { color: var(--ok); }
+  .sensor-liest > .symbol-finger { animation: liest 600ms ease-in-out infinite; }
+  .sensor[data-code="zu_kurz"] > .symbol-finger { animation: nochmals var(--dauer-lang) linear; }
+  /* Erkannt: Der Haken setzt sich, dann gibt die Anzeige die Startseite frei */
+  .erkannt { animation: erkannt var(--dauer-lang) var(--kurve) 760ms forwards; }
+  .erkannt-haken { animation: zeichen-ein var(--dauer-lang) var(--kurve); }
 
   /* Fingerabdruck erfassen */
   .einstellungen-punkte .einstellungen-voll { animation: zeichen-ein var(--dauer) var(--kurve); }

@@ -128,13 +128,18 @@ components:
     Status:
       type: object
       additionalProperties: false
-      required: [netz, tastatur, schwarzNach, eingeschaltet, lager, ereignis, finger]
+      required: [netz, tastatur, schwarzNach, eingeschaltet, lager, ereignis, finger, sensor]
       properties:
         netz: { type: string, enum: [kabel, wlan, keins] }
         tastatur: { type: boolean, description: Eine Tastatur ist angeschlossen. Sonst zeigt die Oberfläche eine eigene. }
         schwarzNach: { type: integer, minimum: 1, description: Sekunden ohne Eingabe, bis der Bildschirm schwarz wird. }
         eingeschaltet: { type: boolean }
         finger: { type: boolean, description: Auf dem Sensor liegt ein noch nicht gelesener Finger. }
+        sensor:
+          description: "Rückmeldung zur Berührung: «liest», solange der Sensor liest; «zu_kurz», wenn der Finger zu früh weg war."
+          oneOf:
+            - { type: "null" }
+            - { type: string, enum: [liest, zu_kurz] }
         lager:
           description: Geladenes Lager. Solange eines geladen ist, ist die Sync-Taste gesperrt.
           oneOf:
