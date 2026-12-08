@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Outpost
+Description=Outpost Startanimation
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/outpost
+ScriptFile=/usr/share/plymouth/themes/outpost/outpost.script

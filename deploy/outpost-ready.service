@@ -1,0 +1,14 @@
+[Unit]
+Description=Outpost: Startanimation beenden, sobald der Server antwortet
+After=outpost-server.service systemd-user-sessions.service plymouth-start.service
+Wants=outpost-server.service
+Before=plymouth-quit.service plymouth-quit-wait.service outpost-kiosk.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh /opt/outpost/bereit.sh http://127.0.0.1:8080/api/koffer/status
+TimeoutStartSec=60
+
+[Install]
+WantedBy=graphical.target

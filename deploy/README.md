@@ -25,6 +25,8 @@ sudo sh ~/outpost-paket/installieren.sh
 sudo reboot
 ```
 
+Ohne Startbild und GRUB (nur Server und Kiosk): `sudo OHNE_BOOT=1 sh ~/outpost-paket/installieren.sh`.
+
 Anderer Port als 8080: `sudo PORT=8123 sh ~/outpost-paket/installieren.sh` (bei jedem Update wieder angeben).
 
 Das Skript:
@@ -34,7 +36,8 @@ Das Skript:
 - kopiert die Anwendung nach `/opt/outpost/app` (gehört `root`),
 - richtet `outpost-server.service` (Benutzer `outpost-server` ohne Login) und `outpost-kiosk.service` (Benutzer `outpost`) ein,
 - legt `kiosk-start.sh` nach `/opt/outpost`: Es skaliert die Oberfläche nach der Auflösung (unten),
-- legt die Chromium-Richtlinien nach `/etc/chromium/policies/managed/outpost.json`.
+- legt die Chromium-Richtlinien nach `/etc/chromium/policies/managed/outpost.json`,
+- richtet Startbild und stillen Start ein (`boot-setup.sh`, unten).
 
 Es lässt sich beliebig oft ausführen. Ein Update sind dieselben Befehle ohne `reboot`: Server und Kiosk starten selbst neu.
 
@@ -80,7 +83,36 @@ sudo reboot
 
 Das schaltet Kiosk und Server ab, entfernt die Chromium-Richtlinien (sonst dürfte auch das Chromium auf dem Desktop nur den Koffer öffnen) und aktiviert lightdm.
 
-Ohne SSH und mit hängendem Kiosk: im GRUB-Menü `e`, an die Zeile mit `linux` das Wort `systemd.unit=multi-user.target` anhängen, mit Ctrl+X starten, anmelden und die zwei Befehle oben ausführen. Der Kiosk lässt absichtlich keinen Wechsel auf eine andere Konsole zu.
+Ohne SSH und mit hängendem Kiosk: beim Start `Esc`, im GRUB-Menü `e`, an die Zeile mit `linux` das Wort `systemd.unit=multi-user.target` anhängen, mit Ctrl+X starten, anmelden und die zwei Befehle oben ausführen. Der Kiosk lässt absichtlich keinen Wechsel auf eine andere Konsole zu.
+
+## Start bis Sperrbildschirm
+
+Stecker rein, BIOS, Startanimation (auch während die Platte entsperrt wird), Sperrbildschirm. Kein Menü, kein Text, keine Anmeldung.
+
+| Was | Wie |
+|---|---|
+| Startbild | Plymouth-Theme `plymouth/outpost`, im initramfs, mit `amdgpu` |
+| Passphrase | Feld erscheint, wenn die Platte nach 8 s noch zu ist oder sobald man tippt. Es braucht eine Tastatur, Touch geht dort nicht |
+| Ende der Animation | `outpost-ready.service` wartet höchstens 30 s auf `/api/koffer/status`, dann `plymouth quit --retain-splash` |
+| Server antwortet nicht | Der Kiosk zeigt `fehler.html` und wechselt selbst zur Oberfläche |
+| Herunterfahren, Neustart | Die Animation läuft rückwärts; das Ausschalten dauert dadurch 7 s länger |
+| GRUB | Wartet 1 s unsichtbar, `Esc` zeigt das Menü |
+
+Gesichert wird nach `/var/backups/outpost`, das alte Startabbild als `/boot/initrd.img-<Version>.vor-outpost`. Fehlt Clevis im neu gebauten Startabbild, stellt das Skript das alte wieder her und bricht ab. `kiosk-zurueck.sh` nimmt alles zurück (Plymouth selbst bleibt installiert).
+
+**Startet das Gerät nicht mehr:** beim Start `Esc`, im Menü `e`, in der Zeile `initrd` an den Dateinamen `.vor-outpost` anhängen, mit Ctrl+X starten.
+
+Prüfen, ohne etwas zu ändern: `sudo sh ~/outpost-paket/pruefen.sh`.
+
+Stand: Skripte, Rückweg und Animation (mit Passphrase-Feld und Rückwärtslauf) in einem Debian-13-Container geprüft. Auf echter Hardware noch nicht.
+
+**Mauszeiger:** Der Kiosk nimmt keine Maus an, darum steht kein Zeiger im Bild. Zum Testen mit Maus (bis zum nächsten Update):
+
+```
+sudo rm /etc/udev/rules.d/90-outpost-ohne-maus.rules
+sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=input
+sudo systemctl restart outpost-kiosk
+```
 
 ## Einstellungen
 

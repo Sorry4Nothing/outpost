@@ -6,7 +6,9 @@
 # Der Faktor wirkt als Seitenzoom im Chromium-Profil. «--force-device-scale-factor» taugt dafür nicht:
 # Unter Wayland bleibt das Fenster damit gleich viele CSS-Pixel breit.
 #
-# Aufruf: cage -- sh kiosk-start.sh <Schalter für Chromium und Adresse>     (outpost-kiosk.service)
+# Antwortet der Server nicht, zeigt Chromium eine Fehlerseite und wechselt selbst, sobald er antwortet.
+#
+# Aufruf: cage -- sh kiosk-start.sh <Schalter für Chromium> <Adresse>      (outpost-kiosk.service)
 #         sh kiosk-start.sh --faktor                                       zeigt den Faktor
 set -eu
 
@@ -30,6 +32,29 @@ if [ "${1:-}" = --faktor ]; then
   exit
 fi
 
+# Das letzte Argument ist die Adresse der Oberfläche; "$@" behält nur die Schalter
+i=$#
+while [ "$i" -gt 1 ]; do
+  set -- "$@" "$1"
+  shift
+  i=$((i - 1))
+done
+adresse=$1
+shift
+fehlerseite=file:///opt/outpost/fehler.html
+antwortet() { curl -fs -m 2 -o /dev/null "$adresse"; }
+
+ziel=$adresse
+versuche=0
+until antwortet; do
+  versuche=$((versuche + 1))
+  if [ "$versuche" -ge "${OUTPOST_VERSUCHE:-20}" ]; then
+    ziel=$fehlerseite
+    break
+  fi
+  sleep 0.5
+done
+
 # Flüchtig (/run): Das Profil enthält nur den Zoom, das Fenster läuft ohnehin mit --incognito
 profil=${XDG_RUNTIME_DIR:?}/outpost-chromium
 f=$(faktor)
@@ -39,17 +64,22 @@ while :; do
   # Chromium zählt den Zoom in Stufen von 1.2
   awk -v f="${f:-1}" 'BEGIN { if (f + 0 <= 0) f = 1; printf "{\"partition\":{\"default_zoom_level\":{\"x\":%.6f}}}", log(f) / log(1.2) }' \
     >"$profil/Default/Preferences"
-  "${OUTPOST_BROWSER:-/usr/bin/chromium}" --user-data-dir="$profil" "$@" &
+  "${OUTPOST_BROWSER:-/usr/bin/chromium}" --user-data-dir="$profil" "$@" "$ziel" &
   pid=$!
   # Ändert sich die Auflösung (virtuelle Maschine, anderer Bildschirm), startet Chromium mit neuem Faktor
   neu=$f
-  while kill -0 "$pid" 2>/dev/null && [ "$neu" = "$f" ]; do
+  wechsel=
+  while kill -0 "$pid" 2>/dev/null && [ "$neu" = "$f" ] && [ -z "$wechsel" ]; do
     sleep 5
+    if [ "$ziel" != "$adresse" ] && antwortet; then
+      ziel=$adresse
+      wechsel=1
+    fi
     neu=$(faktor)
     # Beim Umstecken ist kurz gar nichts angeschlossen
     neu=${neu:-$f}
   done
-  if [ "$neu" = "$f" ]; then
+  if [ "$neu" = "$f" ] && [ -z "$wechsel" ]; then
     # Chromium hat sich selbst beendet: Der Dienst startet alles neu
     wait "$pid"
     exit
