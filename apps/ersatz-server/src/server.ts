@@ -3,6 +3,7 @@ import { serve } from "@hono/node-server";
 import { app } from "./app.ts";
 import { mitBeispielen } from "./beispiellager.ts";
 import { netzArt } from "./netz/echt.ts";
+import { routerVerbindung } from "./netz/router.ts";
 import { abgleichen, ablage, personenSpeicher } from "./personen.ts";
 import { anschluss } from "./sensor/leitung.ts";
 import { type Sensor, treiber } from "./sensor/treiber.ts";
@@ -30,8 +31,12 @@ const abgleich = echt
 if (!echt) mitBeispielen(speicher);
 abgleich?.();
 
-// Als Dienst auf dem Koffer (STATE_DIRECTORY) gilt das echte Netz
-const sim = simulation({ personen: speicher, abgleich, netz: process.env.STATE_DIRECTORY ? () => netzArt() : undefined });
+// Als Dienst auf dem Koffer (STATE_DIRECTORY) gelten echtes Netz und echter Router, auch ohne Passwort:
+// lieber eine Fehlermeldung als erfundene WLANs
+const amKoffer = Boolean(process.env.STATE_DIRECTORY);
+const router = amKoffer ? routerVerbindung({ passwort: process.env.OUTPOST_ROUTER_PASSWORT ?? "" }) : undefined;
+if (router) setInterval(() => void router.nachsehen(), 20_000).unref();
+const sim = simulation({ personen: speicher, abgleich, netz: amKoffer ? () => netzArt() : undefined, router });
 
 // Der Pico kann später auftauchen oder neu eingesteckt werden
 const GERAET = process.env.OUTPOST_SENSOR ?? "/dev/outpost-sensor";
