@@ -31,16 +31,22 @@ if [ -e "$bootsel" ]; then
   sync
 fi
 
-versuche=0
-until port=$(ls /dev/serial/by-id/usb-MicroPython* 2>/dev/null); do
-  versuche=$((versuche + 1))
-  if [ "$versuche" -ge 20 ]; then
-    echo "Kein Pico gefunden. Ausstecken, BOOTSEL gedrückt halten, einstecken, nochmals starten." >&2
-    exit 1
-  fi
-  sleep 1
-done
+warten() {
+  versuche=0
+  until port=$(ls /dev/serial/by-id/usb-MicroPython* 2>/dev/null); do
+    versuche=$((versuche + 1))
+    if [ "$versuche" -ge 20 ]; then
+      echo "Kein Pico gefunden. Ausstecken, BOOTSEL gedrückt halten, einstecken, nochmals starten." >&2
+      exit 1
+    fi
+    sleep 1
+  done
+}
 
+warten
 mpremote connect "$port" fs cp pico/main.py :main.py
 mpremote connect "$port" reset
+# Beim Neustart verschwindet der Anschluss kurz
+sleep 2
+warten
 echo "OK: Pico bespielt."
