@@ -16,10 +16,11 @@ export function leitung(ein: Readable, schreiben: (zeile: string) => void, berue
   });
 
   // Der Sensor kennt nur einen Befehl zur Zeit
-  return function senden(bytes: Buffer) {
+  function senden(bytes: Buffer) {
     const lauf = reihe.then(async () => {
       const roh = await new Promise<Buffer>((gut, schlecht) => {
-        const frist = setTimeout(() => schlecht(new Error("Pico antwortet nicht")), 10_000);
+        // Länger als der Pico auf den Finger wartet
+        const frist = setTimeout(() => schlecht(new Error("Pico antwortet nicht")), 70_000);
         wartet = (r) => {
           clearTimeout(frist);
           gut(r);
@@ -31,7 +32,13 @@ export function leitung(ein: Readable, schreiben: (zeile: string) => void, berue
     });
     reihe = lauf.catch(() => {});
     return lauf;
-  };
+  }
+  // Schlafend meldet der Sensor Berührungen; der nächste Befehl weckt ihn
+  function schlafen() {
+    reihe = reihe.then(() => schreiben("S\n"));
+    return reihe;
+  }
+  return { senden, schlafen };
 }
 
 // Öffnet den USB-Anschluss des Picos
@@ -39,5 +46,5 @@ export function anschluss(pfad: string, beruehrt: (an: boolean) => void) {
   execFileSync("stty", ["-F", pfad, "raw", "-echo"]);
   const fd = openSync(pfad, constants.O_RDWR | constants.O_NOCTTY);
   const ein = new ReadStream(fd);
-  return { senden: leitung(ein, (zeile) => writeSync(fd, zeile), beruehrt), schliessen: () => ein.destroy() };
+  return { ...leitung(ein, (zeile) => writeSync(fd, zeile), beruehrt), schliessen: () => ein.destroy() };
 }

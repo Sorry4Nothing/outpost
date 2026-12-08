@@ -10,45 +10,37 @@ const ordner = "/dev/serial/by-id";
 const name = readdirSync(ordner).find((n) => n.startsWith("usb-MicroPython"));
 if (!name) throw new Error("Kein Pico gefunden. Zuerst pico-flashen.sh ausführen.");
 
-let liegt = false;
-let gemeldet = false;
-let weiter = () => {};
+let gemeldet = () => {};
 const pico = anschluss(`${ordner}/${name}`, (an) => {
-  liegt = an;
-  gemeldet = true;
-  weiter();
+  if (an) gemeldet();
 });
 
 // Jede Anzeige sagt, was jetzt zu tun ist: Gelesen wird sie auf dem Fernseher, ohne Erklärung daneben
-const BERUEHRUNGEN = 6;
+const BERUEHRUNGEN = 7;
+const OHNE_FINGER = 0x08;
 let nummer = 0;
 const warte = (ms: number) => new Promise((fertig) => setTimeout(fertig, ms));
+const auflegen = () => console.log(`\n>>> ${++nummer} von ${BERUEHRUNGEN}: FINGER AUFLEGEN und liegen lassen`);
+async function abheben() {
+  console.log(">>> Finger abheben");
+  await warte(2500);
+}
 
-// Wartet auf den gewünschten Zustand
-async function finger(an: boolean) {
-  console.log(an ? `\n>>> ${++nummer} von ${BERUEHRUNGEN}: FINGER AUFLEGEN und liegen lassen` : ">>> Finger abheben");
-  if (liegt !== an) {
-    // Beim ersten Mal Zeit, um zum Sensor zu gehen. Ohne Meldung vom Sensor reicht beim Abheben eine Pause.
-    await new Promise<void>((fertig) => {
-      const frist = setTimeout(fertig, an ? 90_000 : gemeldet ? 20_000 : 2000);
-      weiter = () => {
-        if (liegt !== an) return;
-        clearTimeout(frist);
-        fertig();
-      };
-    });
-  } else if (!an && !gemeldet) await warte(2000);
-  if (an && !gemeldet) console.log("    (keine Berührung gemeldet, ich frage trotzdem)");
+// Der Sensor wartet selbst auf den Finger; gibt er auf, fragen wir nochmals
+async function mitFinger(bytes: Buffer) {
+  auflegen();
+  let r = await pico.senden(bytes);
+  for (let n = 0; n < 5 && r.q3 === OHNE_FINGER; n++) r = await pico.senden(bytes);
+  return r;
 }
 
 const code = (q3: number) => `0x${q3.toString(16).padStart(2, "0")}`;
 
 async function erkennen(erwartet: boolean) {
-  await finger(true);
-  const r = await pico.senden(befehl(BEFEHL.erkennen));
+  const r = await mitFinger(befehl(BEFEHL.erkennen));
   const erkannt = r.q3 >= 1 && r.q3 <= 3 && ((r.q1 << 8) | r.q2) === 500;
   console.log(erkannt === erwartet ? "    OK" : `    FEHLER (${code(r.q3)})`);
-  await finger(false);
+  await abheben();
   if (erkannt !== erwartet) process.exitCode = 1;
 }
 
@@ -58,34 +50,49 @@ function pruefe(was: string, q3: number) {
 }
 
 try {
+  console.log("TEST DES FINGERABDRUCKSENSORS");
+  console.log(`Nimm immer denselben Finger, ${BERUEHRUNGEN}-mal. Nichts bleibt gespeichert.`);
+
+  console.log("\nTEIL 1: Meldet der Sensor eine Berührung?");
+  await pico.schlafen();
+  await warte(500);
+  auflegen();
+  const beruehrt = await new Promise<boolean>((fertig) => {
+    const frist = setTimeout(() => fertig(false), 60_000);
+    gemeldet = () => {
+      clearTimeout(frist);
+      fertig(true);
+    };
+  });
+  console.log(beruehrt ? "    OK" : "    FEHLER: keine Meldung. Weissen und blauen Draht prüfen.");
+  if (!beruehrt) process.exitCode = 1;
+  await abheben();
+
   const stand = await pico.senden(befehl(BEFEHL.anzahl)).catch((e: Error) => {
     throw new Error(`${e.message}. Gelbe und grüne Leitung tauschen und nochmals versuchen.`);
   });
-  console.log("TEST DES FINGERABDRUCKSENSORS");
-  console.log(`Nimm immer denselben Finger, ${BERUEHRUNGEN}-mal. Nichts bleibt gespeichert.`);
   console.log(`Sensor antwortet. Gespeicherte Finger: ${(stand.q1 << 8) | stand.q2}`);
   // Rest eines früheren Versuchs; ist der Platz leer, meldet der Sensor einen Fehler, das ist gut
   await pico.senden(befehl(BEFEHL.loeschen, ...PLATZ));
 
-  console.log("\nTEIL 1: Abdruck aufnehmen (3-mal)");
+  console.log("\nTEIL 2: Abdruck aufnehmen (3-mal)");
   for (const [i, nr] of [BEFEHL.erfassen1, BEFEHL.erfassen2, BEFEHL.erfassen3].entries()) {
-    await finger(true);
-    pruefe(`Aufnahme ${i + 1} von 3`, (await pico.senden(befehl(nr, ...PLATZ, 1))).q3);
-    await finger(false);
+    const r = await mitFinger(befehl(nr, ...PLATZ, 1));
+    pruefe(`Aufnahme ${i + 1} von 3`, r.q3);
+    await abheben();
   }
-  console.log(`    Berührung wird gemeldet: ${gemeldet ? "ja" : "NEIN"}`);
 
-  console.log("\nTEIL 2: Wird der Finger erkannt?");
+  console.log("\nTEIL 3: Wird der Finger erkannt?");
   await erkennen(true);
 
-  console.log("\nTEIL 3: Nach dem Löschen darf er nicht mehr erkannt werden");
+  console.log("\nTEIL 4: Nach dem Löschen darf er nicht mehr erkannt werden");
   const vorlage = await pico.senden(befehl(BEFEHL.vorlageHolen, ...PLATZ));
   pruefe("Abdruck aus dem Sensor lesen", vorlage.q3);
   console.log(`    Länge: ${vorlage.daten!.length} Bytes`);
   pruefe("Löschen", (await pico.senden(befehl(BEFEHL.loeschen, ...PLATZ))).q3);
   await erkennen(false);
 
-  console.log("\nTEIL 4: Abdruck zurückschreiben, dann muss er wieder erkannt werden");
+  console.log("\nTEIL 5: Abdruck zurückschreiben, dann muss er wieder erkannt werden");
   pruefe("Zurückschreiben", (await pico.senden(mitDaten(BEFEHL.vorlageSetzen, vorlage.daten!))).q3);
   await erkennen(true);
   console.log(process.exitCode ? "\nFERTIG, aber mit FEHLERN." : "\nFERTIG. ALLES GUT.");
@@ -94,5 +101,6 @@ try {
   process.exitCode = 1;
 } finally {
   await pico.senden(befehl(BEFEHL.loeschen, ...PLATZ)).catch(() => {});
+  await pico.schlafen();
   pico.schliessen();
 }

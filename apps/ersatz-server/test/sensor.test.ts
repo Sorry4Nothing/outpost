@@ -32,7 +32,7 @@ describe("Leitung zum Pico", () => {
     const ein = new PassThrough();
     const raus: string[] = [];
     const beruehrt: boolean[] = [];
-    const senden = leitung(ein, (z) => raus.push(z), (an) => beruehrt.push(an));
+    const { senden, schlafen } = leitung(ein, (z) => raus.push(z), (an) => beruehrt.push(an));
     const erste = senden(befehl(BEFEHL.anzahl));
     const zweite = senden(befehl(BEFEHL.loeschen, 1, 0xf4));
     await new Promise((r) => setImmediate(r));
@@ -44,5 +44,7 @@ describe("Leitung zum Pico", () => {
     ein.write("R \r\n");
     await expect(zweite).rejects.toThrow("keine Antwort");
     expect(beruehrt).toEqual([true, false]);
+    await schlafen();
+    expect(raus.at(-1)).toBe("S\n");
   });
 });
