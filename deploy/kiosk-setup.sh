@@ -22,14 +22,23 @@ sed "s/8080/$PORT/g" chromium-richtlinien.json >/etc/chromium/policies/managed/o
 
 # Ohne Maus zeigt cage keinen Zeiger. Bedient wird mit Touch und Tastatur; viele Funktastaturen melden
 # nebenbei eine Maus, dann stünde der Zeiger mitten im Bild. Zum Testen mit Maus: deploy/README.md
-cat >/etc/udev/rules.d/90-outpost-ohne-maus.rules <<'R'
+regel=/etc/udev/rules.d/90-outpost-ohne-maus.rules
+if [ -e /etc/outpost/maus-erlaubt ]; then
+  rm -f "$regel"
+else
+  cat >"$regel" <<'R'
 ACTION!="remove", SUBSYSTEM=="input", ENV{ID_INPUT_KEYBOARD}!="1", ENV{ID_INPUT_MOUSE}=="1", ENV{LIBINPUT_IGNORE_DEVICE}="1"
 ACTION!="remove", SUBSYSTEM=="input", ENV{ID_INPUT_KEYBOARD}!="1", ENV{ID_INPUT_TOUCHPAD}=="1", ENV{LIBINPUT_IGNORE_DEVICE}="1"
 R
+fi
 if command -v udevadm >/dev/null 2>&1; then
   udevadm control --reload
   udevadm trigger --subsystem-match=input --settle || true
 fi
+
+# Chromium fragt nach einem Benachrichtigungsdienst. Der von Xfce läuft unter cage nicht und meldet nach zwei
+# Minuten einen Fehler auf dem Bildschirm; kiosk-zurueck.sh gibt ihn wieder frei.
+systemctl --global mask xfce4-notifyd.service
 
 # Zusätzliche Chromium-Schalter. In einer VM ohne Grafikkarte braucht die Karte (WebGL) SwiftShader.
 mkdir -p /etc/outpost
