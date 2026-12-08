@@ -3,6 +3,7 @@ import { personenSpeicher } from "../src/personen.ts";
 import type { Pico } from "../src/sensor/leitung.ts";
 import { antwort, BEFEHL } from "../src/sensor/protokoll.ts";
 import { treiber } from "../src/sensor/treiber.ts";
+import { simulation } from "../src/simulation.ts";
 
 const wer = (id: string) => ({ id, name: id, ceviName: null, entwickler: id === "a" });
 const xor = (b: number[]) => b.reduce((x, y) => x ^ y, 0);
@@ -90,5 +91,22 @@ describe("Treiber des Fingerabdrucksensors", () => {
     await t.loeschen("a");
     expect(speicher.finden("a")!.finger).toBe(false);
     expect(sensor.plaetze.size).toBe(0);
+  });
+});
+
+describe("Rückmeldung bei einer Berührung", () => {
+  it("meldet zuerst «liest», danach den Finger oder «zu kurz»", async () => {
+    const sim = simulation();
+    let fertig: (person: string | null) => void = () => {};
+    sim.sensor = { erkennen: () => new Promise<string | null>((r) => (fertig = r)) } as unknown as ReturnType<typeof treiber>;
+    const erster = sim.beruehrt();
+    expect(sim.status()).toMatchObject({ sensor: "liest", finger: false });
+    fertig(null);
+    await erster;
+    expect(sim.status()).toMatchObject({ sensor: "zu_kurz", finger: false });
+    const zweiter = sim.beruehrt();
+    fertig("dachs");
+    await zweiter;
+    expect(sim.status()).toMatchObject({ sensor: null, finger: true });
   });
 });

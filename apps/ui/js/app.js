@@ -64,6 +64,9 @@ function zeigen({ seite, teile }, gewechselt) {
     // Erst leeren: Auch derselbe Fehler zweimal hintereinander wird vorgelesen
     ansage.textContent = "";
     setTimeout(() => (ansage.textContent = `${titel}. ${text}`), 100);
+  } else if (status?.sensor === "zu_kurz") {
+    const { titel, text } = sensorTexte(null, status.lager, status.sensor);
+    ansage.textContent = `${titel}. ${text}`;
   } else if (!anmeldung) ansage.textContent = "";
 }
 
@@ -96,8 +99,15 @@ function bewegen(seite, elemente) {
   const auf = steht.seite === sperre && seite !== sperre && zustand.person;
   for (const e of elemente) if (e.matches("main")) e.dataset.weg = auf ? "auf" : richtung(adresse, location.hash);
   if (!auf) return;
-  const zeichen = el("div", { class: "erkannt", "aria-hidden": "true" }, symbol("finger", "symbol symbol-finger"));
-  zeichen.addEventListener("animationend", () => zeichen.remove());
+  // Kurz und gross über der Startseite: erkannt, du bist drin
+  const zeichen = el(
+    "div",
+    { class: "erkannt", "aria-hidden": "true" },
+    symbol("haken", "symbol erkannt-haken"),
+    el("p", { class: "titel" }, "Erkannt"),
+    el("p", {}, `Hallo ${zustand.person.name}`),
+  );
+  setTimeout(() => zeichen.remove(), 1000);
   ansage.before(zeichen);
 }
 

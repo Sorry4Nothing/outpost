@@ -34,8 +34,8 @@ function sensorSuchen() {
     const pico = anschluss(
       GERAET,
       (an) => {
-        // Erst wenn er gefüllt ist: Vorher wäre jeder Finger unbekannt
-        if (an) void sim.sensor?.erkennen().then((person) => person && sim.ausfuehren({ art: "finger", person }));
+        // sim.sensor ist erst gesetzt, wenn er gefüllt ist: Vorher wäre jeder Finger unbekannt
+        if (an) void sim.beruehrt();
       },
       () => {
         sim.sensor = null;

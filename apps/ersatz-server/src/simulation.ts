@@ -26,6 +26,8 @@ export const aktion = z.discriminatedUnion("art", [
 
 // So lange gilt ein aufgelegter Finger; danach meldet er niemanden mehr an
 export const FINGER_MS = 5000;
+// So lange steht «Zu kurz» am Sperrbildschirm
+export const ZU_KURZ_MS = 3000;
 
 // Der Kern, den auch die Module sehen
 export type Kern = ReturnType<typeof simulation>;
@@ -57,6 +59,8 @@ export function simulation({ personen = mitBeispielen(personenSpeicher()), abgle
     fehler: false,
   };
   let finger: { person: string; bis: number } | null = null;
+  // Was der echte Sensor seit der Berührung macht, für die Rückmeldung am Bildschirm
+  let beruehrung: { art: "liest" | "zu_kurz"; bis: number } | null = null;
   // eCamp für Lager holen und «Aktualisieren»: Eine Anmeldung gilt für einen Abruf, der Koffer behält keine
   const ecamp = { angemeldet: false, schlaegtFehl: false };
   // Gesetzt vom Modul «rueckgabe»: Solange übertragen wird, kommen keine neuen Lagerdaten dazu
@@ -123,7 +127,16 @@ export function simulation({ personen = mitBeispielen(personenSpeicher()), abgle
       lager: s.lager,
       ereignis: s.ereignis,
       finger: fingerLiegt(),
+      sensor: beruehrung && Date.now() < beruehrung.bis ? beruehrung.art : null,
     }),
+    // Finger auf dem echten Sensor: lesen und das Ergebnis melden
+    async beruehrt() {
+      if (!kern.sensor) return;
+      beruehrung = { art: "liest", bis: Date.now() + 8000 };
+      const person = await kern.sensor.erkennen();
+      beruehrung = person ? null : { art: "zu_kurz", bis: Date.now() + ZU_KURZ_MS };
+      if (person) kern.ausfuehren({ art: "finger", person });
+    },
     // Für das Simulationsfenster; die Sitzungskennung verlässt den Server nur als Cookie
     alles: () => ({
       ...s,

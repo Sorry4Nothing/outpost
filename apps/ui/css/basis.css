@@ -232,6 +232,11 @@ button.zeile:active { background: var(--flaeche-2); }
 .sensor .sensor-rat { font-size: 17px; }
 .sensor-fehler { outline: 2px solid var(--gefahr); outline-offset: -2px; }
 .sensor-fehler .symbol-finger { color: var(--gefahr); }
+.sensor-liest { outline: 4px solid var(--akzent); outline-offset: -4px; }
+.sensor-liest .symbol-finger { color: var(--akzent); }
+.erkannt { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: var(--grund); font-size: 28px; }
+.erkannt .titel { font-size: 72px; color: var(--ok); }
+.erkannt-haken { width: 200px; height: 200px; color: var(--ok); }
 .platzhalter { padding: 48px 80px; }
 
 /* Startseite */
