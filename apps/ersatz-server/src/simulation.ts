@@ -43,9 +43,11 @@ export type Umgebung = {
   personen?: Speicher;
   // Holt die Personen aus Cevi OS; die Sync-Taste stösst ihn an
   abgleich?: () => void;
+  // Auf dem Koffer: die echten Anschlüsse statt der simulierten Netzanzeige
+  netz?: () => "kabel" | "wlan" | "keins";
 };
 
-export function simulation({ personen = mitBeispielen(personenSpeicher()), abgleich }: Umgebung = {}) {
+export function simulation({ personen = mitBeispielen(personenSpeicher()), abgleich, netz: netzEcht }: Umgebung = {}) {
   const module: (Modul & { name: string })[] = [];
   const s = {
     kabel: false,
@@ -72,7 +74,7 @@ export function simulation({ personen = mitBeispielen(personenSpeicher()), abgle
   let sitzung: { kennung: string; person: string; zuletzt: number } | null = null;
 
   // Ein Kabel geht dem WLAN vor
-  const netz = () => (s.kabel ? "kabel" : s.ssid ? "wlan" : "keins");
+  const netz = () => netzEcht?.() ?? (s.kabel ? "kabel" : s.ssid ? "wlan" : "keins");
   // Ohne Eingabe endet die Sitzung hier im Server, auch wenn die Oberfläche hängt
   const gueltig = () => {
     if (sitzung && Date.now() - sitzung.zuletzt >= s.abmeldenNach * 1000) sitzung = null;

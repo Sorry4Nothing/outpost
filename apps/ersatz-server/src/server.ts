@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { serve } from "@hono/node-server";
 import { app } from "./app.ts";
 import { mitBeispielen } from "./beispiellager.ts";
+import { netzArt } from "./netz/echt.ts";
 import { abgleichen, ablage, personenSpeicher } from "./personen.ts";
 import { anschluss } from "./sensor/leitung.ts";
 import { type Sensor, treiber } from "./sensor/treiber.ts";
@@ -11,18 +12,26 @@ const port = Number(process.env.PORT ?? 8080);
 const { OUTPOST_CEVI_URL: url, OUTPOST_CEVI_SCHLUESSEL: schluessel } = process.env;
 const { echt, datei } = ablage();
 const speicher = personenSpeicher(datei);
+let nochmals: NodeJS.Timeout | undefined;
 const abgleich = echt
-  ? () =>
+  ? () => {
+      clearTimeout(nochmals);
       void abgleichen(speicher, url!, schluessel!).then(
         (anzahl) => console.log(`Abgleich mit Cevi OS: ${anzahl} Personen`),
-        (e: Error) => console.error(`Abgleich mit Cevi OS fehlgeschlagen: ${e.message}`),
-      )
+        (e: Error & { cause?: { code?: string } }) => {
+          // Nur der Fehlercode: Die Meldung dazu kann die Adresse enthalten
+          console.error(`Abgleich mit Cevi OS fehlgeschlagen: ${e.message} ${e.cause?.code ?? ""}`);
+          // Beim Start steht das Netz oft noch nicht
+          nochmals = setTimeout(() => abgleich?.(), 60_000).unref();
+        },
+      );
+    }
   : undefined;
 if (!echt) mitBeispielen(speicher);
-// shortcut: ein Versuch beim Start, ohne Netz bleibt der alte Stand; Wiederholen mit der echten Sync-Taste
 abgleich?.();
 
-const sim = simulation({ personen: speicher, abgleich });
+// Als Dienst auf dem Koffer (STATE_DIRECTORY) gilt das echte Netz
+const sim = simulation({ personen: speicher, abgleich, netz: process.env.STATE_DIRECTORY ? () => netzArt() : undefined });
 
 // Der Pico kann später auftauchen oder neu eingesteckt werden
 const GERAET = process.env.OUTPOST_SENSOR ?? "/dev/outpost-sensor";
