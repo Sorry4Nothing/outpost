@@ -20,6 +20,17 @@ P
 mkdir -p /etc/chromium/policies/managed
 sed "s/8080/$PORT/g" chromium-richtlinien.json >/etc/chromium/policies/managed/outpost.json
 
+# Ohne Maus zeigt cage keinen Zeiger. Bedient wird mit Touch und Tastatur; viele Funktastaturen melden
+# nebenbei eine Maus, dann stünde der Zeiger mitten im Bild. Zum Testen mit Maus: deploy/README.md
+cat >/etc/udev/rules.d/90-outpost-ohne-maus.rules <<'R'
+ACTION!="remove", SUBSYSTEM=="input", ENV{ID_INPUT_KEYBOARD}!="1", ENV{ID_INPUT_MOUSE}=="1", ENV{LIBINPUT_IGNORE_DEVICE}="1"
+ACTION!="remove", SUBSYSTEM=="input", ENV{ID_INPUT_KEYBOARD}!="1", ENV{ID_INPUT_TOUCHPAD}=="1", ENV{LIBINPUT_IGNORE_DEVICE}="1"
+R
+if command -v udevadm >/dev/null 2>&1; then
+  udevadm control --reload
+  udevadm trigger --subsystem-match=input --settle || true
+fi
+
 # Zusätzliche Chromium-Schalter. In einer VM ohne Grafikkarte braucht die Karte (WebGL) SwiftShader.
 mkdir -p /etc/outpost
 if [ ! -e /etc/outpost/kiosk.env ]; then

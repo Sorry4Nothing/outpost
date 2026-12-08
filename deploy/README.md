@@ -106,6 +106,14 @@ Prüfen, ohne etwas zu ändern: `sudo sh ~/outpost-paket/pruefen.sh`.
 
 Stand: Skripte, Rückweg und Animation (mit Passphrase-Feld und Rückwärtslauf) in einem Debian-13-Container geprüft. Auf echter Hardware noch nicht.
 
+**Mauszeiger:** Der Kiosk nimmt keine Maus an, darum steht kein Zeiger im Bild. Zum Testen mit Maus (bis zum nächsten Update):
+
+```
+sudo rm /etc/udev/rules.d/90-outpost-ohne-maus.rules
+sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=input
+sudo systemctl restart outpost-kiosk
+```
+
 ## Einstellungen
 
 | Datei | Inhalt |
