@@ -52,16 +52,48 @@ describe("Fingerabdrücke", () => {
     return k.ruf("POST", "/api/finger/erfassen", { person, aufnahme });
   };
 
-  it("speichert erst nach vier Aufnahmen in der richtigen Reihenfolge", async () => {
+  it("speichert erst nach drei Aufnahmen in der richtigen Reihenfolge", async () => {
     const k = await koffer("fuchs");
     const reh = async () =>
       (await k.ruf("GET", "/api/finger")).daten.personen.find((p: { id: string }) => p.id === "reh").finger;
     expect((await k.ruf("POST", "/api/finger/erfassen", { person: "reh", aufnahme: 1 })).daten.code).toBe("KEIN_FINGER");
-    expect((await erfassen(k, "reh", 4)).daten.code).toBe("REIHENFOLGE");
-    for (const n of [1, 2, 3]) expect((await erfassen(k, "reh", n)).daten).toMatchObject({ fertig: false });
+    expect((await erfassen(k, "reh", 3)).daten.code).toBe("REIHENFOLGE");
+    for (const n of [1, 2]) expect((await erfassen(k, "reh", n)).daten).toMatchObject({ fertig: false });
     expect(await reh()).toBe(false);
-    expect((await erfassen(k, "reh", 4)).daten).toEqual({ aufnahme: 4, von: 4, fertig: true });
+    expect((await erfassen(k, "reh", 3)).daten).toEqual({ aufnahme: 3, von: 3, fertig: true });
     expect(await reh()).toBe(true);
+  });
+
+  it("löscht einen Abdruck, aber nie den eigenen", async () => {
+    const k = await koffer("fuchs");
+    expect((await k.ruf("DELETE", "/api/finger/fuchs")).daten.code).toBe("EIGENER");
+    // Entwickler sieht und löscht nur ein Entwickler
+    expect((await k.ruf("DELETE", "/api/finger/dachs")).status).toBe(404);
+    expect((await k.ruf("DELETE", "/api/finger/reh")).status).toBe(404);
+    expect((await k.ruf("DELETE", "/api/finger/luchs")).status).toBe(200);
+    expect(await anmelden(k.a, k.sim, "luchs")).toBe("");
+  });
+
+  it("gibt weiter, was der echte Sensor meldet", async () => {
+    const k = await koffer("fuchs");
+    const gerufen: string[] = [];
+    const meldet = ["ok", "nochmals", "belegt", "zeit"] as const;
+    let nr = 0;
+    k.sim.sensor = {
+      aufnahme: async () => meldet[nr++],
+      loeschen: async (person: string) => void gerufen.push(person),
+      abbrechen: async () => void gerufen.push("abbrechen"),
+      erkennen: async () => null,
+      fuellen: async () => {},
+    };
+    const erste = () => k.ruf("POST", "/api/finger/erfassen", { person: "reh", aufnahme: 1 });
+    expect((await erste()).status).toBe(200);
+    expect((await erste()).daten.code).toBe("NOCHMALS");
+    expect((await erste()).daten.code).toBe("BELEGT");
+    expect((await erste()).daten.code).toBe("REIHENFOLGE");
+    await k.ruf("DELETE", "/api/finger/erfassen");
+    await k.ruf("DELETE", "/api/finger/luchs");
+    expect(gerufen).toEqual(["abbrechen", "luchs"]);
   });
 
   it("mischt keine Aufnahmen zweier Personen", async () => {

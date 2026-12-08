@@ -28,8 +28,9 @@
 
 .einstellungen-treffer { padding: 4px 16px 8px; border: 1px solid var(--linie); border-radius: var(--radius); }
 .einstellungen-treffer p { padding: 12px 0; }
-.einstellungen-person { display: grid; grid-template-columns: minmax(0, 1fr) 180px 170px; align-items: center; gap: 16px; min-height: 77px; padding: 8px 0; border-bottom: 1px solid var(--linie); }
+.einstellungen-person { display: grid; grid-template-columns: minmax(0, 1fr) 110px 300px; align-items: center; gap: 16px; min-height: 77px; padding: 8px 0; border-bottom: 1px solid var(--linie); }
 .einstellungen-treffer li:last-child { border-bottom: 0; }
+.einstellungen-knoepfe { display: flex; justify-content: flex-end; gap: 8px; }
 .einstellungen-gut { color: var(--ok); }
 .einstellungen-offen { color: var(--akzent); }
 

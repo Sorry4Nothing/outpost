@@ -76,6 +76,11 @@ IPAddressAllow=any
 ' >/etc/systemd/system/outpost-server.service.d/cevi.conf
   fi
 fi
+# Pico mit dem Fingerabdrucksensor, falls einer steckt. Der Server darf den Anschluss dabei nicht halten.
+if [ -e /dev/disk/by-label/RPI-RP2 ] || ls /dev/serial/by-id/usb-MicroPython* >/dev/null 2>&1; then
+  systemctl stop outpost-server.service 2>/dev/null || true
+  sh pico-flashen.sh
+fi
 systemctl daemon-reload
 systemctl enable outpost-server.service
 systemctl restart outpost-server.service

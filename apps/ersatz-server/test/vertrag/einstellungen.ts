@@ -7,6 +7,7 @@ export default {
   "PUT /api/netz/ap": { body: { passwort: "neues-passwort" } },
   "GET /api/finger/konten": { pfad: "/api/finger/konten?q=fu" },
   "POST /api/finger/erfassen": { body: { person: "reh", aufnahme: 1 }, vorher: eigenerFinger },
+  "DELETE /api/finger/{person}": { pfad: "/api/finger/luchs" },
   // Geht nur ohne Lager; nur der Entwickler behält dabei seine Sitzung
   "POST /api/system/update": {
     vorher: (sim) => {

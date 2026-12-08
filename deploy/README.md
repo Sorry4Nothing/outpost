@@ -123,6 +123,30 @@ sudo systemctl restart outpost-kiosk
 
 Danach `sudo systemctl restart outpost-server outpost-kiosk`.
 
+## Fingerabdrucksensor
+
+Waveshare UART Fingerprint Sensor (D) an einem Raspberry Pi Pico H, 19200 Baud:
+
+| Sensor | Pico H |
+|---|---|
+| VIN | 3V3 OUT (Pin 36) |
+| GND | GND (Pin 38) |
+| RX | GP0 (Pin 1) |
+| TX | GP1 (Pin 2) |
+| RST | GP2 (Pin 4) |
+| WAKE | GP3 (Pin 5) |
+
+`installieren.sh` bespielt den Pico, wenn er steckt (neuer Pico: BOOTSEL gedrückt einstecken), auch einzeln mit `sudo sh pico-flashen.sh`. Der Server findet ihn als `/dev/outpost-sensor`; ohne Pico läuft die Simulation.
+
+Beides zeigt die Anleitung auf dem Bildschirm des Koffers:
+
+```
+sudo sh sensor.sh erstfinger Dachs   # erster Finger einer Entwicklerperson
+sudo sh sensor.sh probe              # Sensor prüfen
+```
+
+Mit Beispieldaten ist «Dachs» die Entwicklerperson, mit Cevi OS dein Ceviname. Weitere Finger erfasst und löschst du danach unter «Einstellungen».
+
 ## Personen aus Cevi OS
 
 Personen und Fingerabdrücke liegen in `/var/lib/outpost` und bleiben bei Updates und Neustarts.

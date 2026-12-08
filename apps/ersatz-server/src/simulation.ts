@@ -6,6 +6,7 @@ import type { Modul } from "./modul.ts";
 import { MODULE } from "./module.ts";
 import { WLANS } from "./netz/daten.ts";
 import { personenSpeicher, type Speicher } from "./personen.ts";
+import type { Sensor } from "./sensor/treiber.ts";
 import { type Ich, type ImLager, rechteVon } from "./rechte.ts";
 
 export const aktion = z.discriminatedUnion("art", [
@@ -104,6 +105,8 @@ export function simulation({ personen = mitBeispielen(personenSpeicher()), abgle
     module,
     personen,
     ich,
+    // Der echte Fingerabdrucksensor, solange er verbunden ist
+    sensor: null as Sensor | null,
     setzeLager,
     fingerLesen,
     ecamp,
@@ -140,6 +143,7 @@ export function simulation({ personen = mitBeispielen(personenSpeicher()), abgle
     },
     abmelden() {
       sitzung = null;
+      void kern.sensor?.abbrechen();
     },
     netzStand: () => ({ netz: netz(), ssid: s.ssid }),
     setzeWlan(ssid: string) {
@@ -170,6 +174,7 @@ export function simulation({ personen = mitBeispielen(personenSpeicher()), abgle
       for (const m of module) m.heruntergefahren?.();
       s.eingeschaltet = false;
       sitzung = null;
+      void kern.sensor?.abbrechen();
       finger = null;
     },
     ausfuehren(a: z.infer<typeof aktion>) {
@@ -199,6 +204,7 @@ export function simulation({ personen = mitBeispielen(personenSpeicher()), abgle
         s.ereignis = { nr: (s.ereignis?.nr ?? 0) + 1, art: "sync" };
         // Lager holen läuft ohne Anmeldung; niemand bleibt dabei angemeldet
         sitzung = null;
+        void kern.sensor?.abbrechen();
         for (const m of module) m.sync?.();
         abgleich?.();
       }

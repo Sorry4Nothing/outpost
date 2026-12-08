@@ -3,19 +3,26 @@ import { anfrage } from "../../api.js";
 import { bildschirmtastatur } from "../../bildschirmtastatur.js";
 import { blaettern } from "../../blaettern.js";
 import { el, symbol } from "../../dom.js";
-import { hinweisband, knopf, suchfeld, zeile } from "../../komponenten.js";
-import { abfragen } from "../../zustand.js";
+import { dialog, hinweisband, knopf, suchfeld, zeile } from "../../komponenten.js";
 import { laden } from "./teile.js";
 
 const TIPPS = [
   "Den Finger flach und mittig auflegen.",
   "Kurz abheben und wieder auflegen.",
-  "Den Finger leicht drehen, damit der Rand mit drauf ist.",
-  "Zum Schluss die Fingerspitze auflegen.",
+  "Gleich nochmals, flach und an derselben Stelle.",
 ];
+const AUFNAHMEN = TIPPS.length;
+
+// Was nach einer misslungenen Aufnahme zu tun ist
+const RAT = {
+  REIHENFOLGE: "Das Erfassen beginnt von vorne. Lege den Finger nochmals auf.",
+  NOCHMALS: "Die Aufnahmen passen nicht zusammen. Lege den Finger flach und jedes Mal gleich auf.",
+  BELEGT: "Dieser Finger ist schon erfasst. Nimm einen anderen.",
+  UNBEKANNT: "Diese Person ist nicht mehr auf dem Koffer. Brich ab und suche sie nochmals.",
+};
 
 // vollbild(elemente) zeigt das Erfassen anstelle der Einstellungen, vollbild(null) führt zurück
-export function finger({ status }, vollbild) {
+export function finger({ status, person: ich }, vollbild) {
   const lager = status?.lager;
   let erfassen = null;
   let mitTastatur = status?.tastatur ?? true;
@@ -24,6 +31,7 @@ export function finger({ status }, vollbild) {
   const liste = el("div");
   const treffer = el("div", { class: "einstellungen-treffer", hidden: true });
   const ergebnis = el("div");
+  const meldung = el("div");
   const ergebnisblatt = blaettern(ergebnis);
   const anzahl = el("p", { class: "nur-vorlesen", role: "status" });
 
@@ -42,12 +50,41 @@ export function finger({ status }, vollbild) {
       { class: "einstellungen-person" },
       el("div", {}, el("div", { class: "zeile-titel" }, p.name), el("div", { class: "zeile-text" }, p.angabe)),
       el("span", { class: p.finger ? "einstellungen-gut" : "einstellungen-offen" }, p.finger ? "vorhanden" : "fehlt"),
-      knopf(p.finger ? "Neu erfassen" : "Erfassen", {
-        klein: true,
-        label: `${p.finger ? "Neu erfassen" : "Erfassen"}: ${p.name}`,
-        onclick: () => oeffnen(p),
-      }),
+      el(
+        "div",
+        { class: "einstellungen-knoepfe" },
+        knopf(p.finger ? "Neu erfassen" : "Erfassen", {
+          klein: true,
+          label: `${p.finger ? "Neu erfassen" : "Erfassen"}: ${p.name}`,
+          onclick: () => oeffnen(p),
+        }),
+        p.finger &&
+          p.id !== ich?.id &&
+          knopf("Löschen", { art: "text", klein: true, label: `Löschen: ${p.name}`, onclick: () => loeschen(p) }),
+      ),
     );
+
+  function loeschen(p) {
+    const fenster = dialog({
+      titel: "Fingerabdruck löschen?",
+      symbolName: "warnung",
+      text: `${p.name} kann sich danach nicht mehr mit diesem Finger anmelden.`,
+      knoepfe: [
+        knopf("Abbrechen", { onclick: () => fenster.close() }),
+        knopf("Löschen", {
+          art: "gefahr",
+          onclick: async () => {
+            let fehler = false;
+            await anfrage("DELETE", `/api/finger/${encodeURIComponent(p.id)}`).catch(() => (fehler = true));
+            fenster.close();
+            meldung.replaceChildren(...(fehler ? [hinweisband("Das Löschen hat nicht geklappt.", "fehler")] : []));
+            listeLaden();
+            suchen();
+          },
+        }),
+      ],
+    });
+  }
 
   function listeLaden() {
     laden(liste, "/api/finger", ({ personen }) => {
@@ -101,7 +138,7 @@ export function finger({ status }, vollbild) {
     vollbild(erfassen.elemente, erfassen.zu);
   }
 
-  ergebnis.append(treffer, ueberschrift, liste);
+  ergebnis.append(meldung, treffer, ueberschrift, liste);
   listeLaden();
 
   return {
@@ -125,21 +162,27 @@ export function finger({ status }, vollbild) {
         mitTastatur = zustand.status.tastatur;
         if (mitTastatur) tasten.hidden = true;
       }
-      if (zustand.status.finger) erfassen?.finger();
     },
   };
 }
 
-// Bildschirm 41; die Animation kommt, wenn der Sensor da ist
-function erfassenAnsicht(erste, lager, zu) {
+// Bildschirm 41
+function erfassenAnsicht(erste, lager, schliessen) {
   let ziel = erste;
   let nummer = 1;
   let fertig = false;
-  let laeuft = false;
+  let offen = true;
+  // Erwartet den Abbruch, ein laufendes Warten auf den Finger endet damit
+  const abbrechen = () => anfrage("DELETE", "/api/finger/erfassen").catch(() => {});
+  const zu = () => {
+    offen = false;
+    if (!fertig) abbrechen();
+    schliessen();
+  };
   let personen = [erste];
 
   const links = el("div", { class: "einstellungen-auswahl" });
-  const punkte = el("div", { class: "einstellungen-punkte", "aria-hidden": "true" }, [1, 2, 3, 4].map(() => el("span")));
+  const punkte = el("div", { class: "einstellungen-punkte", "aria-hidden": "true" }, TIPPS.map(() => el("span")));
   const rechts = el("section", { class: "einstellungen-sensor" });
   let anleitung = "";
   const text = el("div", { class: "einstellungen-anleitung", role: "status" });
@@ -167,14 +210,15 @@ function erfassenAnsicht(erste, lager, zu) {
     if (stand === anleitung) return;
     anleitung = stand;
     text.replaceChildren(
-      el("h2", { class: "titel" }, fertig ? "Fingerabdruck gespeichert" : nummer === 1 ? "Finger auflegen" : "Finger nochmals auflegen"),
-      el("p", {}, fertig ? `${ziel.name} kann sich jetzt mit diesem Finger anmelden, sofern die Rolle es erlaubt.` : `Aufnahme ${nummer} von 4 für ${ziel.name}.`),
+      el("h2", { class: "titel" }, fertig ? "Fingerabdruck gespeichert" : nummer === 1 ? "Finger auflegen" : "Abheben und nochmals auflegen"),
+      el("p", {}, fertig ? `${ziel.name} kann sich jetzt mit diesem Finger anmelden, sofern die Rolle es erlaubt.` : `Aufnahme ${nummer} von ${AUFNAHMEN} für ${ziel.name}.`),
       // replaceChildren würde ein «false» als Text schreiben
       ...(fertig ? [] : [el("p", {}, TIPPS[nummer - 1])]),
     );
   }
 
   function waehlen(p) {
+    if (!fertig) abbrechen();
     ziel = p;
     nummer = 1;
     fertig = false;
@@ -185,34 +229,32 @@ function erfassenAnsicht(erste, lager, zu) {
   }
 
   async function lesen() {
-    if (fertig || laeuft) return;
-    laeuft = true;
     const person = ziel;
     try {
-      const r = await anfrage("POST", "/api/finger/erfassen", { person: person.id, aufnahme: nummer });
-      if (person === ziel) {
-        meldung.replaceChildren();
-        fertig = r.fertig;
-        if (fertig) person.finger = true;
-        else nummer = r.aufnahme + 1;
-        zeigen();
-      }
+      // Der Sensor antwortet erst, wenn der Finger aufliegt; die Simulation antwortet sofort
+      const r = await anfrage("POST", "/api/finger/erfassen", { person: person.id, aufnahme: nummer }, 40_000);
+      if (person !== ziel || !offen) return;
+      meldung.replaceChildren();
+      fertig = r.fertig;
+      if (fertig) person.finger = true;
+      else nummer = r.aufnahme + 1;
+      zeigen();
     } catch (f) {
-      // KEIN_FINGER: schon wieder abgehoben, einfach weiter warten
-      if (f.code !== "KEIN_FINGER" && person === ziel) {
-        if (f.code === "REIHENFOLGE") nummer = 1;
-        zeigen();
-        const rat =
-          f.code === "UNBEKANNT"
-            ? "Diese Person ist nicht mehr auf dem Koffer. Brich ab und suche sie nochmals."
-            : "Das hat nicht geklappt. Lege den Finger nochmals auf.";
-        meldung.replaceChildren(hinweisband(rat, "fehler"));
-      }
+      // KEIN_FINGER: die Simulation wartet nicht, einfach nochmals fragen
+      if (f.code === "KEIN_FINGER" || person !== ziel || !offen) return;
+      nummer = 1;
+      zeigen();
+      meldung.replaceChildren(hinweisband(RAT[f.code] ?? "Das hat nicht geklappt. Lege den Finger nochmals auf.", "fehler"));
     }
-    // Sofort «kein Finger» abholen, sonst sieht das nächste Auflegen wie keine Änderung aus
-    await abfragen();
-    laeuft = false;
   }
+
+  // Fragt, solange die Ansicht offen ist
+  (async () => {
+    do {
+      await new Promise((weiter) => setTimeout(weiter, 700));
+      if (offen && !fertig && rechts.isConnected) await lesen();
+    } while (offen && rechts.isConnected);
+  })();
 
   rechts.append(symbol("finger", "symbol symbol-finger"), punkte, text, meldung, schluss);
   zeigen();
@@ -227,7 +269,6 @@ function erfassenAnsicht(erste, lager, zu) {
 
   return {
     zu,
-    finger: lesen,
     elemente: [
       el(
         "section",

@@ -1,16 +1,16 @@
-import { join } from "node:path";
+import { existsSync } from "node:fs";
 import { serve } from "@hono/node-server";
 import { app } from "./app.ts";
 import { mitBeispielen } from "./beispiellager.ts";
-import { abgleichen, personenSpeicher } from "./personen.ts";
+import { abgleichen, ablage, personenSpeicher } from "./personen.ts";
+import { anschluss } from "./sensor/leitung.ts";
+import { type Sensor, treiber } from "./sensor/treiber.ts";
 import { simulation } from "./simulation.ts";
 
 const port = Number(process.env.PORT ?? 8080);
-const { OUTPOST_CEVI_URL: url, OUTPOST_CEVI_SCHLUESSEL: schluessel, STATE_DIRECTORY: ordner } = process.env;
-const echt = Boolean(url && schluessel);
-
-// Echte und erfundene Personen nie in derselben Datei. Ohne STATE_DIRECTORY (Entwicklung) nur im Speicher.
-const speicher = personenSpeicher(ordner && join(ordner, echt ? "personen.db" : "beispiel.db"));
+const { OUTPOST_CEVI_URL: url, OUTPOST_CEVI_SCHLUESSEL: schluessel } = process.env;
+const { echt, datei } = ablage();
+const speicher = personenSpeicher(datei);
 const abgleich = echt
   ? () =>
       void abgleichen(speicher, url!, schluessel!).then(
@@ -23,6 +23,42 @@ if (!echt) mitBeispielen(speicher);
 abgleich?.();
 
 const sim = simulation({ personen: speicher, abgleich });
+
+// Der Pico kann später auftauchen oder neu eingesteckt werden
+const GERAET = process.env.OUTPOST_SENSOR ?? "/dev/outpost-sensor";
+const spaeter = () => setTimeout(sensorSuchen, 5000).unref();
+function sensorSuchen() {
+  if (!existsSync(GERAET)) return void spaeter();
+  try {
+    let sensor: Sensor | null = null;
+    const pico = anschluss(
+      GERAET,
+      (an) => {
+        // Erst wenn er gefüllt ist: Vorher wäre jeder Finger unbekannt
+        if (an) void sim.sensor?.erkennen().then((person) => person && sim.ausfuehren({ art: "finger", person }));
+      },
+      () => {
+        sim.sensor = null;
+        spaeter();
+      },
+    );
+    sensor = treiber(speicher, pico);
+    sensor.fuellen().then(
+      () => {
+        sim.sensor = sensor;
+        console.log("Fingerabdrucksensor bereit");
+      },
+      (e: Error) => {
+        console.error(`Fingerabdrucksensor antwortet nicht: ${e.message}`);
+        pico.schliessen();
+      },
+    );
+  } catch (e) {
+    console.error(`Fingerabdrucksensor nicht erreichbar: ${(e as Error).message}`);
+    spaeter();
+  }
+}
+sensorSuchen();
 
 // Nur 127.0.0.1: Die Simulation hat keine Anmeldung und darf nicht im Netz stehen
 serve({ fetch: app(sim, !echt).fetch, port, hostname: "127.0.0.1" }, () => {

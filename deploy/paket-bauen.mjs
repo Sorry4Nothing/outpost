@@ -28,6 +28,7 @@ try {
     if (/\.(sh|service|json|conf|html)$/.test(datei)) kopieren(`deploy/${datei}`, join(paket, datei));
   }
   kopieren("deploy/plymouth", join(paket, "plymouth"), (d) => !d.endsWith(".test.js"));
+  kopieren("deploy/pico", join(paket, "pico"));
 
   const ziel = join(wurzel, "dist");
   mkdirSync(ziel, { recursive: true });
