@@ -36,7 +36,7 @@ describe("Leitung zum Pico", () => {
     const erste = senden(befehl(BEFEHL.anzahl));
     const zweite = senden(befehl(BEFEHL.loeschen, 1, 0xf4));
     await new Promise((r) => setImmediate(r));
-    expect(raus).toEqual(["f5090000000009f5\n"]);
+    expect(raus).toEqual(["f5090000000009f5 5000\n"]);
     ein.write("T 1\r\nR f50900020000" + "0bf5\r\nT 0\r\n");
     expect(await erste).toMatchObject({ q2: 2 });
     await new Promise((r) => setImmediate(r));

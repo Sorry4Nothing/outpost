@@ -9,25 +9,27 @@ import { antwort } from "./protokoll.ts";
 export function leitung(ein: Readable, schreiben: (zeile: string) => void, beruehrt: (an: boolean) => void) {
   let wartet: ((bytes: Buffer) => void) | null = null;
   let reihe: Promise<unknown> = Promise.resolve();
-  createInterface({ input: ein }).on("line", (zeile) => {
-    const [art, wert = ""] = zeile.trim().split(" ");
-    if (art === "T") beruehrt(wert === "1");
-    if (art === "R") wartet?.(Buffer.from(wert, "hex"));
-  });
+  createInterface({ input: ein })
+    .on("line", (zeile) => {
+      const [art, wert = ""] = zeile.trim().split(" ");
+      if (art === "T") beruehrt(wert === "1");
+      if (art === "R") wartet?.(Buffer.from(wert, "hex"));
+    })
+    // Pico ausgesteckt: Das meldet «close» am Anschluss
+    .on("error", () => {});
 
-  // Der Sensor kennt nur einen Befehl zur Zeit
-  function senden(bytes: Buffer) {
+  // Der Sensor kennt nur einen Befehl zur Zeit. «ms»: so lange wartet der Pico auf die Antwort.
+  function senden(bytes: Buffer, ms = 5000) {
     const lauf = reihe.then(async () => {
       const roh = await new Promise<Buffer>((gut, schlecht) => {
-        // Länger als der Pico auf den Finger wartet
-        const frist = setTimeout(() => schlecht(new Error("Pico antwortet nicht")), 70_000);
+        const frist = setTimeout(() => schlecht(new Error("Pico antwortet nicht")), ms + 5000);
         wartet = (r) => {
           clearTimeout(frist);
+          wartet = null;
           gut(r);
         };
-        schreiben(`${bytes.toString("hex")}\n`);
+        schreiben(`${bytes.toString("hex")} ${ms}\n`);
       });
-      wartet = null;
       return antwort(roh, bytes[1]);
     });
     reihe = lauf.catch(() => {});
@@ -35,16 +37,29 @@ export function leitung(ein: Readable, schreiben: (zeile: string) => void, berue
   }
   // Schlafend meldet der Sensor Berührungen; der nächste Befehl weckt ihn
   function schlafen() {
-    reihe = reihe.then(() => schreiben("S\n"));
+    const lauf = reihe.then(() => schreiben("S\n"));
+    reihe = lauf.catch(() => {});
     return reihe;
   }
-  return { senden, schlafen };
+  // Drängt sich vor: Der Pico bricht sein Warten ab und setzt den Sensor zurück
+  function abbrechen() {
+    try {
+      schreiben("S\n");
+    } catch {
+      // Pico ausgesteckt
+    }
+  }
+  return { senden, schlafen, abbrechen };
 }
 
-// Öffnet den USB-Anschluss des Picos
-export function anschluss(pfad: string, beruehrt: (an: boolean) => void) {
+export type Pico = ReturnType<typeof leitung>;
+
+// Öffnet den USB-Anschluss des Picos; «weg» meldet, dass er verschwunden ist
+export function anschluss(pfad: string, beruehrt: (an: boolean) => void, weg: () => void = () => {}) {
   execFileSync("stty", ["-F", pfad, "raw", "-echo"]);
   const fd = openSync(pfad, constants.O_RDWR | constants.O_NOCTTY);
   const ein = new ReadStream(fd);
+  ein.on("error", () => {});
+  ein.on("close", weg);
   return { ...leitung(ein, (zeile) => writeSync(fd, zeile), beruehrt), schliessen: () => ein.destroy() };
 }

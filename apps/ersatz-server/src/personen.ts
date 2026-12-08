@@ -1,4 +1,5 @@
 // Personen und ihre Fingerabdrücke, dauerhaft auf dem Koffer. Rollen stehen nie hier: Die kommen mit dem Lager.
+import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 
@@ -18,11 +19,18 @@ const antwort = z.object({
 
 export type Speicher = ReturnType<typeof personenSpeicher>;
 
+// Echte und erfundene Personen nie in derselben Datei. Ohne STATE_DIRECTORY (Entwicklung) nur im Speicher.
+export function ablage(env = process.env) {
+  const echt = Boolean(env.OUTPOST_CEVI_URL && env.OUTPOST_CEVI_SCHLUESSEL);
+  const datei = env.STATE_DIRECTORY && join(env.STATE_DIRECTORY, echt ? "personen.db" : "beispiel.db");
+  return { echt, datei };
+}
+
 export function personenSpeicher(datei = ":memory:") {
   const db = new DatabaseSync(datei);
   db.exec(`CREATE TABLE IF NOT EXISTS person (
     id TEXT PRIMARY KEY, name TEXT NOT NULL, cevi_name TEXT,
-    entwickler INTEGER NOT NULL, finger INTEGER NOT NULL DEFAULT 0)`);
+    entwickler INTEGER NOT NULL, finger INTEGER NOT NULL DEFAULT 0, vorlage BLOB)`);
 
   const SPALTEN = "SELECT id, name, cevi_name AS ceviName, entwickler, finger FROM person";
   const lesen = (z: Record<string, unknown>) => ({
@@ -39,9 +47,22 @@ export function personenSpeicher(datei = ":memory:") {
       const zeile = db.prepare(`${SPALTEN} WHERE id = ?`).get(id);
       return zeile ? lesen(zeile) : undefined;
     },
-    fingerSpeichern(id: string) {
-      db.prepare("UPDATE person SET finger = 1 WHERE id = ?").run(id);
+    // «vorlage» ist der Abdruck vom Sensor; die Simulation hat keinen
+    fingerSpeichern(id: string, vorlage: Buffer | null = null) {
+      db.prepare("UPDATE person SET finger = 1, vorlage = COALESCE(?, vorlage) WHERE id = ?").run(vorlage, id);
     },
+    fingerLoeschen(id: string) {
+      db.prepare("UPDATE person SET finger = 0, vorlage = NULL WHERE id = ?").run(id);
+    },
+    vorlage(id: string) {
+      const zeile = db.prepare("SELECT vorlage FROM person WHERE id = ?").get(id);
+      return zeile?.vorlage ? Buffer.from(zeile.vorlage as Uint8Array) : null;
+    },
+    vorlagen: () =>
+      db
+        .prepare("SELECT id, vorlage FROM person WHERE vorlage IS NOT NULL")
+        .all()
+        .map((z) => ({ id: z.id as string, vorlage: Buffer.from(z.vorlage as Uint8Array) })),
     // Die Liste ist vollständig. Wer fehlt, bleibt nur mit Fingerabdruck, und nie als Entwickler.
     abgleichen(liste: Person[]) {
       const ein = db.prepare(`INSERT INTO person (id, name, cevi_name, entwickler) VALUES (?, ?, ?, ?)

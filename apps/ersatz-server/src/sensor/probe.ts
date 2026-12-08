@@ -29,8 +29,8 @@ async function abheben() {
 // Der Sensor wartet selbst auf den Finger; gibt er auf, fragen wir nochmals
 async function mitFinger(bytes: Buffer) {
   auflegen();
-  let r = await pico.senden(bytes);
-  for (let n = 0; n < 5 && r.q3 === OHNE_FINGER; n++) r = await pico.senden(bytes);
+  let r = await pico.senden(bytes, 60_000);
+  for (let n = 0; n < 5 && r.q3 === OHNE_FINGER; n++) r = await pico.senden(bytes, 60_000);
   return r;
 }
 

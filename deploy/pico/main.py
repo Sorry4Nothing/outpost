@@ -1,6 +1,6 @@
 # Raspberry Pi Pico H: reicht Befehle zwischen Server (USB) und Fingerabdrucksensor (UART) durch.
-# Vom Server:  eine Zeile Hex = Bytes an den Sensor, weckt ihn. Antwort: "R <hex>", leer nach Ablauf der Frist.
-#              "S" legt den Sensor schlafen.
+# Vom Server:  "<hex> <ms>" = Bytes an den Sensor, weckt ihn. Antwort: "R <hex>", leer nach <ms> ohne Antwort.
+#              "S" legt den Sensor schlafen. Jede Zeile bricht ein laufendes Warten ab.
 # Von selbst:  "T 1" Finger aufgelegt, "T 0" Finger weg. Das meldet der Sensor nur, solange er schläft.
 # Nur Text über USB: So unterbricht kein Byte 0x03 das Programm.
 import binascii
@@ -19,11 +19,13 @@ eingang = select.poll()
 eingang.register(sys.stdin, select.POLLIN)
 
 
-def antwort():
+def antwort(frist_ms):
     daten = b""
     # Beim Aufnehmen und Erkennen wartet der Sensor, bis ein Finger aufliegt
-    ende = time.ticks_add(time.ticks_ms(), 60000)
+    ende = time.ticks_add(time.ticks_ms(), frist_ms)
     while time.ticks_diff(ende, time.ticks_ms()) > 0:
+        if not daten and eingang.poll(0):
+            break
         if sensor.any():
             daten += sensor.read()
             # Nach dem ersten Byte nur noch auf den Rest warten
@@ -39,8 +41,8 @@ while True:
         beruehrt = wake.value()
         print("T", beruehrt)
     if eingang.poll(20):
-        zeile = sys.stdin.readline().strip()
-        if zeile == "S":
+        zeile = sys.stdin.readline().split()
+        if zeile == ["S"]:
             rst.value(0)
             wach = False
             time.sleep_ms(300)
@@ -48,8 +50,9 @@ while True:
             beruehrt = wake.value()
             continue
         try:
-            befehl = binascii.unhexlify(zeile)
-        except ValueError:
+            befehl = binascii.unhexlify(zeile[0])
+            frist = int(zeile[1])
+        except (ValueError, IndexError):
             continue
         if befehl:
             if not wach:
@@ -58,4 +61,4 @@ while True:
                 time.sleep_ms(500)  # Der Sensor startet
             sensor.read()  # Reste verwerfen
             sensor.write(befehl)
-            print("R", binascii.hexlify(antwort()).decode())
+            print("R", binascii.hexlify(antwort(frist)).decode())

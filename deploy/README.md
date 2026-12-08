@@ -136,14 +136,16 @@ Waveshare UART Fingerprint Sensor (D) an einem Raspberry Pi Pico H, 19200 Baud:
 | RST | GP2 (Pin 4) |
 | WAKE | GP3 (Pin 5) |
 
-Pico bespielen (neuer Pico: BOOTSEL gedrückt einstecken), dann den Sensor prüfen:
+`installieren.sh` bespielt den Pico, wenn er steckt (neuer Pico: BOOTSEL gedrückt einstecken), auch einzeln mit `sudo sh pico-flashen.sh`. Der Server findet ihn als `/dev/outpost-sensor`; ohne Pico läuft die Simulation.
+
+Beides zeigt die Anleitung auf dem Bildschirm des Koffers:
 
 ```
-sudo sh pico-flashen.sh
-sudo sh sensor-probe.sh
+sudo sh sensor.sh erstfinger Dachs   # erster Finger einer Entwicklerperson
+sudo sh sensor.sh probe              # Sensor prüfen
 ```
 
-Die Probe zeigt ihre Anleitung auf dem Bildschirm des Koffers. Der Server nutzt den Sensor noch nicht.
+Mit Beispieldaten ist «Dachs» die Entwicklerperson, mit Cevi OS dein Ceviname. Weitere Finger erfasst und löschst du danach unter «Einstellungen».
 
 ## Personen aus Cevi OS
 

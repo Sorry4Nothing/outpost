@@ -4,15 +4,20 @@ import qrcode from "qrcode-generator";
 import { z } from "zod";
 import type { ModulBauen } from "../modul.ts";
 import { type Ich, verlangt } from "../rechte.ts";
+import { AUFNAHMEN } from "../sensor/treiber.ts";
 import { AP, handys, SYSTEM, UEBERGABE } from "./daten.ts";
-
-// So oft muss der Finger aufliegen, bis der Abdruck gespeichert ist
-const AUFNAHMEN = 4;
 
 // WPA2-Passwort: 8 bis 63 druckbare ASCII-Zeichen
 const neuesPasswort = z.strictObject({ passwort: z.string().regex(/^[\x20-\x7e]{8,63}$/) });
 const aufnahme = z.strictObject({ person: z.string().max(64), aufnahme: z.int().min(1).max(AUFNAHMEN) });
 const suche = z.string().trim().min(2).max(50);
+
+// Was der echte Sensor statt «ok» melden kann
+const MISSLUNGEN = {
+  zeit: [409, "REIHENFOLGE", "Das Erfassen beginnt von vorne"],
+  nochmals: [422, "NOCHMALS", "Die Aufnahmen passen nicht zusammen"],
+  belegt: [422, "BELEGT", "Dieser Finger ist schon erfasst"],
+} as const;
 
 // Inhalt eines WLAN-QR-Codes; \ ; , " : haben darin eine Bedeutung und werden maskiert
 export function wlanText(ssid: string, passwort: string) {
@@ -88,11 +93,39 @@ export const einstellungen: ModulBauen = (sim) => {
         const wer = c.var.person.id;
         const passt = laufend?.wer === wer && laufend.person === person && laufend.anzahl === nummer - 1;
         if (nummer > 1 && !passt) return c.json({ code: "REIHENFOLGE", meldung: "Das Erfassen beginnt von vorne" }, 409);
-        if (!sim.fingerLesen()) return c.json({ code: "KEIN_FINGER", meldung: "Kein Finger auf dem Sensor" }, 409);
         const fertig = nummer === AUFNAHMEN;
+        if (sim.sensor) {
+          const stand = await sim.sensor.aufnahme(person, nummer);
+          if (stand !== "ok") {
+            laufend = null;
+            const [status, code, meldung] = MISSLUNGEN[stand];
+            return c.json({ code, meldung }, status);
+          }
+        } else {
+          if (!sim.fingerLesen()) return c.json({ code: "KEIN_FINGER", meldung: "Kein Finger auf dem Sensor" }, 409);
+          if (fertig) sim.personen.fingerSpeichern(person);
+        }
         laufend = fertig ? null : { wer, person, anzahl: nummer };
-        if (fertig) sim.personen.fingerSpeichern(person);
+        sim.aktiv();
         return c.json({ aufnahme: nummer, von: AUFNAHMEN, fertig });
+      });
+      a.delete("/api/finger/erfassen", verlangt(sim, "finger.verwalten"), async (c) => {
+        laufend = null;
+        await sim.sensor?.abbrechen();
+        return c.json({ angenommen: true });
+      });
+      a.delete("/api/finger/:person", verlangt(sim, "finger.verwalten"), async (c) => {
+        const id = c.req.param("person");
+        // Sonst sperrt sich die letzte Person mit diesem Recht selbst aus
+        if (id === c.var.person.id) {
+          return c.json({ code: "EIGENER", meldung: "Deinen eigenen Finger kannst du nicht löschen" }, 409);
+        }
+        if (!sichtbar(c.var.person).some((p) => p.id === id && p.finger)) {
+          return c.json({ code: "UNBEKANNT", meldung: "Hier ist kein Fingerabdruck" }, 404);
+        }
+        if (sim.sensor) await sim.sensor.loeschen(id);
+        else sim.personen.fingerLoeschen(id);
+        return c.json({ angenommen: true });
       });
 
       a.get("/api/handys", verlangt(sim, "koffer.zugang"), (c) => c.json({ handys: sim.status().lager ? handys() : [] }));

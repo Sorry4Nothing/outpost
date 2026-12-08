@@ -23,7 +23,9 @@ AmbientCapabilities=
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
-PrivateDevices=yes
+# Von den Geräten nur der USB-Anschluss des Picos mit dem Fingerabdrucksensor
+DevicePolicy=closed
+DeviceAllow=char-ttyACM rw
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectKernelLogs=yes

@@ -7,13 +7,13 @@ export class ApiFehler extends Error {
   }
 }
 
-export async function anfrage(methode, pfad, body) {
+export async function anfrage(methode, pfad, body, frist = 10_000) {
   let antwort;
   try {
     antwort = await fetch(pfad, {
       method: methode,
       cache: "no-store",
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(frist),
       headers: body === undefined ? undefined : { "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
     });

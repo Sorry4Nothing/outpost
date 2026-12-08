@@ -14,9 +14,14 @@ if ! dpkg -s micropython-mpremote curl >/dev/null 2>&1; then
   apt-get install -y micropython-mpremote curl ca-certificates
 fi
 
-# Sonst hält ModemManager den Pico für ein Modem und schickt ihm Befehle
-echo 'ATTRS{idVendor}=="2e8a", ENV{ID_MM_DEVICE_IGNORE}="1"' >/etc/udev/rules.d/90-outpost-sensor.rules
+# Nur der Server darf den Pico ansprechen, als /dev/outpost-sensor. ModemManager hielte ihn sonst für ein Modem.
+cat >/etc/udev/rules.d/90-outpost-sensor.rules <<'ENDE'
+ATTRS{idVendor}=="2e8a", ENV{ID_MM_DEVICE_IGNORE}="1"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="2e8a", GROUP="outpost-server", MODE="0660", SYMLINK+="outpost-sensor"
+ENDE
 udevadm control --reload
+# Der Dienst darf nur Geräte öffnen, deren Treiber bei seinem Start schon geladen ist
+echo cdc_acm >/etc/modules-load.d/outpost-sensor.conf
 
 bootsel=/dev/disk/by-label/RPI-RP2
 if [ -e "$bootsel" ]; then
@@ -49,4 +54,6 @@ mpremote connect "$port" reset
 # Beim Neustart verschwindet der Anschluss kurz
 sleep 2
 warten
+udevadm trigger --subsystem-match=tty
+udevadm settle
 echo "OK: Pico bespielt."
