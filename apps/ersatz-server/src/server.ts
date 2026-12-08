@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { serve } from "@hono/node-server";
 import { app } from "./app.ts";
 import { mitBeispielen } from "./beispiellager.ts";
+import { ceviZugang } from "./cevi.ts";
 import { netzArt } from "./netz/echt.ts";
 import { routerVerbindung } from "./netz/router.ts";
 import { abgleichen, ablage, personenSpeicher } from "./personen.ts";
@@ -13,19 +14,27 @@ const port = Number(process.env.PORT ?? 8080);
 const { OUTPOST_CEVI_URL: url, OUTPOST_CEVI_SCHLUESSEL: schluessel } = process.env;
 const { echt, datei } = ablage();
 const speicher = personenSpeicher(datei);
+const cevi = echt ? ceviZugang(url!, schluessel!) : undefined;
+// Rollen des geladenen Lagers nachziehen: Wer in Cevi OS wegfällt, verliert sie auch hier
+async function lagerAuffrischen() {
+  const l = speicher.lager();
+  if (l) speicher.lagerSpeichern({ ...l, mitglieder: await cevi!.mitglieder(l.id) });
+}
 let nochmals: NodeJS.Timeout | undefined;
 const abgleich = echt
   ? () => {
       clearTimeout(nochmals);
-      void abgleichen(speicher, url!, schluessel!).then(
-        (anzahl) => console.log(`Abgleich mit Cevi OS: ${anzahl} Personen`),
-        (e: Error & { cause?: { code?: string } }) => {
+      void abgleichen(speicher, url!, schluessel!)
+        .then(async (anzahl) => {
+          console.log(`Abgleich mit Cevi OS: ${anzahl} Personen`);
+          await lagerAuffrischen();
+        })
+        .catch((e: Error & { cause?: { code?: string } }) => {
           // Nur der Fehlercode: Die Meldung dazu kann die Adresse enthalten
           console.error(`Abgleich mit Cevi OS fehlgeschlagen: ${e.message} ${e.cause?.code ?? ""}`);
           // Beim Start steht das Netz oft noch nicht
           nochmals = setTimeout(() => abgleich?.(), 60_000).unref();
-        },
-      );
+        });
     }
   : undefined;
 if (!echt) mitBeispielen(speicher);
@@ -36,7 +45,7 @@ abgleich?.();
 const amKoffer = Boolean(process.env.STATE_DIRECTORY);
 const router = amKoffer ? routerVerbindung({ passwort: process.env.OUTPOST_ROUTER_PASSWORT ?? "" }) : undefined;
 if (router) setInterval(() => void router.nachsehen(), 20_000).unref();
-const sim = simulation({ personen: speicher, abgleich, netz: amKoffer ? () => netzArt() : undefined, router });
+const sim = simulation({ personen: speicher, abgleich, netz: amKoffer ? () => netzArt() : undefined, router, cevi });
 
 // Der Pico kann später auftauchen oder neu eingesteckt werden
 const GERAET = process.env.OUTPOST_SENSOR ?? "/dev/outpost-sensor";

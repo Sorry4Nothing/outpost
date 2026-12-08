@@ -19,6 +19,11 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Fehler" }
+        "502":
+          description: "Echtbetrieb: Cevi OS nicht erreichbar (CEVI)"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
   /api/lager-holen/lauf:
     get:
       summary: Stand des Holens
@@ -146,7 +151,7 @@ components:
               von: { type: string, description: "Erster Tag, ISO 8601" }
               bis: { type: string, description: "Letzter Tag, ISO 8601" }
               teilnehmende: { type: [integer, "null"], description: "null: in Planung" }
-              leitende: { type: integer, minimum: 0 }
+              leitende: { type: [integer, "null"], minimum: 0, description: "null: Cevi OS liefert die Zahl nicht" }
     LagerAuftrag:
       type: object
       additionalProperties: false

@@ -4,6 +4,7 @@ import { hinweisband, netzanzeige } from "./komponenten.js";
 import { MODULE } from "./module.js";
 import { gehe, personWechsel, router, seitenwahl } from "./router.js";
 import { ruheWaechter } from "./ruhe.js";
+import { nichtAngebunden } from "./seiten/nicht-angebunden.js";
 import { sensorTexte, sperre } from "./seiten/sperre.js";
 import { start } from "./seiten/start.js";
 import { wlan } from "./seiten/wlan.js";
@@ -50,6 +51,7 @@ function zeigen({ seite, teile }, gewechselt) {
     gehe(gedrueckt ? "/lager-holen" : "/");
   }
   seite = seitenwahl(seite, { angemeldet: !!person, personGewechselt, start: SEITEN["/"], sperre, offen: OFFEN });
+  if (seite !== sperre && status?.offen?.includes(location.hash.split("/")[1])) seite = nichtAngebunden;
   if (verbunden) leiste.remove();
   else if (!leiste.isConnected) document.body.prepend(leiste);
 

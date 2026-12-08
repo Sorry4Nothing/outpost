@@ -167,6 +167,7 @@ export function lagerHolen(zustand, teile) {
       });
     }
     let gewaehlt = lager[0];
+    const echt = Boolean(status?.offen?.length);
     const beschriftung = el("span", {}, `${gewaehlt.name} holen`);
     const los = knopf(null, { art: "primaer", symbolName: "aktualisieren", onclick: () => tun("start", { lager: gewaehlt.id }) });
     los.classList.remove("knopf-symbol");
@@ -189,7 +190,9 @@ export function lagerHolen(zustand, teile) {
           "span",
           { class: "lager-holen-angaben" },
           el("span", { class: "titel" }, l.name),
-          el("span", { class: "gedaempft" }, `${l.teilnehmende === null ? "in Planung" : `${l.teilnehmende} Teilnehmende`} · ${l.leitende} Leitende`),
+          // Cevi OS liefert im Echtbetrieb keine Zahlen
+          l.leitende !== null &&
+            el("span", { class: "gedaempft" }, `${l.teilnehmende === null ? "in Planung" : `${l.teilnehmende} Teilnehmende`} · ${l.leitende} Leitende`),
         ),
         el("span", { class: "zahl gedaempft" }, zeitraum(l.von, l.bis)),
       ),
@@ -202,14 +205,22 @@ export function lagerHolen(zustand, teile) {
         "main",
         { class: "seite lager-holen-auswahl" },
         titel("Welches Lager soll auf den Koffer?"),
-        el("p", { class: "gedaempft" }, `Verbunden über ${verbunden}. Während das Lager im Koffer ist, kann man es in der Cloud nur lesen.`),
+        el(
+          "p",
+          { class: "gedaempft" },
+          `Verbunden über ${verbunden}.${echt ? "" : " Während das Lager im Koffer ist, kann man es in der Cloud nur lesen."}`,
+        ),
         blaettern(el("fieldset", {}, el("legend", { class: "nur-vorlesen" }, "Lager"), eintraege)),
       ),
       el(
         "footer",
         { class: "lager-holen-fuss" },
         los,
-        el("span", { class: "gedaempft" }, "Danach kurz bei eCamp anmelden. Wikipedia und Karten werden mit aktualisiert."),
+        el(
+          "span",
+          { class: "gedaempft" },
+          echt ? "Geholt werden die Mitglieder und ihre Rollen." : "Danach kurz bei eCamp anmelden. Wikipedia und Karten werden mit aktualisiert.",
+        ),
       ),
     );
   }

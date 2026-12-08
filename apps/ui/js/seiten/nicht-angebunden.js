@@ -1,0 +1,25 @@
+// Echtbetrieb: Für diese Seite gibt es noch keine echten Daten (apps/ersatz-server/src/anbindung.ts)
+import { el } from "../dom.js";
+import { kopfzeile, zustandsblock } from "../komponenten.js";
+import { gehe } from "../router.js";
+
+const FEHLT = {
+  heute: ["Lager heute", "Das Programm kommt aus eCamp. Der Koffer holt es noch nicht."],
+  wissen: ["Wissen", "Erste Hilfe, Medikamente, Cevi-Wiki, J+S und Wikipedia sind noch nicht auf dem Koffer."],
+  karten: ["Karten", "Karten, Orte und Touren sind noch nicht auf dem Koffer."],
+  ki: ["KI", "Das Sprachmodell läuft noch nicht auf dem Koffer."],
+  rueckgabe: ["Lager zurückgeben", "Cevi OS nimmt vom Koffer noch nichts zurück."],
+};
+
+export const fehltText = (text) => zustandsblock({ titel: "Noch nicht angebunden", text });
+
+export function nichtAngebunden({ status, person }) {
+  const [titel, text] = FEHLT[location.hash.split("/")[1]] ?? ["Seite", "Dafür gibt es noch keine Daten."];
+  return {
+    elemente: [
+      kopfzeile({ variante: "unterseite", titel, status, person, zurueck: () => gehe("/") }),
+      el("main", { class: "seite platzhalter" }, fehltText(text)),
+    ],
+    nachfuehren() {},
+  };
+}
