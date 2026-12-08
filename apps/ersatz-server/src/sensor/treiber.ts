@@ -64,7 +64,8 @@ export function treiber(speicher: Speicher, pico: Pico, { pause = 1500, geduld =
         if (r.q3 < 1 || r.q3 > 3) return null;
         const platz = (r.q1 << 8) | r.q2;
         return speicher.vorlagen().find((v) => platzVon(v.vorlage) === platz)?.id ?? "unbekannt";
-      } catch {
+      } catch (e) {
+        console.error(`Sensor liest nicht: ${(e as Error).message}`);
         return null;
       } finally {
         await pico.schlafen();

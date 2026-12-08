@@ -35,6 +35,7 @@ function sensorSuchen() {
       GERAET,
       (an) => {
         // sim.sensor ist erst gesetzt, wenn er gefüllt ist: Vorher wäre jeder Finger unbekannt
+        console.log(`Sensor: Finger ${an ? "aufgelegt" : "weg"}`);
         if (an) void sim.beruehrt();
       },
       () => {

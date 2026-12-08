@@ -133,7 +133,11 @@ export function simulation({ personen = mitBeispielen(personenSpeicher()), abgle
     async beruehrt() {
       if (!kern.sensor) return;
       beruehrung = { art: "liest", bis: Date.now() + 8000 };
+      const von = Date.now();
       const person = await kern.sensor.erkennen();
+      // Ohne Namen: nur, was herauskam und wie lange es dauerte
+      const ergebnis = !person ? "ohne Ergebnis" : person === "unbekannt" ? "unbekannt" : "erkannt";
+      console.log(`Sensor: ${ergebnis} nach ${Date.now() - von} ms`);
       beruehrung = person ? null : { art: "zu_kurz", bis: Date.now() + ZU_KURZ_MS };
       if (person) kern.ausfuehren({ art: "finger", person });
     },

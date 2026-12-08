@@ -14,6 +14,8 @@ export function leitung(ein: Readable, schreiben: (zeile: string) => void, berue
       const [art, wert = ""] = zeile.trim().split(" ");
       if (art === "T") beruehrt(wert === "1");
       if (art === "R") wartet?.(Buffer.from(wert, "hex"));
+      // Alles andere ist eine Fehlermeldung vom Pico selbst, etwa ein Absturz seines Programms
+      if (art && art !== "T" && art !== "R") console.error(`Pico: ${zeile}`);
     })
     // Pico ausgesteckt: Das meldet «close» am Anschluss
     .on("error", () => {});
