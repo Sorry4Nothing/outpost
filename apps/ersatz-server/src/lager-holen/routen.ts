@@ -3,7 +3,6 @@
 import { z } from "zod";
 import { LAGER } from "../beispiellager.ts";
 import type { ModulBauen } from "../modul.ts";
-import { rechteVon } from "../rechte.ts";
 import { type Angebot, ANGEBOT, SCHRITTE, type SchrittId, TOUR } from "./daten.ts";
 
 // Dauer eines Schritts; «Langsam» zum Prüfen von Abmelden und schwarzem Bildschirm
@@ -238,7 +237,7 @@ export const lagerHolen: ModulBauen = (sim) => {
         const gelesen = sim.fingerLesen();
         if (!gelesen) return c.json(fehler("KEIN_FINGER", "Kein Finger auf dem Sensor"), 401);
         if (!gelesen.person) return c.json(fehler("NICHT_ERKANNT", "Fingerabdruck nicht erkannt"), 401);
-        if (!rechteVon(gelesen.person, sim.status().lager !== null).includes("entwickler")) {
+        if (!gelesen.person.entwickler) {
           return c.json(fehler("KEIN_RECHT", "Dieser Finger hat kein Entwickler-Recht"), 403);
         }
         // Nur vom Bildschirm «gesperrt» aus, nie über einem laufenden oder beendeten Holen

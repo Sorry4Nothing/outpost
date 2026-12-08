@@ -6,7 +6,7 @@ const eigenerFinger: Fall["vorher"] = (sim) => sim.ausfuehren({ art: "finger", p
 export default {
   "PUT /api/netz/ap": { body: { passwort: "neues-passwort" } },
   "GET /api/finger/konten": { pfad: "/api/finger/konten?q=fu" },
-  "POST /api/finger/erfassen": { body: { person: "specht", aufnahme: 1 }, vorher: eigenerFinger },
+  "POST /api/finger/erfassen": { body: { person: "reh", aufnahme: 1 }, vorher: eigenerFinger },
   // Geht nur ohne Lager; nur der Entwickler behält dabei seine Sitzung
   "POST /api/system/update": {
     vorher: (sim) => {

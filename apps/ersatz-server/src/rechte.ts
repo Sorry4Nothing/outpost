@@ -16,17 +16,16 @@ export const RECHTE = [
 export type Recht = (typeof RECHTE)[number];
 export type Rolle = "entwickler" | "lagerleitung" | "mitglied";
 
-const JE_ROLLE: Record<Rolle, readonly Recht[]> = {
-  entwickler: RECHTE,
-  lagerleitung: RECHTE.filter((r) => r !== "entwickler"),
-  // Mitglieder haben nur, was ihnen im Lager einzeln gegeben wurde
-  mitglied: [],
-};
+// Eintrag im geladenen Lager, so wie ihn Cevi OS liefert (lager_mitglied)
+export type ImLager = { rolle: "lagerleitung" | "leitung" | "team" | "lesen"; sanitaet: boolean };
 
-// Rollen kommen aus dem Lager: Ohne Lager hat nur der Entwickler Rechte
-export function rechteVon(person: { rolle: Rolle; imLager?: readonly Recht[] }, mitLager: boolean): Recht[] {
-  if (person.rolle !== "entwickler" && !mitLager) return [];
-  return RECHTE.filter((r) => JE_ROLLE[person.rolle].includes(r) || person.imLager?.includes(r));
+// Wird bei jedem Aufruf neu berechnet. «imLager» fehlt, wenn die Person nicht im Lager oder keines geladen ist.
+// Abteilungsleitung zählt nicht: Sie hat am Koffer keinen Sonderzugang.
+export function rechteVon(entwickler: boolean, imLager?: ImLager): Recht[] {
+  if (entwickler) return [...RECHTE];
+  if (!imLager) return [];
+  if (imLager.rolle === "lagerleitung") return RECHTE.filter((r) => r !== "entwickler");
+  return imLager.sanitaet ? ["koffer.zugang", "gesundheit.lesen"] : ["koffer.zugang"];
 }
 
 export const SITZUNG = "sitzung";

@@ -27,7 +27,8 @@ const CSP = [
 
 const fehler = (code: string, meldung: string) => ({ code, meldung });
 
-export function app(sim = simulation()) {
+// «mitSimulation» ist aus, sobald echte Personen auf dem Koffer liegen: Sonst meldet ein Tastendruck jede an
+export function app(sim = simulation(), mitSimulation = true) {
   const a = new Hono();
 
   a.onError((e, c) => {
@@ -86,21 +87,23 @@ export function app(sim = simulation()) {
 
   for (const m of sim.module) m.routen(a);
 
-  a.get("/sim/api", (c) => c.json(sim.alles()));
-  a.post("/sim/api", async (c) => {
-    const eingabe = aktion.safeParse(await c.req.json().catch(() => null));
-    if (!eingabe.success) return c.json(fehler("EINGABE", "Unbekannte Aktion"), 400);
-    sim.ausfuehren(eingabe.data);
-    return c.json(sim.alles());
-  });
-  a.use("/sim", serveStatic({ root: SERVER }));
-  a.use("/sim/*", serveStatic({ root: SERVER }));
+  if (mitSimulation) {
+    a.get("/sim/api", (c) => c.json(sim.alles()));
+    a.post("/sim/api", async (c) => {
+      const eingabe = aktion.safeParse(await c.req.json().catch(() => null));
+      if (!eingabe.success) return c.json(fehler("EINGABE", "Unbekannte Aktion"), 400);
+      sim.ausfuehren(eingabe.data);
+      return c.json(sim.alles());
+    });
+    a.use("/sim", serveStatic({ root: SERVER }));
+    a.use("/sim/*", serveStatic({ root: SERVER }));
 
-  // Die Tastenkürzel der Simulation hängt nur der Ersatz-Server an; in apps/ui steht davon nichts
-  a.on("GET", ["/", "/index.html"], async (c) => {
-    const seite = await readFile(`${UI}/index.html`, "utf8");
-    return c.html(seite.replace("</head>", '<script type="module" src="/sim/tasten.js"></script>\n</head>'));
-  });
+    // Die Tastenkürzel der Simulation hängt nur der Ersatz-Server an; in apps/ui steht davon nichts
+    a.on("GET", ["/", "/index.html"], async (c) => {
+      const seite = await readFile(`${UI}/index.html`, "utf8");
+      return c.html(seite.replace("</head>", '<script type="module" src="/sim/tasten.js"></script>\n</head>'));
+    });
+  }
   a.use("*", serveStatic({ root: UI }));
 
   return a;

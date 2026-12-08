@@ -91,6 +91,21 @@ Ohne SSH und mit hängendem Kiosk: im GRUB-Menü `e`, an die Zeile mit `linux` d
 
 Danach `sudo systemctl restart outpost-server outpost-kiosk`.
 
+## Personen aus Cevi OS
+
+Personen und Fingerabdrücke liegen in `/var/lib/outpost` und bleiben bei Updates und Neustarts.
+
+In `/etc/outpost/server.env`, nur direkt auf dem Gerät eintragen:
+
+```
+OUTPOST_CEVI_URL=https://cevi.example.invalid
+OUTPOST_CEVI_SCHLUESSEL=…
+```
+
+Danach `sudo sh installieren.sh`: Das gibt dem Server den Weg ins Netz. Er gleicht bei jedem Start ab, sobald die Sync-Taste verdrahtet ist auch bei jedem Druck.
+
+Sobald beides eingetragen ist, gibt es keine Simulation mehr, also auch keine simulierten Finger. **Ohne Fingerabdrucksensor kann sich dann niemand anmelden.**
+
 ## Bildschirm und Skalierung
 
 Die Oberfläche ist für 1440×900 CSS-Pixel gebaut und braucht kein Scrollen. Der Kiosk rechnet den Faktor beim Start aus der Auflösung: kleinerer Wert aus Breite/1440 und Höhe/900.

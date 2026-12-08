@@ -1,22 +1,45 @@
 // Beispieldaten. Alle Namen sind erfunden.
-import type { Recht, Rolle } from "./rechte.ts";
+import type { Person, Speicher } from "./personen.ts";
+import type { ImLager } from "./rechte.ts";
 
-export type Person = {
-  id: string;
-  name: string;
-  funktion: string;
-  rolle: Rolle;
-  // Im Lager einzeln vergebene Rechte
-  imLager?: Recht[];
-};
+const wer = (id: string, name: string, ceviName: string | null = null): Person => ({
+  id,
+  name,
+  ceviName,
+  entwickler: id === "dachs",
+});
 
+// Alle Konten der Abteilung, wie sie der Abgleich liefert
 export const PERSONEN: Person[] = [
-  { id: "dachs", name: "Dachs", funktion: "Entwickler", rolle: "entwickler" },
-  { id: "fuchs", name: "Fuchs", funktion: "Lagerleitung", rolle: "lagerleitung" },
-  { id: "specht", name: "Specht", funktion: "Lagersanität", rolle: "mitglied", imLager: ["koffer.zugang", "gesundheit.lesen"] },
-  { id: "luchs", name: "Luchs", funktion: "Sicherheit", rolle: "mitglied", imLager: ["koffer.zugang"] },
-  { id: "biber", name: "Biber", funktion: "Küche", rolle: "mitglied" },
+  wer("dachs", "Dachs"),
+  wer("fuchs", "Fuchs"),
+  wer("specht", "Specht"),
+  wer("luchs", "Luchs"),
+  wer("biber", "Biber"),
+  wer("reh", "Reh"),
+  wer("kondor", "Konrad Muster", "Kondor"),
+  wer("otter", "Olivia Muster", "Otter"),
 ];
+
+// Wer im Beispiellager ist; jedes geladene Beispiellager hat dieselben Leute
+export const MITGLIEDER = new Map<string, ImLager>([
+  ["fuchs", { rolle: "lagerleitung", sanitaet: false }],
+  ["specht", { rolle: "team", sanitaet: true }],
+  ["luchs", { rolle: "team", sanitaet: false }],
+  ["reh", { rolle: "team", sanitaet: false }],
+]);
+
+// Wer am Anfang schon einen Fingerabdruck hat
+export const MIT_FINGER = ["dachs", "fuchs", "specht", "luchs", "biber"];
+
+// Nur ein leerer Speicher wird gefüllt: Erfasste Abdrücke bleiben über einen Neustart
+export function mitBeispielen(speicher: Speicher) {
+  if (!speicher.alle().length) {
+    speicher.abgleichen(PERSONEN);
+    for (const id of MIT_FINGER) speicher.fingerSpeichern(id);
+  }
+  return speicher;
+}
 
 export type Lager = {
   name: string;

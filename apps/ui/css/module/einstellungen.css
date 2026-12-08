@@ -11,7 +11,7 @@
 .einstellungen-inhalt > * { flex: none; }
 .einstellungen-inhalt > .blaettern { flex: 1 1 0; margin: 0 -6px; }
 .einstellungen-inhalt > h2 { font-size: 40px; }
-.einstellungen-einleitung, .einstellungen-fussnote { font-size: 17px; }
+.einstellungen-einleitung { font-size: 17px; }
 .einstellungen-kopfzeile { padding-top: 12px; font-size: 17px; font-weight: 400; color: var(--gedaempft); }
 
 .einstellungen-reihe { display: flex; align-items: center; gap: 24px; min-height: 67px; padding: 5px 0; border-bottom: 1px solid var(--linie); }
