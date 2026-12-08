@@ -7,6 +7,7 @@ zeile() { printf '\n== %s\n' "$1"; }
 kern=$(uname -r)
 
 zeile "System"
+# shellcheck source=/dev/null
 . /etc/os-release
 echo "$PRETTY_NAME, Kernel $kern"
 
