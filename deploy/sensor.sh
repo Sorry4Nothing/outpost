@@ -2,11 +2,18 @@
 # Fingerabdrucksensor, mit Anzeige auf dem Bildschirm des Koffers. Kiosk und Server pausieren dafür.
 # Erster Finger einer Entwicklerperson:  sudo sh sensor.sh erstfinger Dachs
 # Sensor prüfen:                         sudo sh sensor.sh probe
+# Startzeit des Sensors messen:          sudo sh sensor.sh messen
 set -eu
 [ "$(id -u)" = 0 ] || { echo "Bitte mit sudo ausführen." >&2; exit 1; }
 src=/opt/outpost/app/apps/ersatz-server/src/sensor
+hier=$(cd "$(dirname "$0")" && pwd)
 case ${1:-} in
   probe) set -- /opt/outpost/node/bin/node "$src/probe.ts" ;;
+  messen)
+    # Nach der Messung startet der Pico wieder mit seinem eigenen Programm
+    # shellcheck disable=SC2016  # Das Dollarzeichen gehört der inneren Shell
+    set -- sh -c 'mpremote connect /dev/outpost-sensor run "$1"; mpremote connect /dev/outpost-sensor reset' sh "$hier/pico/messen.py"
+    ;;
   erstfinger)
     [ -n "${2:-}" ] || { echo "Name fehlt: sudo sh sensor.sh erstfinger <Name>" >&2; exit 1; }
     # Wie der Dienst: derselbe Benutzer, dieselbe Datenbank, dieselben Einstellungen
@@ -15,7 +22,7 @@ case ${1:-} in
       -p StateDirectory=outpost -p StateDirectoryMode=0700 -p EnvironmentFile=-/etc/outpost/server.env \
       /opt/outpost/node/bin/node "$src/erstfinger.ts" "$2"
     ;;
-  *) echo "Aufruf: sudo sh sensor.sh probe | erstfinger <Name>" >&2; exit 1 ;;
+  *) echo "Aufruf: sudo sh sensor.sh probe | messen | erstfinger <Name>" >&2; exit 1 ;;
 esac
 
 # Auch bei Abbruch oder getrennter Verbindung kommen Server und Sperrbildschirm zurück
