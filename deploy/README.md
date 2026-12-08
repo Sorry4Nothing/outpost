@@ -140,10 +140,10 @@ Pico bespielen (neuer Pico: BOOTSEL gedrückt einstecken), dann den Sensor prüf
 
 ```
 sudo sh pico-flashen.sh
-sudo /opt/outpost/node/bin/node app/apps/ersatz-server/src/sensor/probe.ts
+sudo sh sensor-probe.sh
 ```
 
-Der Server nutzt den Sensor noch nicht.
+Die Probe zeigt ihre Anleitung auf dem Bildschirm des Koffers. Der Server nutzt den Sensor noch nicht.
 
 ## Personen aus Cevi OS
 
