@@ -29,7 +29,7 @@ for d in $(blkid -t TYPE=crypto_LUKS -o device); do
   echo "$d"
   clevis luks list -d "$d" 2>/dev/null | cut -d' ' -f1,2
 done
-if lsinitramfs "/boot/initrd.img-$kern" | grep -q 'scripts/local-top/clevis'; then
+if lsinitramfs "/boot/initrd.img-$kern" | grep 'scripts/local-top/clevis' >/dev/null; then
   echo "Clevis ist im initramfs"
 else
   echo "Clevis FEHLT im initramfs"
@@ -54,7 +54,8 @@ grep -s '^KEYMAP' /etc/initramfs-tools/initramfs.conf
 
 zeile "Dienste"
 for d in lightdm outpost-server outpost-kiosk plymouth-start; do
-  echo "$d: $(systemctl is-enabled "$d" 2>/dev/null || echo "-")"
+  stand=$(systemctl is-enabled "$d" 2>/dev/null)
+  echo "$d: ${stand:--}"
 done
 dpkg-query -W -f='${db:Status-Abbrev} ${Package}\n' plymouth plymouth-themes 2>/dev/null | grep '^ii'
 echo

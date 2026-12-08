@@ -72,7 +72,7 @@ if [ "$initramfs_neu" = 1 ]; then
   update-initramfs -u
   # Ohne Clevis im Startabbild bliebe die Platte beim Start zu
   if dpkg -s clevis-initramfs >/dev/null 2>&1 &&
-    ! lsinitramfs "$initrd" | grep -q 'scripts/local-top/clevis'; then
+    ! lsinitramfs "$initrd" | grep 'scripts/local-top/clevis' >/dev/null; then
     cp -p "$initrd.vor-outpost" "$initrd"
     echo "Clevis fehlt im neuen Startabbild. Das alte ist wiederhergestellt, bitte NICHT weitermachen." >&2
     exit 1
