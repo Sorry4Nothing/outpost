@@ -36,6 +36,7 @@ fi
 
 mkdir -p /opt/outpost
 install -m 644 kiosk-start.sh /opt/outpost/kiosk-start.sh
+install -m 644 fehler.html /opt/outpost/fehler.html
 
 sed "s/8080/$PORT/g" outpost-kiosk.service >/etc/systemd/system/outpost-kiosk.service
 

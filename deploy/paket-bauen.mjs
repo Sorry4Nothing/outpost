@@ -25,8 +25,9 @@ try {
   kopieren("apps/ui", join(app, "apps/ui"), (d) => !/[\\/]ui[\\/]test$/.test(d));
   for (const ordner of ["src", "sim"]) kopieren(`apps/ersatz-server/${ordner}`, join(app, "apps/ersatz-server", ordner));
   for (const datei of readdirSync(join(wurzel, "deploy"))) {
-    if (/\.(sh|service|json)$/.test(datei)) kopieren(`deploy/${datei}`, join(paket, datei));
+    if (/\.(sh|service|json|conf|html)$/.test(datei)) kopieren(`deploy/${datei}`, join(paket, datei));
   }
+  kopieren("deploy/plymouth", join(paket, "plymouth"), (d) => !d.endsWith(".test.js"));
 
   const ziel = join(wurzel, "dist");
   mkdirSync(ziel, { recursive: true });

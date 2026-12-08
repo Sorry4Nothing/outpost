@@ -1,0 +1,144 @@
+# Outpost Startanimation
+# Bilder: 1440x900-Raster, Ausschnitt 658x360 ab (383,144), 30 Bilder/s
+# Start:        intro (60) -> loop (72, wiederholt) -> nach der Meldung "outpost-ready":
+#               beim naechsten Viertel des Loops sweepK (27) -> outro (108) -> schwarz
+# Ausschalten:  dasselbe rueckwaerts: outro -> sweep0 -> intro -> schwarz
+# Passphrase:   Feld nur, wenn das Entsperren per TPM nach 8 s nicht geklappt hat
+
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+
+W = Window.GetWidth();
+H = Window.GetHeight();
+s = Math.Min(W / 1440, H / 900);
+fw = Math.Int(658 * s);
+fh = Math.Int(360 * s);
+
+spr = Sprite();
+spr.SetX(Math.Int((W - fw) / 2));
+spr.SetY(Math.Int((H - fh) / 2));
+spr.SetZ(10);
+
+mode = Plymouth.GetMode();
+rueckwaerts = (mode == "shutdown" || mode == "reboot");
+
+count = 0;
+idx = -1;
+state = "intro";
+if (rueckwaerts) state = "aus-outro";
+start = 0;
+ready = 0;
+k = 0;
+
+fun pad(n) {
+  if (n < 10) return "00" + n;
+  if (n < 100) return "0" + n;
+  return "" + n;
+}
+
+fun show(name) {
+  img = Image(name + ".png");
+  if (fw != 658) img = img.Scale(fw, fh);
+  spr.SetImage(img);
+}
+
+# ---- Passphrase ----
+
+WARTEN = 400;      # 8 s bei 50 Aufrufen je Sekunde
+PUNKTE_MAX = 24;
+gefragt = -1;      # Zeitpunkt der Frage, -1 = keine
+getippt = 0;
+
+feld_bild = Image("passwort-feld.png");
+feld_w = Math.Int(feld_bild.GetWidth() * s / 2);
+feld_h = Math.Int(feld_bild.GetHeight() * s / 2);
+feld_x = Math.Int((W - feld_w) / 2);
+feld_y = Math.Int((H - 900 * s) / 2 + 660 * s);
+feld = Sprite(feld_bild.Scale(feld_w, feld_h));
+feld.SetPosition(feld_x, feld_y, 20);
+feld.SetOpacity(0);
+
+punkt_bild = Image("passwort-punkt.png");
+punkt_g = Math.Int(14 * s);
+punkt_bild = punkt_bild.Scale(punkt_g, punkt_g);
+for (i = 0; i < PUNKTE_MAX; i++) {
+  punkt[i] = Sprite(punkt_bild);
+  punkt[i].SetPosition(feld_x + Math.Int((62 + i * 18) * s), feld_y + Math.Int(67 * s), 21);
+  punkt[i].SetOpacity(0);
+}
+
+fun zeige_feld(an) {
+  feld.SetOpacity(an);
+  for (i = 0; i < PUNKTE_MAX; i++) punkt[i].SetOpacity(an && i < getippt);
+}
+
+fun frage(text, punkte) {
+  if (gefragt < 0) gefragt = count;
+  getippt = punkte;
+  # Wer schon tippt, will sehen, was er tut
+  zeige_feld(punkte > 0 || count - gefragt >= WARTEN);
+}
+
+fun entsperrt() {
+  gefragt = -1;
+  getippt = 0;
+  zeige_feld(0);
+}
+
+Plymouth.SetDisplayPasswordFunction(frage);
+Plymouth.SetDisplayNormalFunction(entsperrt);
+
+# ---- Ablauf ----
+
+fun refresh() {
+  count++;
+  if (gefragt >= 0 && count - gefragt == WARTEN) zeige_feld(1);
+
+  f = Math.Int(count * 30 / 50);
+  if (f == idx) return;
+  idx = f;
+
+  if (state == "intro") {
+    if (f < 60) show("intro-" + pad(f));
+    else { state = "loop"; start = f; }
+  }
+  if (state == "loop") {
+    lf = (f - start) % 72;
+    if (ready && (lf % 18) == 0) { state = "sweep"; k = Math.Int(lf / 18); start = f; }
+    else show("loop-" + pad(lf));
+  }
+  if (state == "sweep") {
+    sf = f - start;
+    if (sf < 27) show("sweep" + k + "-" + pad(sf));
+    else { state = "outro"; start = f; }
+  }
+  if (state == "outro") {
+    of = f - start;
+    if (of < 108) show("outro-" + pad(of));
+    else { spr.SetOpacity(0); state = "end"; }
+  }
+
+  if (state == "aus-outro") {
+    af = f - start;
+    if (af < 108) show("outro-" + pad(107 - af));
+    else { state = "aus-sweep"; start = f; }
+  }
+  if (state == "aus-sweep") {
+    af = f - start;
+    if (af < 27) show("sweep0-" + pad(26 - af));
+    else { state = "aus-intro"; start = f; }
+  }
+  if (state == "aus-intro") {
+    af = f - start;
+    if (af < 60) show("intro-" + pad(59 - af));
+    else { spr.SetOpacity(0); state = "end"; }
+  }
+}
+Plymouth.SetRefreshFunction(refresh);
+
+fun message(text) {
+  if (text == "outpost-ready") ready = 1;
+  # Kommt aus dem initramfs, sobald die Platte offen ist (Clevis beantwortet die Frage an Plymouth vorbei)
+  if (text == "outpost-entsperrt") entsperrt();
+}
+Plymouth.SetMessageFunction(message);

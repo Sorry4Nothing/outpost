@@ -1,6 +1,7 @@
 #!/bin/sh
 # Richtet Outpost auf Debian 13 ein: Node, Ersatz-Server und Kiosk. Mehrfach ausführbar, auch als Update.
 # Aufruf im entpackten Paket:  sudo sh installieren.sh      (anderer Port: sudo PORT=8123 sh installieren.sh)
+# Ohne Startbild und GRUB:     sudo OHNE_BOOT=1 sh installieren.sh
 # Rückweg:                     sudo sh kiosk-zurueck.sh
 set -eu
 umask 022
@@ -80,3 +81,6 @@ done
 echo "OK: Server antwortet auf http://127.0.0.1:$PORT/"
 
 sh kiosk-setup.sh
+if [ -z "${OHNE_BOOT:-}" ]; then
+  sh boot-setup.sh
+fi

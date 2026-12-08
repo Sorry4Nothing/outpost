@@ -27,5 +27,5 @@
   "DownloadRestrictions": 3,
   "PrintingEnabled": false,
   "URLBlocklist": ["*"],
-  "URLAllowlist": ["http://127.0.0.1:8080"]
+  "URLAllowlist": ["http://127.0.0.1:8080", "file:///opt/outpost/fehler.html"]
 }

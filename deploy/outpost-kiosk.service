@@ -19,9 +19,6 @@ UtmpIdentifier=tty1
 UtmpMode=user
 Environment=OUTPOST_CHROMIUM=
 EnvironmentFile=-/etc/outpost/kiosk.env
-# Erst starten, wenn der Server antwortet (sonst zeigt Chromium eine Fehlerseite)
-ExecStartPre=/bin/sh -c 'until curl -fs -o /dev/null http://127.0.0.1:8080/; do sleep 0.5; done'
-TimeoutStartSec=60
 # kiosk-start.sh ermittelt die Skalierung aus der Auflösung und startet Chromium
 ExecStart=/usr/bin/cage -- /bin/sh /opt/outpost/kiosk-start.sh --kiosk --ozone-platform=wayland --incognito --no-first-run --no-default-browser-check --noerrdialogs --disable-infobars --disable-features=Translate --disable-background-networking --disable-component-update --disable-sync --password-store=basic $OUTPOST_CHROMIUM http://127.0.0.1:8080/
 Restart=always
