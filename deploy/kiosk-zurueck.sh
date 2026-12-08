@@ -6,6 +6,7 @@ systemctl disable --now outpost-server.service
 # Sonst dürfte auch das Chromium auf dem Desktop nur den Koffer öffnen
 rm -f /etc/chromium/policies/managed/outpost.json
 rm -f /etc/udev/rules.d/90-outpost-ohne-maus.rules
+systemctl --global unmask xfce4-notifyd.service
 rm -f /etc/systemd/system/display-manager.service
 systemctl enable lightdm.service
 
