@@ -7,7 +7,7 @@ User=outpost-server
 Group=outpost-server
 WorkingDirectory=/opt/outpost/app/apps/ersatz-server
 Environment=PORT=8080
-# Optional: OUTPOST_KARTEN, OUTPOST_OLLAMA, OUTPOST_OLLAMA_MODELL (PORT nur über installieren.sh)
+# Optional: OUTPOST_KARTEN, OUTPOST_MEDIKAMENTE, OUTPOST_OLLAMA, OUTPOST_OLLAMA_MODELL (PORT nur über installieren.sh)
 # OUTPOST_CEVI_URL und OUTPOST_CEVI_SCHLUESSEL: Personen aus Cevi OS, danach installieren.sh nochmals
 EnvironmentFile=-/etc/outpost/server.env
 ExecStart=/opt/outpost/node/bin/node src/server.ts

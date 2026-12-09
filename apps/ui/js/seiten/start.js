@@ -12,11 +12,13 @@ const tag = (iso) =>
 // Bleibende Seite: Die Vorschau wird einmal geladen. Ein Lagerwechsel meldet ab und baut neu.
 export function start({ status, person }) {
   const lager = status?.lager;
+  // Echtbetrieb: Kacheln ohne echte Daten sagen das und laden nichts
+  const fehlt = (bereich) => status?.offen?.includes(bereich);
   const punkte = el("span", { class: "heute-punkte" });
   const verantwortlich = el("span", { class: "kachel-text heute-fuss" });
   const angaben = el("span", { class: "kachel-text" }, lager ? `${lager.name} · Tag ${lager.tag} von ${lager.tage}` : "Kein Lager geladen");
 
-  if (lager) {
+  if (lager && !fehlt("heute")) {
     anfrage("GET", "/api/lager/vorschau")
       .then((v) => {
         if (v.datum) angaben.append(` · ${tag(v.datum)}`);
@@ -34,8 +36,8 @@ export function start({ status, person }) {
   const einstellungen = [
     darf(person, "finger.verwalten") && "Fingerabdrücke",
     "Netz",
-    "verbundene Handys",
-    lager && (darf(person, "lager.zurueckgeben") ? "Lager zurückgeben" : "Lager"),
+    !fehlt("handys") && "verbundene Handys",
+    lager && (darf(person, "lager.zurueckgeben") && !fehlt("rueckgabe") ? "Lager zurückgeben" : "Lager"),
   ];
 
   const kacheln = [
@@ -53,7 +55,7 @@ export function start({ status, person }) {
       titel: "Notfall",
       symbolName: "warnung",
       variante: "notfall",
-      text: "Adresse, Ablauf, Nummern",
+      text: fehlt("notfallblatt") ? "Ablauf, Nummern" : "Adresse, Ablauf, Nummern",
       kinder: [el("span", { class: "zahl notfall-nummer" }, "144")],
     },
     {
@@ -80,7 +82,8 @@ export function start({ status, person }) {
       symbolName: "ki",
       variante: "ki",
       text: "Fragen zum Lager, ohne Internet",
-      kinder: [el("span", { class: "kachel-text kachel-unten" }, "«Wer hat heute Nachtwache?»")],
+      // Im Echtbetrieb kennt die KI keine Lagerdaten: kein Beispiel, das sie nicht beantworten kann
+      kinder: status?.offen?.length ? [] : [el("span", { class: "kachel-text kachel-unten" }, "«Wer hat heute Nachtwache?»")],
     },
     {
       pfad: "/einstellungen",
@@ -103,6 +106,7 @@ export function start({ status, person }) {
           .filter((k) => darf(person, k.recht))
           // Ohne Programm aus eCamp gibt es nichts für heute
           .filter((k) => k.pfad !== "/heute" || lager?.programm !== false)
+          .map((k) => (fehlt(k.pfad.slice(1)) ? { ...k, text: "Noch nicht angebunden", kinder: [] } : k))
           .map((k) => kachel({ ...k, onclick: () => gehe(k.pfad) }, ...(k.kinder ?? []))),
       ),
     ],

@@ -7,6 +7,7 @@ import { bodyLimit } from "hono/body-limit";
 import { deleteCookie, setCookie } from "hono/cookie";
 import { csrf } from "hono/csrf";
 import { HTTPException } from "hono/http-exception";
+import { OFFEN } from "./anbindung.ts";
 import { SITZUNG, verlangt } from "./rechte.ts";
 import { aktion, simulation } from "./simulation.ts";
 
@@ -58,6 +59,14 @@ export function app(sim = simulation(), mitSimulation = true) {
     await next();
   });
 
+  // Echtbetrieb: Wo es noch keine echten Daten gibt, antwortet der Server nie mit erfundenen
+  a.use("/api/*", async (c, next) => {
+    if (sim.offen.some((bereich) => OFFEN[bereich].test(c.req.path))) {
+      return c.json(fehler("NICHT_ANGEBUNDEN", "Noch nicht angebunden"), 501);
+    }
+    await next();
+  });
+
   a.get("/api/koffer/status", (c) => c.json(sim.status()));
   a.get("/api/koffer/ich", verlangt(sim, "koffer.zugang"), (c) => c.json(c.var.person));
   // Steht für den Sensor: Der Body zählt nicht, angemeldet wird nur, wessen Finger aufliegt
@@ -78,6 +87,11 @@ export function app(sim = simulation(), mitSimulation = true) {
   // Nur dieser Aufruf zählt als Eingabe; das Abfragen jede Sekunde hält keine Sitzung offen
   a.post("/api/koffer/aktiv", verlangt(sim, "koffer.zugang"), (c) => {
     sim.aktiv();
+    return c.json({ angenommen: true });
+  });
+  // Ersatz für die Sync-Taste, bis sie eingebaut ist; nur für Entwickler
+  a.post("/api/lager-holen/taste", verlangt(sim, "entwickler"), (c) => {
+    sim.ausfuehren({ art: "sync" });
     return c.json({ angenommen: true });
   });
   a.post("/api/system/herunterfahren", (c) => {

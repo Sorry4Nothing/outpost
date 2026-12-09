@@ -37,7 +37,13 @@ const lagerblock = (lager) =>
     el(
       "span",
       { class: "gedaempft sperre-angaben" },
-      `Tag ${lager.tag} von ${lager.tage} · ${lager.teilnehmende} Teilnehmende · zuletzt synchronisiert ${zeitpunkt(lager.synchronisiert)}`,
+      [
+        `Tag ${lager.tag} von ${lager.tage}`,
+        lager.teilnehmende > 0 && `${lager.teilnehmende} Teilnehmende`,
+        `zuletzt synchronisiert ${zeitpunkt(lager.synchronisiert)}`,
+      ]
+        .filter(Boolean)
+        .join(" · "),
     ),
     el(
       "span",

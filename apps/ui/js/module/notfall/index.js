@@ -46,7 +46,15 @@ function seite({ status, person }) {
                 el("p", { class: "titel notfall-ort" }, n.adresse.zeilen.flatMap((z) => [z, el("br")])),
                 el("p", { class: "notfall-zufahrt" }, n.adresse.zufahrt, el("br"), `Koordinaten ${n.adresse.koordinaten}`),
               ]
-            : [el("p", { class: "notfall-zufahrt" }, "Kein Lager geladen.")]),
+            : [
+                el(
+                  "p",
+                  { class: "notfall-zufahrt" },
+                  status?.offen?.includes("notfallblatt") && status.lager
+                    ? "Lageradresse und Lagerkontakte holt der Koffer noch nicht. Notfallblätter auch nicht."
+                    : "Kein Lager geladen.",
+                ),
+              ]),
         );
         if (n.kontakte.length) {
           lagerkontakte.replaceChildren(
@@ -64,7 +72,7 @@ function seite({ status, person }) {
   laden();
 
   // Ohne das Recht gibt es die Spalte nicht
-  const blatt = status?.lager && darf(person, "gesundheit.lesen") ? blattsuche(status) : null;
+  const blatt = status?.lager && !status.offen?.includes("notfallblatt") && darf(person, "gesundheit.lesen") ? blattsuche(status) : null;
 
   return {
     elemente: [

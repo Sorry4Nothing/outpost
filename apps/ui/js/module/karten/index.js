@@ -22,12 +22,17 @@ function karten({ status, person }, [id]) {
   // Setzt die Karte, sobald sie steht
   const ansicht = { zeige() {} };
 
-  const daten = Promise.all([
-    anfrage("GET", "/api/karten/orte"),
-    id ? anfrage("GET", `/api/karten/touren/${encodeURIComponent(id)}`) : null,
-  ]);
+  // Echtbetrieb: Orte und Touren sind noch nicht angebunden, die Karte selbst kommt aus der Kartendatei
+  const ohneOrte = !!status?.offen?.includes("kartenorte");
+  const daten = ohneOrte
+    ? anfrage("GET", "/api/karten/gebiet").then((gebiet) => [{ ...gebiet, orte: [], touren: [] }, null])
+    : Promise.all([
+        anfrage("GET", "/api/karten/orte"),
+        id ? anfrage("GET", `/api/karten/touren/${encodeURIComponent(id)}`) : null,
+      ]);
   daten.then(
-    ([{ orte, touren }, tour]) => seite.replaceChildren(...(tour ? detail(tour) : uebersicht(touren, orte, ansicht))),
+    ([{ orte, touren }, tour]) =>
+      seite.replaceChildren(...(ohneOrte ? [ohneOrteHinweis()] : tour ? detail(tour) : uebersicht(touren, orte, ansicht))),
     (fehler) =>
       seite.replaceChildren(
         zustandsblock({
@@ -57,6 +62,12 @@ function karten({ status, person }, [id]) {
     nachfuehren() {},
   };
 }
+
+const ohneOrteHinweis = () =>
+  zustandsblock({
+    titel: "Orte und Touren noch nicht angebunden",
+    text: "Die Karte zeigt das Lagergebiet. Orte und Touren kommen später aus Cevi OS.",
+  });
 
 function uebersicht(touren, orte, ansicht) {
   if (!touren.length && !orte.length) {
@@ -153,7 +164,7 @@ function hoehenprofil({ profil, tiefster, hoechster, laenge }) {
   return bild;
 }
 
-async function zeichnen(flaeche, ansicht, { karte, orte, touren }, tour) {
+async function zeichnen(flaeche, ansicht, { karte, orte, touren, bounds, minzoom, maxzoom }, tour) {
   const maplibre = await import("/vendor/maplibre/maplibre-gl.mjs");
   // Inzwischen weggeblättert
   if (!flaeche.isConnected) return;
@@ -162,7 +173,10 @@ async function zeichnen(flaeche, ansicht, { karte, orte, touren }, tour) {
   const linien = tour ? [tour] : touren;
   const lagerplatz = orte.find((o) => o.lagerplatz);
   const alle = [...linien.flatMap((t) => t.linie), ...(!tour && lagerplatz ? [[lagerplatz.lon, lagerplatz.lat]] : [])];
-  const heim = alle.length && alle.reduce((b, p) => b.extend(p), new maplibre.LngLatBounds());
+  // Ohne Orte und Touren zeigt die Karte das Gebiet der Kartendatei
+  const heim = alle.length
+    ? alle.reduce((b, p) => b.extend(p), new maplibre.LngLatBounds())
+    : bounds && new maplibre.LngLatBounds([bounds[0], bounds[1]], [bounds[2], bounds[3]]);
   // Rechts mehr Rand, damit die Linie nicht unter den Zoomknöpfen liegt
   const einpassen = { padding: { top: 100, bottom: 80, left: 80, right: 140 }, maxZoom: 15.5 };
 
@@ -172,7 +186,8 @@ async function zeichnen(flaeche, ansicht, { karte, orte, touren }, tour) {
     container: behaelter,
     bounds: heim || SCHWEIZ,
     fitBoundsOptions: heim ? einpassen : {},
-    minZoom: 6,
+    // Ausserhalb des geholten Gebiets gibt es keine Kacheln
+    minZoom: minzoom ?? 6,
     maxZoom: 17,
     // Ohne Überblenden der Kacheln: Ohne Grafikkarte zeichnet jedes Bild die ganze Karte neu
     fadeDuration: 0,
@@ -184,7 +199,7 @@ async function zeichnen(flaeche, ansicht, { karte, orte, touren }, tour) {
     style: {
       version: 8,
       sources: {
-        grund: { type: "raster", tiles: [`${location.origin}/api/karten/tiles/{z}/{x}/{y}`], tileSize: 256, maxzoom: 17 },
+        grund: { type: "raster", tiles: [`${location.origin}/api/karten/tiles/{z}/{x}/{y}`], tileSize: 256, minzoom: minzoom ?? 0, maxzoom: Math.min(maxzoom ?? 17, 17) },
         touren: {
           type: "geojson",
           data: {
@@ -248,7 +263,7 @@ async function zeichnen(flaeche, ansicht, { karte, orte, touren }, tour) {
   const mitte = el("span", { class: "zahl karten-schild karten-mitte" });
   const nachfuehren = () => {
     const { lng, lat } = map.getCenter();
-    const weit = map.getZoom() < UEBERSICHT_UNTER;
+    const weit = minzoom == null && map.getZoom() < UEBERSICHT_UNTER;
     mitte.textContent = `Mitte ${koordinaten(lng, lat)}`;
     landeskarte.setAttribute("aria-pressed", String(!weit));
     schweiz.setAttribute("aria-pressed", String(weit));
@@ -259,7 +274,7 @@ async function zeichnen(flaeche, ansicht, { karte, orte, touren }, tour) {
   ansicht.zeige = (ort) => map.easeTo({ center: ort, zoom: Math.max(map.getZoom(), 15) });
 
   flaeche.append(
-    el("div", { class: "karten-wahl" }, landeskarte, schweiz),
+    el("div", { class: "karten-wahl" }, landeskarte, minzoom == null && schweiz),
     el(
       "div",
       { class: "karten-zoom" },

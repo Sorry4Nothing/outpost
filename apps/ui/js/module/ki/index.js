@@ -55,7 +55,15 @@ function ki({ status, person }) {
   // Vorgelesen wird die fertige Antwort, nicht jedes Wort
   const ansage = el("p", { class: "nur-vorlesen", role: "status" });
   const meldung = el("div");
-  const leer = el("p", { class: "gedaempft" }, "Frag Outpost etwas zum Lager, zum Beispiel: «Wer hat heute Nachtwache?»");
+  // Echtbetrieb: Das Modell kennt weder Programm noch Personen, nur allgemeines Wissen
+  const echt = !!status.offen?.length;
+  const leer = el(
+    "p",
+    { class: "gedaempft" },
+    echt
+      ? "Outpost kennt das Programm und die Personen deines Lagers nicht und kann sich irren. Frag nach allgemeinem Wissen, zum Beispiel: «Wie lösche ich ein Feuer richtig?»"
+      : "Frag Outpost etwas zum Lager, zum Beispiel: «Wer hat heute Nachtwache?»",
+  );
   const feld = textfeld("Frage", { namenVerstecken: true });
   const eingabe = feld.querySelector("input");
   eingabe.maxLength = 500;
@@ -78,7 +86,7 @@ function ki({ status, person }) {
       el(
         "div",
         { class: "ki-inhalt" },
-        el("p", { class: "ki-wer" }, el("strong", {}, "Outpost"), " · kann Fehler machen"),
+        el("p", { class: "ki-wer" }, el("strong", {}, "Outpost"), echt ? " · kann sich irren, kennt Programm und Personen nicht" : " · kann Fehler machen"),
         text,
         fuss,
       ),
@@ -186,7 +194,13 @@ function ki({ status, person }) {
             "div",
             {},
             el("h2", { class: "titel" }, "Outpost"),
-            el("p", { class: "gedaempft" }, "Läuft nur im Koffer · ohne Internet · sieht nur, was du sehen darfst"),
+            el(
+              "p",
+              { class: "gedaempft" },
+              echt
+                ? "Läuft nur im Koffer · ohne Internet · kennt Programm und Personen nicht, kann sich irren"
+                : "Läuft nur im Koffer · ohne Internet · sieht nur, was du sehen darfst",
+            ),
           ),
           el("p", { class: "gedaempft ki-loeschen" }, "Dein Verlauf mit Outpost wird bei der Rückgabe des Lagers gelöscht"),
         ),

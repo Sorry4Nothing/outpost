@@ -2,6 +2,7 @@
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
+import { ceviHolen, type CeviLager, type Mitglied } from "./cevi.ts";
 
 const person = z.object({
   id: z.string().min(1).max(64),
@@ -18,6 +19,8 @@ const antwort = z.object({
 });
 
 export type Speicher = ReturnType<typeof personenSpeicher>;
+// Das Lager auf dem Koffer, samt Rollen: bleibt über einen Neustart und gilt offline
+export type GeholtesLager = CeviLager & { geholt: string; mitglieder: Mitglied[] };
 
 // Echte und erfundene Personen nie in derselben Datei. Ohne STATE_DIRECTORY (Entwicklung) nur im Speicher.
 export function ablage(env = process.env) {
@@ -31,6 +34,7 @@ export function personenSpeicher(datei = ":memory:") {
   db.exec(`CREATE TABLE IF NOT EXISTS person (
     id TEXT PRIMARY KEY, name TEXT NOT NULL, cevi_name TEXT,
     entwickler INTEGER NOT NULL, finger INTEGER NOT NULL DEFAULT 0, vorlage BLOB)`);
+  db.exec("CREATE TABLE IF NOT EXISTS lager (daten TEXT NOT NULL)");
 
   const SPALTEN = "SELECT id, name, cevi_name AS ceviName, entwickler, finger FROM person";
   const lesen = (z: Record<string, unknown>) => ({
@@ -43,6 +47,14 @@ export function personenSpeicher(datei = ":memory:") {
 
   return {
     alle: () => db.prepare(`${SPALTEN} ORDER BY rowid`).all().map(lesen),
+    lager(): GeholtesLager | null {
+      const zeile = db.prepare("SELECT daten FROM lager").get();
+      return zeile ? (JSON.parse(zeile.daten as string) as GeholtesLager) : null;
+    },
+    lagerSpeichern(lager: GeholtesLager | null) {
+      db.exec("DELETE FROM lager");
+      if (lager) db.prepare("INSERT INTO lager (daten) VALUES (?)").run(JSON.stringify(lager));
+    },
     finden(id: string) {
       const zeile = db.prepare(`${SPALTEN} WHERE id = ?`).get(id);
       return zeile ? lesen(zeile) : undefined;
@@ -86,19 +98,9 @@ export function personenSpeicher(datei = ":memory:") {
   };
 }
 
-// Holt die Personen aus Cevi OS. Der Geräte-Schlüssel geht nur über HTTPS und folgt keiner Weiterleitung.
+// Holt die Personen aus Cevi OS
 export async function abgleichen(speicher: Speicher, url: string, schluessel: string, holen = fetch) {
-  const ziel = new URL("/api/v1/koffer/personen", url);
-  if (ziel.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(ziel.hostname)) {
-    throw new Error("Cevi OS nur über https");
-  }
-  const r = await holen(ziel, {
-    headers: { Authorization: `Bearer ${schluessel}` },
-    redirect: "error",
-    signal: AbortSignal.timeout(20_000),
-  });
-  if (!r.ok) throw new Error(`Cevi OS antwortet mit ${r.status}`);
-  const { personen } = antwort.parse(await r.json());
+  const { personen } = antwort.parse(await ceviHolen(url, schluessel, "/api/v1/koffer/personen", holen));
   speicher.abgleichen(personen);
   return personen.length;
 }
