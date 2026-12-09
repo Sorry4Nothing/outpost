@@ -113,11 +113,53 @@ sudo touch /etc/outpost/maus-erlaubt   # zurück: sudo rm /etc/outpost/maus-erla
 sudo sh installieren.sh && sudo reboot
 ```
 
+## Wissen: Wikipedia und Cevi-Wiki (Kiwix)
+
+«Wissen → Wikipedia» und «Wissen → Cevi-Wiki» zeigen echte Artikel aus ZIM-Dateien. `kiwix-serve` liefert sie nur auf `127.0.0.1:8081` aus, der Ersatz-Server holt die Seiten dort und gibt der Oberfläche nur Text, Abschnitte und Links ins selbe Buch weiter (nie fremdes HTML, keine Skripte). Ohne `OUTPOST_KIWIX` bleibt es bei den Beispielartikeln (Simulation) beziehungsweise «Noch nicht angebunden» (Cevi OS eingetragen). Erste Hilfe, Medikamente, J+S und Unterlagen sind davon unabhängig.
+
+`kiwix.sh` ist im Paket. Es installiert `kiwix-serve` 3.8.2 nach `/opt/outpost/kiwix-3.8.2` (statisches Programm von download.kiwix.org, SHA-256 gepinnt; das Paket von Debian 13 ist 3.7.0, ob es die neuen ZIM liest, ist nicht geprüft), legt den Benutzer `kiwix` ohne Login an, richtet `outpost-kiwix.service` ein (gehärtet, nur lesen, nur `127.0.0.1`) und trägt `OUTPOST_KIWIX`, `OUTPOST_KIWIX_WIKIPEDIA` und `OUTPOST_KIWIX_WIKI` in `/etc/outpost/server.env` ein (`root:root`, `600`). Die ZIM-Dateien liegen in `/opt/outpost/daten/zim` (gehört `root`, `755`/`644`) und überleben Updates von `installieren.sh`. Systemdateien, die das Skript ändert, sichert es vorher nach `/var/backups/outpost/*.vor-kiwix`. SSH, Plattenverschlüsselung und Startabbild fasst es nie an.
+
+```
+sudo sh ~/outpost-paket/kiwix.sh wikipedia                                  # lädt die deutsche Wikipedia, rund 45 GB
+sudo sh ~/outpost-paket/kiwix.sh datei ~/ceviwiki_de_2026-12.zim            # bindet eine kopierte ZIM-Datei ein
+sh ~/outpost-paket/kiwix.sh status
+```
+
+- `wikipedia` braucht Internet und Platz (es prüft vorher, ob der Platz reicht). Es lädt `wikipedia_de_all_maxi_2026-10.zim` (Stand 9.12.2026 die neuste Ausgabe mit Bildern; Bilder zeigt die Oberfläche noch nicht, mit `nopic` wären es 17 GB) mit Fortsetzung (`curl -C -`): Bricht die Verbindung ab, dieselbe Zeile nochmals ausführen. Danach prüft es die SHA-256-Summe, die Kiwix neben die Datei legt, und die ZIM-Kennung. Eine andere Ausgabe: `DATEI=wikipedia_de_all_nopic_2026-10.zim sudo -E sh kiwix.sh wikipedia` (Namen: https://download.kiwix.org/zim/wikipedia/). Die alte Ausgabe wird danach gelöscht.
+- `datei` nimmt Dateien von einem Stick oder per `scp`. Der Dateiname beginnt für die Wikipedia mit `wikipedia_`, sonst gilt sie als Cevi-Wiki; ausdrücklich: `kiwix.sh datei <Pfad> wiki|wikipedia`.
+- Beides startet `outpost-kiwix` und `outpost-server` neu. Kiwix lässt sich von Hand prüfen: `curl -s 'http://127.0.0.1:8081/suggest?content=<ZIM-Name>&term=Pilz'`.
+
+### Cevi-Wiki als ZIM bauen
+
+Es gibt kein fertiges ZIM. Auf einem Rechner mit Internet und Docker baut `mwoffliner` es aus wiki.cevi.ch (MediaWiki 1.43; `--getCategories` nimmt die Kategorieseiten mit, aus ihnen baut der Server die Übersicht; `nopic`, weil die Oberfläche keine Bilder zeigt):
+
+```
+mkdir zim
+docker run --rm -v "$PWD/zim:/out" ghcr.io/openzim/mwoffliner mwoffliner \
+  --mwUrl=https://wiki.cevi.ch/ --mwActionApiPath=/api.php \
+  --adminEmail=<deine-adresse> --outputDirectory=/out \
+  --customZimName=ceviwiki --customZimFilename="ceviwiki_de_{period}.zim" \
+  --customZimTitle="Cevi-Wiki" --customZimLanguage=deu \
+  --getCategories --format=nopic --speed=0.3
+scp zim/ceviwiki_de_*.zim <benutzer>@<Koffer-Adresse>:
+```
+
+`<deine-adresse>` steht im User-Agent der Anfragen an wiki.cevi.ch. `--speed=0.3` hält die Last auf dem Wiki klein. Der Befehl ist mit vier Seiten (`--pageList=Hauptseite,Maurerknoten,Mastwurf,Samariterknoten`) gelaufen und hat ein ZIM geliefert, das der Server liest; der Lauf über das ganze Wiki (rund 120 Artikel, dazu Kategorien und Hilfsseiten) ist nicht gemacht. Das Wiki ändert sich: für neue Inhalte neu bauen und mit `kiwix.sh datei` einspielen (die alte Datei wird ersetzt).
+
+### Lizenzen
+
+- **Wikipedia:** CC BY-SA 4.0. Jeder Artikel nennt unten Quelle, Lizenz und Ausgabe («Autorenliste in der Online-Version»), die Wikipedia-Startseite im Abschnitt «Lizenz» ausführlich, mit dem Hinweis, dass der Text für die Anzeige umgebaut ist. Bilder haben eigene Lizenzen und werden nicht gezeigt.
+- **Cevi-Wiki:** Das Wiki nennt keine Lizenz (weder in der Fusszeile noch unter «Über CeviWiki» noch in `Special:Version`; mwoffliner schreibt «unbekannte Lizenz» ins ZIM). Die Oberfläche sagt das so und verweist auf die Versionsgeschichte als Autorenliste. **Vor dem Einsatz mit Cevi Schweiz klären, ob die Inhalte so weitergegeben werden dürfen.**
+
+### Grenzen
+
+Bilder, Tabellen der Wikipedia (Infoboxen, Navigationsleisten) und Einzelnachweise fehlen; Tabellen des Cevi-Wikis erscheinen als Absätze. Die Themen unter «Wikipedia» sind feste Titel (`kiwix-echt.ts`), die beim ersten Aufruf gegen das ZIM geprüft werden; was fehlt, fällt weg. `outpost-kiwix.service` (Härtung, Systemaufruf-Filter) ist auf dem Koffer noch nicht gelaufen: Ein Fehler steht dann in `journalctl -u outpost-kiwix`.
+
 ## Einstellungen
 
 | Datei | Inhalt |
 |---|---|
-| `/etc/outpost/server.env` | optional: `OUTPOST_KARTEN=/opt/outpost/daten/karte.mbtiles`, `OUTPOST_OLLAMA=http://127.0.0.1:11434`, `OUTPOST_OLLAMA_MODELL=…` |
+| `/etc/outpost/server.env` | optional: `OUTPOST_KARTEN=/opt/outpost/daten/karte.mbtiles`, `OUTPOST_OLLAMA=http://127.0.0.1:11434`, `OUTPOST_OLLAMA_MODELL=…`; Wissen (setzt `kiwix.sh`): `OUTPOST_KIWIX=http://127.0.0.1:8081`, `OUTPOST_KIWIX_WIKIPEDIA=<ZIM-Name>`, `OUTPOST_KIWIX_WIKI=<ZIM-Name>` |
 | `/etc/outpost/kiosk.env` | `OUTPOST_CHROMIUM=…`, zusätzliche Chromium-Schalter; `OUTPOST_SKALIERUNG=…`, fester Faktor. Wird nur beim ersten Mal angelegt |
 
 Danach `sudo systemctl restart outpost-server outpost-kiosk`.

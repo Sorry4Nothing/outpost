@@ -51,7 +51,9 @@ function zeigen({ seite, teile }, gewechselt) {
     gehe(gedrueckt ? "/lager-holen" : "/");
   }
   seite = seitenwahl(seite, { angemeldet: !!person, personGewechselt, start: SEITEN["/"], sperre, offen: OFFEN });
-  if (seite !== sperre && status?.offen?.includes(location.hash.split("/")[1])) seite = nichtAngebunden;
+  // «wissen» entscheidet je Unterseite selbst (module/wissen/index.js): Nachschlagen ist angebunden, der Rest nicht
+  const bereich = location.hash.split("/")[1];
+  if (seite !== sperre && bereich !== "wissen" && status?.offen?.includes(bereich)) seite = nichtAngebunden;
   if (verbunden) leiste.remove();
   else if (!leiste.isConnected) document.body.prepend(leiste);
 

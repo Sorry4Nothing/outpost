@@ -6,13 +6,23 @@ import { gehe } from "../../router.js";
 import { abschnitt, laden, linkzeile, rahmen, suche, wann } from "./gemeinsam.js";
 
 export function wiki(zustand, [art, id]) {
-  return art === "artikel" ? artikel(zustand, "wiki", id) : kategorien(zustand, art === "kategorie" ? id : null);
+  return art === "artikel" ? artikel(zustand, "wiki", entschluesseln(id)) : kategorien(zustand, art === "kategorie" ? id : null);
 }
 
 export function wikipedia(zustand, [art, id]) {
-  if (art === "artikel") return artikel(zustand, "wikipedia", id);
+  if (art === "artikel") return artikel(zustand, "wikipedia", entschluesseln(id));
   return art === "thema" ? thema(zustand, id) : start(zustand);
 }
+
+// Die Adresse trägt Sonderzeichen der Titel (Ä, Klammern, %) in Prozentschreibweise
+const entschluesseln = (id = "") => {
+  try {
+    return decodeURIComponent(id);
+  } catch {
+    return id;
+  }
+};
+const artikelZiel = (buch, id) => `/wissen/${buch}/artikel/${encodeURIComponent(id)}`;
 
 const suchknopf = (text, bereich) =>
   knopf(text, { klein: true, symbolName: "suche", onclick: () => gehe(`/wissen/suche/${bereich}`) });
@@ -24,8 +34,8 @@ function kategorien(zustand, gewaehlt) {
   const fuss = el("p", { class: "wissen-fuss" });
   r.main.append(el("div", { class: "wissen-wiki" }, blaettern(leiste), blaettern(inhalt)), fuss);
 
-  laden(leiste, "/api/wissen/wiki", ({ artikel: anzahl, bereiche }) => {
-    fuss.textContent = `Beispieldaten statt wiki.cevi.ch · ${anzahl} Artikel · leere Kategorien werden ausgeblendet`;
+  laden(leiste, "/api/wissen/wiki", ({ stand, lizenz, artikel: anzahl, bereiche }) => {
+    fuss.textContent = `${stand} · ${anzahl} Artikel · ${lizenz}`;
     const erste = gewaehlt ?? bereiche[0].kategorien[0].id;
     // Bei einer Unterkategorie bleibt der Bereich offen, ihr Name beginnt mit seinem
     for (const b of bereiche) {
@@ -101,7 +111,7 @@ function kategorien(zustand, gewaehlt) {
                 "div",
                 {},
                 el("h3", { class: "gedaempft" }, b),
-                seiten.map((s) => zeile({ titel: s.titel, onclick: () => gehe(`/wissen/wiki/artikel/${s.id}`) })),
+                seiten.map((s) => zeile({ titel: s.titel, onclick: () => gehe(artikelZiel("wiki", s.id)) })),
               ),
             ),
           ),
@@ -116,16 +126,18 @@ function start(zustand) {
   const r = rahmen(zustand, { titel: "Wikipedia", klasse: "wissen" });
   const themen = el("div", { class: "wissen-themen" });
   const gelesen = el("div");
-  const unter = "Beispieldaten statt der deutschen Wikipedia · ohne Internet";
+  const lizenz = el("p", { class: "gedaempft" });
   const ruhe = el(
     "div",
     { class: "wissen-spalten wissen-breit-links" },
     abschnitt("Themen für draussen", themen),
     abschnitt("Zuletzt gelesen", gelesen),
+    abschnitt("Lizenz", lizenz),
   );
-  r.main.append(...suche({ bereich: "wikipedia", name: "In Wikipedia suchen", unter, status: zustand.status, ruhe }));
+  r.main.append(...suche({ bereich: "wikipedia", name: "In Wikipedia suchen", status: zustand.status, ruhe }).filter(Boolean));
 
-  laden(themen, "/api/wissen/wikipedia", (w) =>
+  laden(themen, "/api/wissen/wikipedia", (w) => {
+    lizenz.textContent = `${w.stand} · ohne Internet. ${w.lizenz}`;
     themen.append(
       ...w.themen.map((t) =>
         el(
@@ -135,8 +147,8 @@ function start(zustand) {
           el("span", { class: "kachel-text" }, t.text),
         ),
       ),
-    ),
-  );
+    );
+  });
   laden(gelesen, "/api/wissen/zuletzt", ({ eintraege }) => {
     const liste = eintraege.filter((e) => e.art === "wikipedia").slice(0, 5);
     gelesen.append(
@@ -156,7 +168,7 @@ function thema(zustand, id) {
     const t = themen.find((x) => x.id === id);
     if (!t) return gehe("/wissen/wikipedia");
     inhalt.append(
-      abschnitt(t.titel, ...t.artikel.map((a) => linkzeile({ titel: a.titel, ziel: `/wissen/wikipedia/artikel/${a.id}` }))),
+      abschnitt(t.titel, ...t.artikel.map((a) => linkzeile({ titel: a.titel, ziel: artikelZiel("wikipedia", a.id) }))),
     );
   });
   return r;
@@ -265,13 +277,7 @@ function artikel(zustand, buch, id) {
           a.verwandt.length > 0 && abschnitt("Verwandt", ...a.verwandt.map((v) => linkzeile(v))),
         )),
       ),
-      el(
-        "p",
-        { class: "wissen-fuss" },
-        buch === "wiki"
-          ? "Beispielartikel, nicht aus dem Cevi-Wiki"
-          : "Beispielartikel · später Text aus Wikipedia, Lizenz CC BY-SA 4.0, Autorinnen und Autoren in der Versionsgeschichte",
-      ),
+      el("p", { class: "wissen-fuss" }, a.quelle),
     );
   });
   return r;

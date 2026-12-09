@@ -2,6 +2,7 @@
 import { el } from "../../dom.js";
 import { chip, knopf } from "../../komponenten.js";
 import { gehe } from "../../router.js";
+import { nichtAngebunden } from "../../seiten/nicht-angebunden.js";
 import { dokument, sicherheit, unterlagen } from "./dokumente.js";
 import { ersteHilfe } from "./erste-hilfe.js";
 import { abschnitt, rahmen, suche } from "./gemeinsam.js";
@@ -19,8 +20,14 @@ const SEITEN = {
   suche: suchseite,
 };
 
+// Echtbetrieb: Nachschlagen (kiwix-serve) und der Rest sind getrennt angebunden (apps/ersatz-server/src/anbindung.ts)
+const KIWIX = new Set(["wiki", "wikipedia", "suche"]);
+
 function wissen(zustand, [was, ...teile]) {
-  return Object.hasOwn(SEITEN, was ?? "") ? SEITEN[was](zustand, teile) : uebersicht(zustand);
+  if (!Object.hasOwn(SEITEN, was ?? "")) return uebersicht(zustand);
+  const schluessel = KIWIX.has(was) ? "wissenKiwix" : "wissen";
+  if (zustand.status?.offen?.includes(schluessel)) return nichtAngebunden(zustand, schluessel, "/wissen");
+  return SEITEN[was](zustand, teile);
 }
 
 const BEREICHE = {
@@ -73,7 +80,7 @@ function uebersicht(zustand) {
       el(
         "div",
         { class: "wissen-karten wissen-drei" },
-        karte("wiki", "Cevi-Wiki", "Knoten, Pioniertechnik, Orientierung, Spiele", "wiki.cevi.ch, beim Lager holen aktualisiert"),
+        karte("wiki", "Cevi-Wiki", "Knoten, Pioniertechnik, Orientierung, Spiele", "wiki.cevi.ch, als Kopie auf dem Koffer"),
         karte("js", "J+S und Sicherheit", "Lagersport/Trekking, 3×3, Sicherheitsbereiche", "BASPO, Cevi Schweiz"),
         karte("unterlagen", "Unterlagen zum Lager", "Lagerdossier, Sicherheitskonzept, Notfallplan", "aus Cevi OS"),
       ),

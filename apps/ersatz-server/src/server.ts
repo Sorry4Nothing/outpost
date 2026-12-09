@@ -9,6 +9,7 @@ import { abgleichen, ablage, personenSpeicher } from "./personen.ts";
 import { anschluss } from "./sensor/leitung.ts";
 import { type Sensor, treiber } from "./sensor/treiber.ts";
 import { simulation } from "./simulation.ts";
+import { kiwixAusUmgebung } from "./wissen/kiwix-echt.ts";
 
 const port = Number(process.env.PORT ?? 8080);
 const { OUTPOST_CEVI_URL: url, OUTPOST_CEVI_SCHLUESSEL: schluessel } = process.env;
@@ -45,7 +46,9 @@ abgleich?.();
 const amKoffer = Boolean(process.env.STATE_DIRECTORY);
 const router = amKoffer ? routerVerbindung({ passwort: process.env.OUTPOST_ROUTER_PASSWORT ?? "" }) : undefined;
 if (router) setInterval(() => void router.nachsehen(), 20_000).unref();
-const sim = simulation({ personen: speicher, abgleich, netz: amKoffer ? () => netzArt() : undefined, router, cevi });
+// Wikipedia und Cevi-Wiki: kiwix-serve auf 127.0.0.1, eingerichtet mit deploy/kiwix.sh
+const kiwix = kiwixAusUmgebung(process.env);
+const sim = simulation({ personen: speicher, abgleich, netz: amKoffer ? () => netzArt() : undefined, router, cevi, kiwix });
 
 // Der Pico kann später auftauchen oder neu eingesteckt werden
 const GERAET = process.env.OUTPOST_SENSOR ?? "/dev/outpost-sensor";

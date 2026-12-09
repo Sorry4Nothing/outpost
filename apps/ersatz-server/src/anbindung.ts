@@ -3,7 +3,9 @@
 export const OFFEN: Record<string, RegExp> = {
   heute: /^\/api\/lager\/(vorschau|heute|programm)/,
   notfallblatt: /^\/api\/lager\/notfallblatt/,
-  wissen: /^\/api\/wissen\//,
+  wissen: /^\/api\/wissen\/(?!(wiki|wikipedia|artikel|suche|zuletzt)(\/|$))/,
+  // Nachschlagen über kiwix-serve (OUTPOST_KIWIX); frei, sobald es eingerichtet ist
+  wissenKiwix: /^\/api\/wissen\/(wiki|wikipedia|artikel|suche|zuletzt)(\/|$)/,
   karten: /^\/api\/karten\//,
   ki: /^\/api\/ki\//,
   rueckgabe: /^\/api\/lager\/zurueckgeben/,

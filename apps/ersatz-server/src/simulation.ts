@@ -10,6 +10,7 @@ import type { Modul } from "./modul.ts";
 import { MODULE } from "./module.ts";
 import { WLANS } from "./netz/daten.ts";
 import { personenSpeicher, type Speicher } from "./personen.ts";
+import type { Kiwix } from "./wissen/kiwix-echt.ts";
 import type { Sensor } from "./sensor/treiber.ts";
 import { type Ich, type ImLager, rechteVon } from "./rechte.ts";
 
@@ -53,9 +54,11 @@ export type Umgebung = {
   router?: Router;
   // Echtbetrieb: Lager und Rollen kommen aus Cevi OS statt aus den Beispieldaten
   cevi?: Cevi;
+  // Wikipedia und Cevi-Wiki aus kiwix-serve; ohne bleiben die Beispielartikel (Simulation) oder «Noch nicht angebunden»
+  kiwix?: Kiwix;
 };
 
-export function simulation({ personen = mitBeispielen(personenSpeicher()), abgleich, netz: netzEcht, router, cevi }: Umgebung = {}) {
+export function simulation({ personen = mitBeispielen(personenSpeicher()), abgleich, netz: netzEcht, router, cevi, kiwix }: Umgebung = {}) {
   const module: (Modul & { name: string })[] = [];
   const s = {
     kabel: false,
@@ -136,7 +139,8 @@ export function simulation({ personen = mitBeispielen(personenSpeicher()), abgle
     ich,
     cevi,
     // Was noch keine echten Daten hat; in der Simulation nichts
-    offen: cevi ? Object.keys(OFFEN) : [],
+    offen: cevi ? Object.keys(OFFEN).filter((k) => !(kiwix && k === "wissenKiwix")) : [],
+    kiwix,
     // Der echte Fingerabdrucksensor, solange er verbunden ist
     sensor: null as Sensor | null,
     setzeLager,

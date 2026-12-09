@@ -3,9 +3,11 @@ import { randomUUID } from "node:crypto";
 import type { Context } from "hono";
 import { z } from "zod";
 import type { ModulBauen } from "../modul.ts";
+import { OFFEN } from "../anbindung.ts";
 import { type Ich, verlangt } from "../rechte.ts";
 import { type Dokument, DOKUMENTE, ERSTE_HILFE, ersteHilfeKarte, seitenbild, SICHERHEIT } from "./daten.ts";
 import { artikel, wikiKategorie, wikipediaSeiten, WIKIPEDIA, wikiSeiten, wikiUebersicht } from "./kiwix.ts";
+import { KiwixFehler } from "./kiwix-echt.ts";
 import { beispielAbgaben, MEDIKAMENTE, TEILNEHMENDE, zeitpunkt } from "./medikamente.ts";
 
 const BEREICHE = ["alle", "erste-hilfe", "medikamente", "wiki", "wikipedia", "dokumente"] as const;
@@ -50,16 +52,28 @@ export const wissen: ModulBauen = (sim) => {
 
   const teilnehmende = () => (sim.status().lager ? TEILNEHMENDE : []);
 
-  // Alles Durchsuchbare; Abgaben und Gesundheitsangaben sind nie dabei
+  // Fehler von Kiwix gehen als Antwort hinaus, nie als Absturz
+  async function mitKiwix(c: Context, f: () => Promise<Response>) {
+    try {
+      return await f();
+    } catch (e) {
+      if (!(e instanceof KiwixFehler)) throw e;
+      return c.json({ code: e.code, meldung: e.message }, e.status);
+    }
+  }
+
+  // Alles Durchsuchbare; Abgaben und Gesundheitsangaben sind nie dabei. Mit Kiwix kommen Wikipedia und Cevi-Wiki
+  // von dort. Was im Echtbetrieb nicht angebunden ist, steht nicht darin: Das Ziel der Oberfläche («/wissen/…»)
+  // gilt dafür als API-Adresse.
   function alles(person: Ich): Treffer[] {
     const t = (art: Treffer["art"], titel: string, text: string, ziel: string) => ({ art, titel, text, ziel });
     return [
       ...ERSTE_HILFE.flatMap((g) => g.karten).map((k) => t("erste-hilfe", k.titel, k.text, `/wissen/erste-hilfe/${k.id}`)),
       ...MEDIKAMENTE.map((m) => t("medikamente", m.name, m.wirkstoff, `/wissen/medikamente/${m.id}`)),
-      ...wikiSeiten().map((s) => t("wiki", s.titel, s.text, `/wissen/wiki/artikel/${s.id}`)),
-      ...wikipediaSeiten().map((s) => t("wikipedia", s.titel, s.text, `/wissen/wikipedia/artikel/${s.id}`)),
+      ...(sim.kiwix ? [] : wikiSeiten().map((s) => t("wiki", s.titel, s.text, `/wissen/wiki/artikel/${s.id}`))),
+      ...(sim.kiwix ? [] : wikipediaSeiten().map((s) => t("wikipedia", s.titel, s.text, `/wissen/wikipedia/artikel/${s.id}`))),
       ...DOKUMENTE.filter((d) => sichtbar(d, person)).map((d) => t("dokumente", d.titel, d.gruppe, `/wissen/dokument/${d.id}`)),
-    ];
+    ].filter((x) => !sim.offen.some((k) => OFFEN[k].test(`/api${x.ziel}`)));
   }
 
   return {
@@ -72,15 +86,23 @@ export const wissen: ModulBauen = (sim) => {
       const zugang = verlangt(sim, "koffer.zugang");
       const gesundheit = verlangt(sim, "gesundheit.lesen");
 
-      a.get("/api/wissen/suche", zugang, (c) => {
-        const e = suche.safeParse(c.req.query());
-        if (!e.success) return c.json({ code: "EINGABE", meldung: "Ungültige Suche" }, 400);
-        const q = e.data.q.toLowerCase();
-        const treffer = alles(c.var.person).filter(
-          (t) => (e.data.in === "alle" || t.art === e.data.in) && `${t.titel} ${t.text}`.toLowerCase().includes(q),
-        );
-        return c.json({ treffer: treffer.slice(0, 30) });
-      });
+      a.get("/api/wissen/suche", zugang, (c) =>
+        mitKiwix(c, async () => {
+          const e = suche.safeParse(c.req.query());
+          if (!e.success) return c.json({ code: "EINGABE", meldung: "Ungültige Suche" }, 400);
+          const q = e.data.q.toLowerCase();
+          const treffer = alles(c.var.person).filter(
+            (t) => (e.data.in === "alle" || t.art === e.data.in) && `${t.titel} ${t.text}`.toLowerCase().includes(q),
+          );
+          const buch = e.data.in === "wiki" || e.data.in === "wikipedia" ? e.data.in : e.data.in === "alle" ? "alle" : null;
+          // Bei einer Suche in allem zählt ein Ausfall von Kiwix nicht: Der Rest bleibt auffindbar
+          const nachgeschlagen = !sim.kiwix || !buch ? [] : await sim.kiwix.suche(buch, e.data.q).catch((f: unknown) => {
+            if (buch !== "alle") throw f;
+            return [];
+          });
+          return c.json({ treffer: [...treffer, ...nachgeschlagen].slice(0, 30) });
+        }),
+      );
       a.get("/api/wissen/zuletzt", zugang, (c) => c.json({ eintraege: verlauf.get(c.var.person.id) ?? [] }));
 
       a.get("/api/wissen/erste-hilfe", zugang, (c) => c.json({ gruppen: ERSTE_HILFE }));
@@ -138,20 +160,25 @@ export const wissen: ModulBauen = (sim) => {
         return c.json({ rezeptfrei: t.rezeptfrei, allergien: t.allergien });
       });
 
-      a.get("/api/wissen/wiki", zugang, (c) => c.json(wikiUebersicht()));
-      a.get("/api/wissen/wiki/kategorien/:id", zugang, (c) => {
-        const k = wikiKategorie(c.req.param("id"));
-        return k ? c.json(k) : nichtDa(c);
-      });
-      a.get("/api/wissen/wikipedia", zugang, (c) => c.json(WIKIPEDIA));
-      a.get("/api/wissen/artikel/:buch/:id", zugang, (c) => {
-        const buch = c.req.param("buch");
-        if (buch !== "wiki" && buch !== "wikipedia") return nichtDa(c);
-        const x = artikel(buch, c.req.param("id"));
-        if (!x) return nichtDa(c);
-        merken(c.var.person, { art: buch, titel: x.titel, text: x.pfad.at(-1)!, ziel: `/wissen/${buch}/artikel/${x.id}` });
-        return c.json(x);
-      });
+      a.get("/api/wissen/wiki", zugang, (c) => mitKiwix(c, async () => c.json(sim.kiwix ? await sim.kiwix.wiki() : wikiUebersicht())));
+      a.get("/api/wissen/wiki/kategorien/:id", zugang, (c) =>
+        mitKiwix(c, async () => {
+          const k = sim.kiwix ? await sim.kiwix.kategorie(c.req.param("id")) : wikiKategorie(c.req.param("id"));
+          return k ? c.json(k) : nichtDa(c);
+        }),
+      );
+      a.get("/api/wissen/wikipedia", zugang, (c) => mitKiwix(c, async () => c.json(sim.kiwix ? await sim.kiwix.wikipedia() : WIKIPEDIA)));
+      a.get("/api/wissen/artikel/:buch/:id", zugang, (c) =>
+        mitKiwix(c, async () => {
+          const buch = c.req.param("buch");
+          if (buch !== "wiki" && buch !== "wikipedia") return nichtDa(c);
+          const x = sim.kiwix ? await sim.kiwix.artikel(buch, c.req.param("id")) : artikel(buch, c.req.param("id"));
+          if (!x) return nichtDa(c);
+          const ziel = `/wissen/${buch}/artikel/${sim.kiwix ? encodeURIComponent(x.id) : x.id}`;
+          merken(c.var.person, { art: buch, titel: x.titel, text: x.pfad.at(-1)!, ziel });
+          return c.json(x);
+        }),
+      );
 
       a.get("/api/wissen/sicherheit", zugang, (c) => c.json({ ...SICHERHEIT, gruppen: gruppen("js", c.var.person) }));
       a.get("/api/wissen/unterlagen", zugang, (c) => {

@@ -29,6 +29,10 @@ export function tasten(eingabe, status) {
 
 export function fehlerblock(fehler, nochmals) {
   const fehlt = fehler.status === 404;
+  // Ein Buch, das auf dem Koffer nicht eingerichtet ist: Nochmals versuchen hilft nicht
+  if (fehler.status === 501) {
+    return zustandsblock({ titel: "Noch nicht angebunden", text: "Dieses Nachschlagewerk ist auf dem Koffer noch nicht eingerichtet.", fehler: true });
+  }
   return zustandsblock({
     titel: fehlt ? "Nicht gefunden" : "Laden fehlgeschlagen",
     text: fehlt ? "Diesen Inhalt gibt es hier nicht." : "Der Koffer konnte den Inhalt nicht laden.",
