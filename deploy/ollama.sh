@@ -120,8 +120,7 @@ ProtectKernelLogs=yes
 ProtectControlGroups=yes
 ProtectClock=yes
 ProtectHostname=yes
-# AF_NETLINK: llama-server fragt mit getifaddrs ab, ob 127.0.0.1 existiert, und startet sonst nicht
-RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 RestrictNamespaces=yes
 RestrictRealtime=yes
 RestrictSUIDSGID=yes
@@ -130,7 +129,8 @@ SystemCallArchitectures=native
 IPAddressDeny=any
 IPAddressAllow=localhost
 SocketBindDeny=any
-SocketBindAllow=ipv4:tcp:11434
+# Ollama startet das Rechenprogramm (llama-server) auf einem zufälligen Port von 127.0.0.1
+SocketBindAllow=ipv4:tcp:1024-65535
 UMask=0077
 
 [Install]
