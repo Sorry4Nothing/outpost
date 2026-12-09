@@ -1,8 +1,9 @@
-// Karten: Orte, Touren und Kacheln, alles lokal. Echte Karten: OUTPOST_KARTEN zeigt auf eine MBTiles-Datei.
+// Karten: Orte, Touren und Kacheln, alles lokal. Echte Karten: OUTPOST_KARTEN zeigt auf eine MBTiles-Datei (kartenPfad).
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { z } from "zod";
+import { kartenPfad } from "../anbindung.ts";
 import type { ModulBauen } from "../modul.ts";
 import { verlangt } from "../rechte.ts";
 import { ORTE, TOUREN, type SchweizMobilTour } from "./daten.ts";
@@ -46,7 +47,11 @@ const kurz = (t: SchweizMobilTour) => ({
 });
 
 export const karten: ModulBauen = (sim) => {
-  const quelle = kartenquelle(process.env.OUTPOST_KARTEN);
+  let quelle = kartenquelle(kartenPfad());
+  // Hat der Server die Karte neu geschrieben, öffnet er sie neu: Die alte Datei bliebe sonst offen (und eine erste fehlte)
+  sim.neuGeladen.karte = () => {
+    quelle = kartenquelle(kartenPfad());
+  };
 
   return {
     routen(a) {
@@ -55,6 +60,9 @@ export const karten: ModulBauen = (sim) => {
           c.body(await readFile(join(MAPLIBRE, name)), 200, { "Content-Type": `${typ}; charset=utf-8` }),
         );
       }
+
+      // Was die Karte zum Anzeigen braucht, auch im Echtbetrieb: woher die Kacheln kommen und welches Gebiet sie decken
+      a.get("/api/karten/gebiet", verlangt(sim, "koffer.zugang"), (c) => c.json({ karte: quelle.art, ...quelle.gebiet() }));
 
       a.get("/api/karten/orte", verlangt(sim, "koffer.zugang"), (c) => {
         const geladen = !!sim.status().lager;
@@ -90,7 +98,8 @@ export const karten: ModulBauen = (sim) => {
       a.get("/api/karten/tiles/:z/:x/:y", verlangt(sim, "koffer.zugang"), (c) => {
         const eingabe = kachel.safeParse(c.req.param());
         if (!eingabe.success) return c.json({ code: "EINGABE", meldung: "Ungültige Kachel" }, 400);
-        const bild = quelle.kachel(eingabe.data.z, eingabe.data.x, eingabe.data.y);
+        // Im Echtbetrieb nie Beispielkacheln: Eine nicht lesbare Datei ist dort «keine Karte»
+        const bild = sim.cevi && quelle.art === "beispiel" ? null : quelle.kachel(eingabe.data.z, eingabe.data.x, eingabe.data.y);
         if (!bild) return c.json({ code: "UNBEKANNT", meldung: "Diese Kachel gibt es nicht" }, 404);
         return c.body(bild.daten, 200, { "Content-Type": bild.typ });
       });

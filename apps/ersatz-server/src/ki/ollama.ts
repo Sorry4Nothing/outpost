@@ -1,5 +1,5 @@
 // Ollama auf demselben Rechner statt der Beispielantworten, nur wenn OUTPOST_OLLAMA gesetzt ist
-// (z. B. http://127.0.0.1:11434; Modell: OUTPOST_OLLAMA_MODELL).
+// (z. B. http://127.0.0.1:11434; Modell: OUTPOST_OLLAMA_MODELL, sonst qwen3:30b-a3b-instruct-2507-q4_K_M). deploy/ollama.sh richtet beides ein.
 import { z } from "zod";
 import type { Antwortgeber } from "./antworten.ts";
 
@@ -31,7 +31,8 @@ async function* stuecke(ziel: URL, modell: string, messages: object[], signal: A
     redirect: "error",
     signal,
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ model: modell, messages, stream: true, options: { num_predict: 600 } }),
+    // think: false für den Fall, dass ein Modell mit Denkphase gesetzt wird (qwen3:30b-a3b ignoriert es und liefert Denktext in content, darum die Instruct-Ausgabe); keep_alive: -1, das Modell bleibt geladen
+    body: JSON.stringify({ model: modell, messages, stream: true, think: false, keep_alive: -1, options: { num_predict: 600 } }),
   });
   if (!antwort.ok || !antwort.body) throw new Error(`Ollama antwortet mit ${antwort.status}`);
   const entziffern = new TextDecoder();
@@ -54,7 +55,7 @@ async function* stuecke(ziel: URL, modell: string, messages: object[], signal: A
   throw new Error("Ollama: Antwort endet zu früh");
 }
 
-export function ollama(adresse: string, modell = "llama3.2"): Antwortgeber {
+export function ollama(adresse: string, modell = "qwen3:30b-a3b-instruct-2507-q4_K_M"): Antwortgeber {
   const ziel = ollamaAdresse(adresse);
   return (frage, bisher, signal) => {
     const messages = [

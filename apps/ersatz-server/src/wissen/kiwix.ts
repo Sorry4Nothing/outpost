@@ -1,10 +1,10 @@
-// Beispielartikel für Cevi-Wiki und Wikipedia.
-// Anschlussstelle für kiwix-serve: artikel() holt dann die Seite dort und zerlegt sie in dieselbe Form
+// Beispielartikel für Cevi-Wiki und Wikipedia (Simulation) und die gemeinsamen Typen.
+// Die echten Artikel holt kiwix-echt.ts aus kiwix-serve und zerlegt sie in dieselbe Form
 // (Abschnitte, Absätze aus Textstücken mit optionalem Ziel). Fremdes HTML erreicht die Oberfläche nie.
 
 export type Buch = "wiki" | "wikipedia";
 
-const slug = (titel: string) =>
+export const slug = (titel: string) =>
   titel
     .toLowerCase()
     .replaceAll("ä", "ae")
@@ -48,6 +48,8 @@ const voll = (k: Kategorie) => k.seiten.length > 0;
 
 export function wikiUebersicht() {
   return {
+    stand: "Beispieldaten statt wiki.cevi.ch",
+    lizenz: "Beispieltexte, nicht aus dem Cevi-Wiki.",
     artikel: KATEGORIEN.reduce((n, k) => n + k.seiten.length, 0),
     bereiche: BEREICHE.map((titel) => ({
       id: slug(titel),
@@ -70,7 +72,8 @@ export function wikiKategorie(id: string) {
 }
 
 export const WIKIPEDIA = {
-  stand: "Beispieldaten",
+  stand: "Beispieldaten statt der deutschen Wikipedia",
+  lizenz: "Beispieltexte, nicht aus Wikipedia.",
   themen: [
     { id: "pflanzen", titel: "Pflanzen", text: "Bäume, Kräuter, giftig", artikel: seiten("Bärlauch", "Rotbuche", "Brennnessel") },
     { id: "pilze", titel: "Pilze", text: "essbar oder giftig", artikel: seiten("Fliegenpilz", "Steinpilz") },
@@ -80,8 +83,8 @@ export const WIKIPEDIA = {
   ],
 };
 
-type Stueck = { text: string; ziel?: string };
-type Abschnitt = { titel: string | null; ebene: number; absaetze: Stueck[][] };
+export type Stueck = { text: string; ziel?: string };
+export type Abschnitt = { titel: string | null; ebene: number; absaetze: Stueck[][] };
 
 const abschnitt = (titel: string | null, ebene: number, ...absaetze: Stueck[][]): Abschnitt => ({ titel, ebene, absaetze });
 const text = (t: string): Stueck[] => [{ text: t }];
@@ -97,6 +100,8 @@ export type Artikel = {
   bild: boolean;
   fakten: { name: string; wert: string }[];
   verwandt: { titel: string; ziel: string }[];
+  // Herkunft und Lizenz, für die Fusszeile
+  quelle: string;
 };
 
 function wikiArtikel(id: string): Artikel | null {
@@ -121,6 +126,7 @@ function wikiArtikel(id: string): Artikel | null {
       .filter((s) => s.id !== id)
       .slice(0, 2)
       .map((s) => ({ titel: s.titel, ziel: `/wissen/wiki/artikel/${s.id}` })),
+    quelle: "Beispielartikel, nicht aus dem Cevi-Wiki",
   };
 }
 
@@ -152,6 +158,7 @@ function wikipediaArtikel(id: string): Artikel | null {
     bild: true,
     fakten: ["Klasse", "Ordnung", "Familie", "Gattung"].map((name) => ({ name, wert: "Beispielangabe" })),
     verwandt: [],
+    quelle: "Beispielartikel · später Text aus Wikipedia, Lizenz CC BY-SA 4.0, Autorinnen und Autoren in der Versionsgeschichte",
   };
 }
 

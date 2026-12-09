@@ -2,6 +2,7 @@
 import { el } from "../../dom.js";
 import { chip, knopf } from "../../komponenten.js";
 import { gehe } from "../../router.js";
+import { nichtAngebunden } from "../../seiten/nicht-angebunden.js";
 import { dokument, sicherheit, unterlagen } from "./dokumente.js";
 import { ersteHilfe } from "./erste-hilfe.js";
 import { abschnitt, rahmen, suche } from "./gemeinsam.js";
@@ -19,8 +20,14 @@ const SEITEN = {
   suche: suchseite,
 };
 
+// Echtbetrieb: Welche Unterseite welchen Schlüssel aus apps/ersatz-server/src/anbindung.ts braucht. Erste Hilfe, Medikamente und Suche haben keinen: Sie antworten selbst
+const SCHLUESSEL = { wiki: "wissenKiwix", wikipedia: "wissenKiwix", js: "nachschlagen", unterlagen: "nachschlagen", dokument: "nachschlagen" };
+
 function wissen(zustand, [was, ...teile]) {
-  return Object.hasOwn(SEITEN, was ?? "") ? SEITEN[was](zustand, teile) : uebersicht(zustand);
+  if (!Object.hasOwn(SEITEN, was ?? "")) return uebersicht(zustand);
+  const schluessel = SCHLUESSEL[was];
+  if (schluessel && zustand.status?.offen?.includes(schluessel)) return nichtAngebunden(zustand, schluessel, "/wissen");
+  return SEITEN[was](zustand, teile);
 }
 
 const BEREICHE = {
@@ -64,8 +71,8 @@ function uebersicht(zustand) {
       el(
         "div",
         { class: "wissen-karten wissen-zwei" },
-        karte("erste-hilfe", "Erste Hilfe", "Blutung, Verbrennung, Bewusstlosigkeit, Zecke, Allergie", "eigene Anleitungen, Schritt für Schritt", "wissen-gefahr"),
-        karte("medikamente", "Medikamente", "Wirkstoffe, Dosierung, Nebenwirkungen", "Swissmedic-Arzneimittelinformation, wie im Kompendium"),
+        karte("erste-hilfe", "Erste Hilfe", "Blutung, Verbrennung, Bewusstlosigkeit, Allergie", "nach Samariter Schweiz, Schritt für Schritt", "wissen-gefahr"),
+        karte("medikamente", "Medikamente", "Wirkstoffe, Dosierung, Nebenwirkungen", "Swissmedic-Arzneimittelinformation, rezeptfreie Mittel"),
       ),
     ),
     abschnitt(
@@ -73,7 +80,7 @@ function uebersicht(zustand) {
       el(
         "div",
         { class: "wissen-karten wissen-drei" },
-        karte("wiki", "Cevi-Wiki", "Knoten, Pioniertechnik, Orientierung, Spiele", "wiki.cevi.ch, beim Lager holen aktualisiert"),
+        karte("wiki", "Cevi-Wiki", "Knoten, Pioniertechnik, Orientierung, Spiele", "wiki.cevi.ch, als Kopie auf dem Koffer"),
         karte("js", "J+S und Sicherheit", "Lagersport/Trekking, 3×3, Sicherheitsbereiche", "BASPO, Cevi Schweiz"),
         karte("unterlagen", "Unterlagen zum Lager", "Lagerdossier, Sicherheitskonzept, Notfallplan", "aus Cevi OS"),
       ),

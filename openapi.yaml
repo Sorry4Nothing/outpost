@@ -113,6 +113,26 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Fehler" }
+  /api/lager-holen/taste:
+    post:
+      summary: Ersatz für die Sync-Taste, bis sie eingebaut ist; beendet die Sitzung
+      x-recht: entwickler
+      responses:
+        "200":
+          description: Gedrückt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Angenommen" }
+        "401":
+          description: Niemand angemeldet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "403":
+          description: Recht fehlt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
   /api/system/herunterfahren:
     post:
       summary: Koffer herunterfahren (steht auch auf dem Sperrbildschirm)
@@ -128,13 +148,17 @@ components:
     Status:
       type: object
       additionalProperties: false
-      required: [netz, tastatur, schwarzNach, eingeschaltet, lager, ereignis, finger, sensor]
+      required: [netz, tastatur, schwarzNach, eingeschaltet, lager, offen, ereignis, finger, sensor]
       properties:
         netz: { type: string, enum: [kabel, wlan, keins] }
         tastatur: { type: boolean, description: Eine Tastatur ist angeschlossen. Sonst zeigt die Oberfläche eine eigene. }
         schwarzNach: { type: integer, minimum: 1, description: Sekunden ohne Eingabe, bis der Bildschirm schwarz wird. }
         eingeschaltet: { type: boolean }
         finger: { type: boolean, description: Auf dem Sensor liegt ein noch nicht gelesener Finger. }
+        offen:
+          type: array
+          description: "Echtbetrieb: Bereiche ohne echte Daten; ihre Routen antworten mit 501 (NICHT_ANGEBUNDEN). Sonst leer."
+          items: { type: string }
         sensor:
           description: "Rückmeldung zur Berührung: «liest», solange der Sensor liest; «zu_kurz», wenn der Finger zu früh weg war."
           oneOf:

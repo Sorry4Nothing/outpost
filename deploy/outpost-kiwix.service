@@ -1,0 +1,48 @@
+[Unit]
+Description=Outpost Wissen: kiwix-serve für Wikipedia und Cevi-Wiki (nur 127.0.0.1)
+Before=outpost-server.service
+# Ohne ZIM-Datei gibt es nichts zu starten (deploy/kiwix.sh legt sie an)
+ConditionPathExistsGlob=/opt/outpost/daten/zim/*.zim
+
+[Service]
+User=kiwix
+Group=kiwix
+# Die Shell löst das Sternchen auf: Jede ZIM-Datei im Ordner wird ausgeliefert, Name der Datei = Name des Buches
+ExecStart=/bin/sh -c 'exec /opt/outpost/kiwix/kiwix-serve -i 127.0.0.1 -p 8081 -b /opt/outpost/daten/zim/*.zim'
+Restart=on-failure
+RestartSec=2
+
+# Liest nur die ZIM-Dateien, schreibt nirgends, hört nur auf 127.0.0.1:8081, keine Rechte
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+InaccessiblePaths=-/var/lib/outpost -/etc/outpost
+ReadOnlyPaths=/opt/outpost/daten/zim
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+# AF_NETLINK: kiwix-serve fragt mit getifaddrs ab, ob 127.0.0.1 existiert, und startet sonst nicht
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+IPAddressDeny=any
+IPAddressAllow=localhost
+SocketBindDeny=any
+SocketBindAllow=ipv4:tcp:8081
+UMask=0077
+# Kein MemoryDenyWriteExecute und kein Filter für @resources: Auf dem Koffer nicht ausprobiert
+
+[Install]
+WantedBy=multi-user.target

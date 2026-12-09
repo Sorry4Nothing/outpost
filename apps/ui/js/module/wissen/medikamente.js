@@ -16,7 +16,7 @@ function uebersicht(zustand) {
   const r = rahmen(zustand, { titel: "Medikamente", klasse: "wissen" });
   const zuletzt = el("div");
   const abgaben = el("div");
-  const gesundheit = darf(zustand.person, "gesundheit.lesen");
+  const gesundheit = darf(zustand.person, "gesundheit.lesen") && !zustand.status?.offen?.includes("abgaben");
   const ruhe = el(
     "div",
     { class: "wissen-spalten wissen-zwei" },
@@ -26,8 +26,8 @@ function uebersicht(zustand) {
   r.main.append(
     ...suche({
       bereich: "medikamente",
-      name: "Name oder Wirkstoff, z. B. Beispiramol",
-      unter: "Beispieldaten mit erfundenen Namen · später die Texte von Swissmedic, Stand beim Lager holen",
+      name: "Name oder Wirkstoff, z. B. Ibuprofen",
+      unter: "Rezeptfreie Arzneimittel aus der Swissmedic-Arzneimittelinformation (AIPS) · ersetzt keine ärztliche Beratung",
       status: zustand.status,
       ruhe,
     }).filter(Boolean),
@@ -61,7 +61,7 @@ function uebersicht(zustand) {
 
 function detail(zustand, id) {
   const r = rahmen(zustand, { titel: "Medikamente", zurueck: "/wissen/medikamente", klasse: "wissen wissen-ganz" });
-  const gesundheit = darf(zustand.person, "gesundheit.lesen");
+  const gesundheit = darf(zustand.person, "gesundheit.lesen") && !zustand.status?.offen?.includes("abgaben");
 
   laden(r.main, `/api/wissen/medikamente/${encodeURIComponent(id)}`, (m) => {
     const texte = el("div", { class: "wissen-texte" });
@@ -72,9 +72,10 @@ function detail(zustand, id) {
         ...teile.map((a) =>
           el("section", { class: a.warnung ? "wissen-gefahr" : undefined }, el("h3", {}, a.titel), el("p", {}, a.text)),
         ),
-        el("p", { class: "wissen-fuss" }, `Platzhalter · ${m.stand}`),
+        el("p", { class: "wissen-fuss" }, `${m.stand} · ersetzt keine ärztliche Beratung`),
       );
     };
+    // Ohne Fachinformation gibt es nichts umzuschalten
     const fach = chip("Ganzer Text für Fachpersonen", {
       onclick: () => {
         const an = fach.getAttribute("aria-pressed") !== "true";
@@ -82,6 +83,7 @@ function detail(zustand, id) {
         zeigen(an ? m.fachtext : m.abschnitte);
       },
     });
+    fach.hidden = !m.fachtext.length;
     zeigen(m.abschnitte);
 
     const abgaben = el("div", { class: "wissen-liste" });
@@ -106,7 +108,7 @@ function detail(zustand, id) {
       el(
         "div",
         { class: "wissen-titelband" },
-        el("div", {}, el("h2", { class: "titel" }, m.name), el("p", { class: "gedaempft" }, `Wirkstoff ${m.wirkstoff} · ${m.abgabe}`)),
+        el("div", {}, el("h2", { class: "titel" }, m.name), el("p", { class: "gedaempft" }, [m.wirkstoff && `Wirkstoff ${m.wirkstoff}`, m.abgabe].filter(Boolean).join(" · "))),
         fach,
       ),
       el(
@@ -186,7 +188,7 @@ function abgabe({ status, person }, medikament, gespeichert) {
         "div",
         { class: "feld wissen-breit" },
         el("span", { class: "feld-name" }, "Medikament"),
-        el("p", { class: "wissen-fest" }, `${medikament.name} · ${medikament.wirkstoff}`),
+        el("p", { class: "wissen-fest" }, [medikament.name, medikament.wirkstoff].filter(Boolean).join(" · ")),
       ),
       menge,
       zeit,

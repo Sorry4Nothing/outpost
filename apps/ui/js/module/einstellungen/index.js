@@ -5,6 +5,7 @@ import { el, symbol } from "../../dom.js";
 import { knopf, kopfzeile, uhrzeit, wlanKnopfText } from "../../komponenten.js";
 import { darf } from "../../rechte.js";
 import { gehe } from "../../router.js";
+import { fehltText } from "../../seiten/nicht-angebunden.js";
 import { finger } from "./finger.js";
 import { system } from "./system.js";
 import { laden, reihe } from "./teile.js";
@@ -21,7 +22,8 @@ const ABSCHNITTE = [
 function einstellungen(zustand, [gewollt]) {
   const { status, person } = zustand;
   const erlaubt = ABSCHNITTE.filter((a) => !a.recht || darf(person, a.recht));
-  const gesperrt = (a) => a.brauchtLager && !status?.lager;
+  // Im Echtbetrieb steht unter «Lager» auch ohne Lager der Knopf zum Holen
+  const gesperrt = (a) => a.brauchtLager && !status?.lager && !(a.id === "lager" && status?.offen?.length);
   // Ohne Recht oder ohne Lager gilt der erste Abschnitt; durchsetzen muss es ohnehin der Server
   const hier = erlaubt.find((a) => a.id === gewollt && !gesperrt(a)) ?? erlaubt[0];
 
@@ -45,7 +47,10 @@ function einstellungen(zustand, [gewollt]) {
     titel.focus();
   }
 
-  const abschnitt = hier.bauen(zustand, vollbild);
+  const fehlt = status?.offen?.includes(hier.id);
+  const abschnitt = fehlt
+    ? { elemente: [el("h2", { class: "titel" }, hier.titel), fehltText(FEHLT[hier.id])] }
+    : hier.bauen(zustand, vollbild);
   const seite = el(
     "main",
     { class: "seite einstellungen" },
@@ -73,6 +78,12 @@ function einstellungen(zustand, [gewollt]) {
   return { elemente: [kopf, seite, voll], nachfuehren: (z) => abschnitt.nachfuehren?.(z) };
 }
 
+// Echtbetrieb: Abschnitte, die noch keine echten Daten haben
+const FEHLT = {
+  handys: "Handys gleichen noch nicht mit dem Koffer ab.",
+  system: "Angaben zum System, Neustart und Update sind noch nicht gebaut.",
+};
+
 // Bildschirm 38
 function netz({ status }) {
   let stand = status?.netz;
@@ -99,7 +110,8 @@ function netz({ status }) {
   }
   verbindungZeigen();
 
-  laden(koffer, "/api/netz/ap", (ap) =>
+  if (status?.offen?.includes("ap")) koffer.append(fehltText("Name und Passwort des Koffer-WLANs stehen noch nicht hier."));
+  else laden(koffer, "/api/netz/ap", (ap) =>
     el(
       "div",
       { class: "einstellungen-ap" },
@@ -177,7 +189,8 @@ function handys() {
 }
 
 // Bildschirm 43; die Rückgabe selbst gehört zum Modul «rueckgabe»
-function lagerAbschnitt({ person }) {
+function lagerAbschnitt({ status, person }) {
+  if (status?.offen?.length) return lagerEcht(status, person);
   const inhalt = el("div");
   laden(inhalt, "/api/einstellungen/lager", ({ lager }) => {
     if (!lager) return el("p", {}, "Kein Lager geladen.");
@@ -200,6 +213,28 @@ function lagerAbschnitt({ person }) {
     );
   });
   return { elemente: [el("h2", { class: "titel" }, "Lager"), inhalt] };
+}
+
+// Echtbetrieb: was wirklich auf dem Koffer ist, und der Ersatz für die Sync-Taste
+function lagerEcht({ lager }, person) {
+  const holen = () => anfrage("POST", "/api/lager-holen/taste").catch(() => {});
+  return {
+    elemente: [
+      el("h2", { class: "titel" }, "Lager"),
+      el(
+        "dl",
+        {},
+        reihe("Lager", lager ? `${lager.name} · Tag ${lager.tag} von ${lager.tage}` : "Kein Lager geladen"),
+        darf(person, "entwickler") &&
+          reihe(
+            lager ? "Wechseln" : "Holen",
+            "Ersatz für die Sync-Taste, bis sie eingebaut ist. Du wirst dabei abgemeldet.",
+            knopf(lager ? "Lager verwerfen" : "Lager holen", { art: "primaer", klein: true, onclick: holen }),
+          ),
+        reihe("Zurückgeben", "Noch nicht angebunden: Cevi OS nimmt vom Koffer noch nichts zurück."),
+      ),
+    ],
+  };
 }
 
 export default { seiten: { "/einstellungen": einstellungen } };

@@ -22,7 +22,7 @@ export const notfall: ModulBauen = (sim) => {
 
     routen(a) {
       a.get("/api/lager/notfall", verlangt(sim, "koffer.zugang"), (c) =>
-        c.json(sim.status().lager ? NOTFALL : { adresse: null, kontakte: [] }),
+        c.json(sim.status().lager && !sim.offen.length ? NOTFALL : { adresse: null, kontakte: [] }),
       );
 
       a.get("/api/lager/notfallblatt", verlangt(sim, "gesundheit.lesen"), (c) => {

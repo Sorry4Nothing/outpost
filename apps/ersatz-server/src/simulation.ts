@@ -1,4 +1,7 @@
 // Alles, was die Hardware und das Backend vorgeben würden, im Arbeitsspeicher
+import { kartendatei, OFFEN } from "./anbindung.ts";
+import type { Cevi } from "./cevi.ts";
+import { lagerHolenEcht } from "./lager-holen/echt.ts";
 import type { Router } from "./netz/router.ts";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -7,6 +10,8 @@ import type { Modul } from "./modul.ts";
 import { MODULE } from "./module.ts";
 import { WLANS } from "./netz/daten.ts";
 import { personenSpeicher, type Speicher } from "./personen.ts";
+import type { Auffrischung } from "./lager-holen/auffrischen.ts";
+import type { Kiwix } from "./wissen/kiwix-echt.ts";
 import type { Sensor } from "./sensor/treiber.ts";
 import { type Ich, type ImLager, rechteVon } from "./rechte.ts";
 
@@ -48,9 +53,15 @@ export type Umgebung = {
   netz?: () => "kabel" | "wlan" | "keins";
   // Auf dem Koffer: Der Reise-Router sucht und verbindet die WLANs
   router?: Router;
+  // Echtbetrieb: Lager und Rollen kommen aus Cevi OS statt aus den Beispieldaten
+  cevi?: Cevi;
+  // Wikipedia und Cevi-Wiki aus kiwix-serve; ohne bleiben die Beispielartikel (Simulation) oder «Noch nicht angebunden»
+  kiwix?: Kiwix;
+  // Echtbetrieb: Was «Lager holen» ausser den Mitgliedern auffrischt (Karte, Medikamente, Wikipedia-Stand)
+  auffrischen?: Auffrischung[];
 };
 
-export function simulation({ personen = mitBeispielen(personenSpeicher()), abgleich, netz: netzEcht, router }: Umgebung = {}) {
+export function simulation({ personen = mitBeispielen(personenSpeicher()), abgleich, netz: netzEcht, router, cevi, kiwix, auffrischen }: Umgebung = {}) {
   const module: (Modul & { name: string })[] = [];
   const s = {
     kabel: false,
@@ -59,7 +70,7 @@ export function simulation({ personen = mitBeispielen(personenSpeicher()), abgle
     abmeldenNach: 300,
     schwarzNach: 600,
     eingeschaltet: true,
-    lager: LAGER as typeof LAGER | null,
+    lager: (cevi ? null : LAGER) as typeof LAGER | null,
     ereignis: null as { nr: number; art: "sync" } | null,
     fehler: false,
   };
@@ -87,7 +98,9 @@ export function simulation({ personen = mitBeispielen(personenSpeicher()), abgle
   const ich = (id: string): Ich | null => {
     const p = personen.finden(id);
     if (!p) return null;
-    const imLager = s.lager ? MITGLIEDER.get(id) : undefined;
+    let imLager: ImLager | undefined;
+    if (cevi) imLager = personen.lager()?.mitglieder.find((m) => m.personId === id);
+    else if (s.lager) imLager = MITGLIEDER.get(id);
     const rechte = rechteVon(p.entwickler, imLager);
     if (!rechte.includes("koffer.zugang")) return null;
     const rolle = p.entwickler ? "entwickler" : imLager?.rolle === "lagerleitung" ? "lagerleitung" : "mitglied";
@@ -96,9 +109,22 @@ export function simulation({ personen = mitBeispielen(personenSpeicher()), abgle
     return { id, name: p.ceviName ?? p.name, funktion, rolle, rechte };
   };
 
+  // Im Echtbetrieb steht das Lager in der Datenbank; der Lagertag ergibt sich aus dem Datum
+  const lagerJetzt = (): typeof LAGER | null => {
+    if (!cevi) return s.lager;
+    const l = personen.lager();
+    if (!l) return null;
+    const tagNr = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
+    const tage = tagNr(l.bis) - tagNr(l.von) + 1;
+    const heute = tagNr(new Date().toLocaleDateString("sv-SE"));
+    const tag = Math.min(Math.max(heute - tagNr(l.von) + 1, 1), tage);
+    return { name: l.titel, tag, tage, teilnehmende: 0, synchronisiert: l.geholt };
+  };
+
   // Fällt das Lager weg, löschen die Module ihre Lagerdaten
   const setzeLager = (lager: typeof LAGER | null) => {
     s.lager = lager;
+    if (!lager && cevi) personen.lagerSpeichern(null);
     if (!lager) for (const m of module) m.lagerWeg?.();
   };
   // Liest den Sensor und verbraucht den Finger; null, wenn keiner aufliegt. Der Sensor kennt nur erfasste
@@ -110,10 +136,28 @@ export function simulation({ personen = mitBeispielen(personenSpeicher()), abgle
     return { person: p?.finger ? p : undefined };
   };
 
+  // Was noch keine echten Daten hat; in der Simulation nichts. Angebunden sind: Wikipedia/Cevi-Wiki (Kiwix), KI (OUTPOST_OLLAMA), Kacheln (Kartendatei)
+  const offenBerechnen = () =>
+    cevi
+      ? Object.keys(OFFEN).filter(
+          (k) => !((k === "wissenKiwix" && kiwix) || (k === "ki" && process.env.OUTPOST_OLLAMA) || (k === "karten" && kartendatei())),
+        )
+      : [];
+
   const kern = {
     module,
     personen,
     ich,
+    cevi,
+    offen: offenBerechnen(),
+    kiwix,
+    auffrischen,
+    // Module tragen hier ein, wie sie eine vom Server neu geschriebene Datei neu öffnen («karte», «medikamente»)
+    neuGeladen: {} as Record<string, () => void>,
+    nachgeladen(id: string) {
+      kern.offen = offenBerechnen();
+      kern.neuGeladen[id]?.();
+    },
     // Der echte Fingerabdrucksensor, solange er verbunden ist
     sensor: null as Sensor | null,
     setzeLager,
@@ -129,7 +173,8 @@ export function simulation({ personen = mitBeispielen(personenSpeicher()), abgle
       tastatur: s.tastatur,
       schwarzNach: s.schwarzNach,
       eingeschaltet: s.eingeschaltet,
-      lager: s.lager,
+      lager: lagerJetzt(),
+      offen: kern.offen,
       ereignis: s.ereignis,
       finger: fingerLiegt(),
       sensor: beruehrung && Date.now() < beruehrung.bis ? beruehrung.art : null,
@@ -235,6 +280,6 @@ export function simulation({ personen = mitBeispielen(personenSpeicher()), abgle
       if (a.art === "finger") finger = { person: a.person, bis: Date.now() + FINGER_MS };
     },
   };
-  module.push(...Object.entries(MODULE).map(([name, bauen]) => ({ name, ...bauen(kern) })));
+  module.push(...Object.entries(cevi ? { ...MODULE, "lager-holen": lagerHolenEcht } : MODULE).map(([name, bauen]) => ({ name, ...bauen(kern) })));
   return kern;
 }

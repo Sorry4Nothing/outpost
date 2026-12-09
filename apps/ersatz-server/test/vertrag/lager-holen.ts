@@ -15,6 +15,7 @@ const start: Fall["vorher"] = async (sim, a) => {
 };
 
 export default {
+  "POST /api/lager-holen/taste": {},
   "GET /api/lager-holen/auswahl": { vorher: bereit },
   "POST /api/lager-holen/start": { body, vorher: bereit },
   "POST /api/lager-holen/ecamp-anmeldung": { body: { programm: true }, vorher: start },
