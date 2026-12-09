@@ -164,6 +164,23 @@ Bilder, Tabellen der Wikipedia (Infoboxen, Navigationsleisten) und Einzelnachwei
 
 Danach `sudo systemctl restart outpost-server outpost-kiosk`.
 
+## Karte des Lagergebiets (swisstopo)
+
+Im Echtbetrieb (Cevi OS eingetragen) zeigt «Karten» die Pixelkarte der swisstopo aus einer lokalen MBTiles-Datei, im Lager ganz ohne Internet. Die Kacheln holst du vorher, einmal je Lagerort:
+
+```
+sudo sh ~/outpost-paket/karten.sh "<Ort>" [Radius_km] [maxzoom]
+sudo sh ~/outpost-paket/karten.sh "<Ort>" 10 16      # Standard: 20 x 20 km, Zoom 10 bis 16
+```
+
+- Das Skript sucht den Ort über die Ortssuche von geo.admin.ch (ein Aufruf), holt die Kacheln der Reihe nach (höchstens 5 pro Sekunde, kein paralleler Abruf) und schreibt `/opt/outpost/daten/karte.mbtiles` erst unter `.part`, dann umbenannt. Statt des Orts geht auch `"47.05,8.31"`.
+- Vorab steht die Zahl der Kacheln mit geschätzter Grösse; 5 Sekunden Zeit zum Abbrechen (Strg+C). Standard: rund 3200 Kacheln, 80 MB, etwa 11 Minuten. Zoom 17 braucht rund das Vierfache. Mehr als 20 000 Kacheln lehnt das Skript ab.
+- Bei zweimal 429 oder 403 oder fünf Fehlern hintereinander bricht es ab; die alte Karte bleibt. Wiederholt wird nichts im Sturm.
+- Es trägt `OUTPOST_KARTEN=/opt/outpost/daten/karte.mbtiles` in `/etc/outpost/server.env` ein (vorher gesichert als `server.env.vor-karten-<Zeit>`, Datei `root:root`, `600`) und startet `outpost-server` neu. `/opt/outpost/daten` überlebt Updates.
+- Frei geschaltet sind damit `/api/karten/tiles` und `/api/karten/gebiet`. Orte und Touren bleiben «Noch nicht angebunden»; die Karte zeigt das geholte Gebiet und «© swisstopo».
+- Die Quellenangabe «© swisstopo» ist Pflicht (Nutzungsbedingungen der swisstopo). Die Bedingungen sagen nichts zur Offline-Speicherung von Kacheln; darum nur ein kleines Gebiet, gedrosselt und mit einem allgemeinen User-Agent ohne Personendaten.
+- Prüfen: im Kiosk «Karten» öffnen. Die Kacheln liefert der Server nur an angemeldete Personen.
+
 ## Fingerabdrucksensor
 
 Waveshare UART Fingerprint Sensor (D) an einem Raspberry Pi Pico H, 19200 Baud:
@@ -260,6 +277,7 @@ Die Karte ist ohne Grafikkarte immer träge: WebGL läuft dann ganz auf dem Proz
 ## Offen
 
 - **Karte (WebGL) in der VM:** Ohne Grafikkarte zeichnet Chromium WebGL nur mit `--enable-unsafe-swiftshader`. Das Skript setzt den Schalter, wenn es eine VM erkennt; auf echter Hardware nicht. Auf der VM prüfen: «Karten» zeigt die Beispielkarte.
+- **Karte (swisstopo):** Das Skript ist mit einem Abrufstub und einer echten Probekachel geprüft, aber nicht auf dem Koffer. Dort einmal `karten.sh` mit einem kleinen Radius (2 km) laufen lassen und «Karten» öffnen.
 - **Skalierung:** Mit cage und Chromium im Debian-13-Container geprüft, auf der VM und dem OLED noch nicht.
 - **Touch:** Die VM hat keinen Touchbildschirm. Touch ist nur nachgestellt geprüft.
 - **Router-API, BIOS «Start bei Strom», KI-Tempo:** erst mit der Hardware. `ollama.sh` gibt das Tempo bei der Probefrage aus.
