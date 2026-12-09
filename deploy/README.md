@@ -161,7 +161,7 @@ Bilder, Tabellen der Wikipedia (Infoboxen, Navigationsleisten) und Einzelnachwei
 | Datei | Inhalt |
 |---|---|
 | `/etc/outpost/server.env` | optional: `OUTPOST_AIPS_BEDINGUNGEN=akzeptiert` (nur nach Lesen der Bedingungen, siehe «Daten beim Lager holen auffrischen»), `OUTPOST_KARTEN=/opt/outpost/daten/karte.mbtiles`, `OUTPOST_MEDIKAMENTE=/opt/outpost/daten/medikamente.db`, `OUTPOST_OLLAMA=http://127.0.0.1:11434`, `OUTPOST_OLLAMA_MODELL=…` (beides setzt `ollama.sh`, siehe «KI (Ollama)»); Wissen (setzt `kiwix.sh`): `OUTPOST_KIWIX=http://127.0.0.1:8081`, `OUTPOST_KIWIX_WIKIPEDIA=<ZIM-Name>`, `OUTPOST_KIWIX_WIKI=<ZIM-Name>` |
-| `/etc/outpost/kiosk.env` | `OUTPOST_CHROMIUM=…`, zusätzliche Chromium-Schalter; `OUTPOST_SKALIERUNG=…`, fester Faktor. Wird nur beim ersten Mal angelegt |
+| `/etc/outpost/kiosk.env` | `OUTPOST_CHROMIUM=…`, zusätzliche Chromium-Schalter; `OUTPOST_SKALIERUNG=…`, fester Faktor; `XKB_DEFAULT_LAYOUT=…`, Tastaturlayout (Standard `ch`, Schweiz; z. B. `us`, `de`). Wird nur beim ersten Mal angelegt |
 
 Danach `sudo systemctl restart outpost-server outpost-kiosk`.
 

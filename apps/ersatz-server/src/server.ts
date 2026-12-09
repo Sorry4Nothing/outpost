@@ -3,6 +3,7 @@ import { serve } from "@hono/node-server";
 import { app } from "./app.ts";
 import { mitBeispielen } from "./beispiellager.ts";
 import { ceviZugang } from "./cevi.ts";
+import { vorwaermen } from "./ki/ollama.ts";
 import { auffrischungen } from "./lager-holen/auffrischen.ts";
 import { netzArt } from "./netz/echt.ts";
 import { routerVerbindung } from "./netz/router.ts";
@@ -59,6 +60,11 @@ const sim = simulation({
   kiwix,
   auffrischen: echt ? auffrischungen() : undefined,
 });
+
+// Das Modell der KI laden, bevor die erste Frage kommt
+if (process.env.OUTPOST_OLLAMA) {
+  void vorwaermen(process.env.OUTPOST_OLLAMA, process.env.OUTPOST_OLLAMA_MODELL).then((ok) => console.log(`KI: Modell ${ok ? "geladen" : "nicht vorgewärmt"}`));
+}
 
 // Der Pico kann später auftauchen oder neu eingesteckt werden
 const GERAET = process.env.OUTPOST_SENSOR ?? "/dev/outpost-sensor";

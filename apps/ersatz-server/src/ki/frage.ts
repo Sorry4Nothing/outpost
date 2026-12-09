@@ -15,6 +15,17 @@ const LAGER = /^(lager|person|teilnehm|leit|team|rolle|sanit|programm|heute|morg
 
 const klein = (text: string) => text.toLocaleLowerCase("de-CH");
 
+// Reine Zahlenfrage zu den Personen («Wie viele Personen sind im Lager?»): Das beantwortet der Server ohne Modell,
+// schneller und ohne dass ein Modell die Zahl falsch liest. Kommt ein weiteres Thema vor, fragt das Modell.
+const PERSONENWORT = /^(person|leute|mensch|kind|jugendlich|teilnehm|leit|team|mitglied|sanit)/;
+const FUELLWORT = /^(wieviele|anzahl|zahl|lager|koffer|outpost|jetzt|aktuell|insgesamt|total|gesamt|zusammen|genau|eigentlich|momentan|derzeit|heute)/;
+export function istZahlfrage(frage: string) {
+  // Wer nach Namen oder Rollen fragt, bekommt sie vom Modell, nach den Rechten
+  if (!/wie\s?viele|anzahl|\bzahl\b/i.test(frage) || GESUNDHEIT.test(frage) || /\b(wer|wen|wem|welche[rsmn]?|namen?|rolle[n]?)\b/i.test(frage)) return false;
+  const rest = woerter(frage);
+  return rest.some((w) => PERSONENWORT.test(w)) && rest.every((w) => PERSONENWORT.test(w) || FUELLWORT.test(w));
+}
+
 // Wörter der Frage, ohne Füllwörter
 export function woerter(frage: string): string[] {
   const alle = klein(frage).match(/[\p{L}\d][\p{L}\d-]{2,}/gu) ?? [];

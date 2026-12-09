@@ -6,7 +6,8 @@ export type Quelle = { titel: string; pfad: string };
 // Ein Stück Wissen aus einem Modul. Ohne Text zählt nur die Quelle.
 export type Auszug = { text: string; quelle?: Quelle };
 // Was das Modell zusätzlich zur Frage bekommt, nach den Rechten der fragenden Person
-export type Kontext = { lager: string; ausschnitte: string; quellen: Quelle[] };
+// «direkt»: Die Antwort steht schon fest, das Modell wird nicht gefragt
+export type Kontext = { lager: string; ausschnitte: string; quellen: Quelle[]; direkt?: string };
 // «messwerte»: Zeiten und Zahlen aus der Antwort des Modells, der Server schreibt sie ins Log (nie Frage oder Antwort)
 export type Antwort = { quellen: Quelle[]; teile: AsyncIterable<string>; messwerte?: Record<string, number> };
 export type Antwortgeber = (
@@ -55,7 +56,7 @@ const BEISPIELE: Beispiel[] = [
 const SONST = "Dazu finde ich nichts im Koffer. Frag zum Beispiel: «Wer hat heute Nachtwache?»";
 
 // Wort für Wort, damit sich die Oberfläche wie bei einem Modell verhält
-async function* woerter(text: string, signal: AbortSignal) {
+export async function* woerter(text: string, signal: AbortSignal) {
   for (const wort of text.split(/(?<= )/)) {
     await warte(40, undefined, { signal });
     yield wort;
