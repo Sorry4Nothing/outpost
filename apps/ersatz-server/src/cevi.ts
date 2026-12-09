@@ -17,7 +17,27 @@ export async function ceviHolen(url: string, schluessel: string, pfad: string, h
 }
 
 const tag = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-const lager = z.array(z.object({ id: z.string().min(1).max(40), titel: z.string().min(1).max(200), von: tag, bis: tag })).max(200);
+// Freier Text aus Cevi OS, nie vertrauenswürdig: Steuerzeichen weg, gekürzt; was nicht passt, gilt als fehlend
+const text = (max: number) =>
+  z
+    .string()
+    // eslint-disable-next-line no-control-regex
+    .transform((s) => s.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max) || null)
+    .nullish()
+    .catch(null);
+const lager = z
+  .array(
+    z.object({
+      id: z.string().min(1).max(40),
+      titel: z.string().min(1).max(200),
+      von: tag,
+      bis: tag,
+      // Lagerort und Adresse liefert Cevi OS demnächst; bis dahin fehlen sie
+      ort: text(100),
+      adresse: text(200),
+    }),
+  )
+  .max(200);
 const mitglieder = z
   .array(
     z.object({

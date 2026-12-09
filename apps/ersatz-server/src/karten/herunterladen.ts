@@ -1,8 +1,8 @@
 // Kacheln der Landeskarte (swisstopo, Pixelkarte farbig) für das Lagergebiet in eine MBTiles-Datei holen.
 // Läuft vor dem Lager mit Internet, im Lager braucht der Koffer es nicht mehr: deploy/karten.sh ruft es auf.
 //   node herunterladen.ts "<Ort>" [Radius_km] [maxzoom]      oder      node herunterladen.ts "<lat>,<lon>" ...
-// Für den Server später: herunterladen({ ort: lager.ort, ... }); der Ort ist Text von aussen und wird nur geprüft
-// und URL-codiert verwendet. Gedrosselt und der Reihe nach, damit es kein Massenabruf wird (swisstopo, Nutzungsbedingungen).
+// Der Server ruft es bei «Lager holen» selbst auf (lager-holen/auffrischen.ts); der Ort ist Text von aussen und wird nur
+// geprüft und URL-codiert verwendet. Gedrosselt und der Reihe nach, damit es kein Massenabruf wird (swisstopo, Nutzungsbedingungen).
 import { renameSync, rmSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 

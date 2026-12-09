@@ -222,7 +222,9 @@ export function lagerHolen(zustand, teile) {
         el(
           "span",
           { class: "gedaempft" },
-          echt ? "Geholt werden die Mitglieder und ihre Rollen." : "Danach kurz bei eCamp anmelden. Wikipedia und Karten werden mit aktualisiert.",
+          echt
+            ? "Geholt werden die Mitglieder und ihre Rollen. Danach erneuert der Koffer Karte und Medikamente, soweit nötig, und prüft den Stand von Wikipedia."
+            :"Danach kurz bei eCamp anmelden. Wikipedia und Karten werden mit aktualisiert.",
         ),
       ),
     );
@@ -341,7 +343,7 @@ export function lagerHolen(zustand, teile) {
       ton: n ? "akzent" : "ok",
       ueberschrift: `${lager.name} ist auf dem Koffer${n ? `, mit ${n} ${n === 1 ? "Hinweis" : "Hinweisen"}` : ""}`,
       text: n
-        ? `Das Lager ist ${ganz}geladen. ${n === 1 ? "Ein Teil konnte" : `${n} Teile konnten`} nicht geholt werden:`
+        ? `Das Lager ist ${ganz}geladen. ${n === 1 ? "Ein Punkt ist" : `${n} Punkte sind`} nicht auf dem neuesten Stand:`
         : "Die Cloud zeigt das Lager ab jetzt nur noch zum Lesen. Wikipedia und Karten sind aktuell. Du kannst den Koffer herunterfahren und einpacken.",
       mehr:
         n > 0 &&

@@ -4,6 +4,8 @@
 # Aufruf:             sudo sh medikamente.sh <Pfad zur AIPS-Zip oder -XML>
 # Nur zum Probieren:  sudo AUSWAHL=dafalgan,ibuprofen sh medikamente.sh <Pfad zur AIPS-Zip oder -XML>
 # Die AIPS-Datei lädst du von refdata.ch (Bereich AIPS). Die OGD-Daten holt das Skript selbst.
+# Mit OUTPOST_AIPS_BEDINGUNGEN=akzeptiert in /etc/outpost/server.env holt der Server beide Teile bei «Lager holen» selbst
+# (siehe README); dieses Skript bleibt der Weg von Hand.
 # Bei einem Abbruch (Netz, Dienst) startest du es nochmals: Bereits geholte Dokumente bleiben erhalten.
 set -eu
 umask 022
@@ -26,7 +28,8 @@ if [ ! -x "$node" ] || [ ! -f "$importer" ]; then
 fi
 
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+# Ein abgebrochener Import lässt seinen Zwischenspeicher da; der Server soll ihn beim nächsten Mal weiterverwenden dürfen
+trap 'rm -rf "$tmp"; if [ -d "$ziel.cache" ]; then chown -R outpost-server:outpost-server "$ziel.cache" 2>/dev/null || true; fi' EXIT
 echo "OGD-Daten von Swissmedic laden ..."
 curl -fsSL --proto '=https' --max-time 600 -o "$tmp/OGD.zip" https://ogd.swissmedic.cloud/ogd-arzneimittel/Daten/OGD.zip
 if [ "$(head -c 2 "$tmp/OGD.zip")" != PK ]; then
@@ -35,11 +38,13 @@ if [ "$(head -c 2 "$tmp/OGD.zip")" != PK ]; then
 fi
 
 mkdir -p "$daten" /var/backups/outpost
+# Der Ordner gehört dem Server-Dienst: Er erneuert Karte und Medikamente bei «Lager holen» selbst. Die Dateien darin darf jeder lesen.
+if id outpost-server >/dev/null 2>&1; then chown outpost-server:outpost-server "$daten"; else chown root:root "$daten"; fi
 chmod 755 "$daten"
 # Die alte Datenbank bleibt als Sicherung; der Import ersetzt sie erst, wenn die neue fertig ist
 if [ -f "$ziel" ]; then cp -p "$ziel" /var/backups/outpost/medikamente.db.alt; fi
 
-# Gehört danach root und ist für alle lesbar (der Dienst liest nur)
+# Die neue Datenbank ist für alle lesbar (der Dienst liest sie nur, schreibt sie bei «Lager holen» aber auch selbst)
 set -- --aips "$aips" --ogd "$tmp/OGD.zip" --ziel "$ziel"
 if [ -n "${AUSWAHL:-}" ]; then set -- "$@" --nur "$AUSWAHL"; fi
 if [ -n "${MAX:-}" ]; then set -- "$@" --max "$MAX"; fi

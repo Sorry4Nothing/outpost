@@ -62,6 +62,11 @@ rm -rf /opt/outpost/ui
 
 id outpost-server >/dev/null 2>&1 ||
   useradd --system --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin outpost-server
+# Karte und Medikamente: Der Server erneuert sie bei «Lager holen» selbst (ReadWritePaths im Dienst). Der Ordner gehört ihm,
+# die Dateien darin liest jeder (kiwix, ollama, der Dienst). Nur den Ordner selbst, nie rekursiv: Die ZIM-Dateien bleiben root.
+mkdir -p /opt/outpost/daten
+chown outpost-server:outpost-server /opt/outpost/daten
+chmod 755 /opt/outpost/daten
 
 sed "s/8080/$PORT/g" outpost-server.service >/etc/systemd/system/outpost-server.service
 # Der Server darf nur ins Netz, wenn Cevi OS eingetragen ist. Die Datei mit dem Schlüssel liest nur root.

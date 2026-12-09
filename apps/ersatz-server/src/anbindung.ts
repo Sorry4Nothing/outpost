@@ -21,10 +21,15 @@ export const OFFEN: Record<string, RegExp> = {
   system: /^\/api\/system(\/(neustart|update|entwicklermodus|herunterfahren))?$/,
 };
 
-// Gibt es eine Kartendatei, ist «karten» angebunden: Der Dateiname kommt nur aus der Umgebung des Servers
+// Die Kartendatei: Der Name kommt nur aus der Umgebung des Servers. Als Dienst auf dem Koffer (STATE_DIRECTORY) gilt
+// ohne Eintrag der Standardort von deploy/karten.sh, damit auch eine vom Server geholte Karte gefunden wird.
+export const KARTE_STANDARD = "/opt/outpost/daten/karte.mbtiles";
+export const kartenPfad = () => process.env.OUTPOST_KARTEN || (process.env.STATE_DIRECTORY ? KARTE_STANDARD : "");
+
+// Gibt es eine Kartendatei, ist «karten» angebunden
 export const kartendatei = () => {
   try {
-    accessSync(process.env.OUTPOST_KARTEN ?? "", constants.R_OK);
+    accessSync(kartenPfad(), constants.R_OK);
     return true;
   } catch {
     return false;

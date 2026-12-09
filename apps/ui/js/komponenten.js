@@ -168,6 +168,7 @@ const SCHRITT = {
   laeuft: ["aktualisieren", "Läuft"],
   wartet: ["uhr", "Wartet"],
   fehler: ["warnung", "Fehlgeschlagen"],
+  uebersprungen: ["schliessen", "Übersprungen"],
 };
 
 function schritt({ titel, text, zustand, anteil }) {
@@ -189,7 +190,7 @@ function schritt({ titel, text, zustand, anteil }) {
   );
 }
 
-// schritte: { titel, text?, zustand: fertig|laeuft|wartet|fehler, anteil? von 0 bis 1 }
+// schritte: { titel, text?, zustand: fertig|laeuft|wartet|fehler|uebersprungen, anteil? von 0 bis 1 }
 // Mit einer vorhandenen Liste wird nur ersetzt, was sich geändert hat; der Balken gleitet weiter.
 export function fortschrittsliste(schritte, liste = el("ol")) {
   while (liste.childElementCount > schritte.length) liste.lastElementChild.remove();

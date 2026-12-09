@@ -2,6 +2,8 @@
 import { DatabaseSync } from "node:sqlite";
 
 export const DB_PFAD = "/opt/outpost/daten/medikamente.db";
+// Der Name kommt nur aus der Umgebung des Servers, nie aus einer Anfrage
+export const medikamentePfad = () => process.env.OUTPOST_MEDIKAMENTE ?? DB_PFAD;
 
 export const SCHEMA = `
 CREATE TABLE meta (schluessel TEXT PRIMARY KEY, wert TEXT NOT NULL);
