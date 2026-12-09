@@ -25,7 +25,8 @@ datei=/etc/outpost/server.env
 [ -x "$node" ] && [ -f "$skript" ] || { echo "Outpost ist nicht installiert: zuerst sudo sh installieren.sh." >&2; exit 1; }
 
 mkdir -p "$daten" /etc/outpost
-chown root:root "$daten"
+# Der Ordner gehört dem Server-Dienst: Er erneuert Karte und Medikamente bei «Lager holen» selbst. Die Dateien darin darf jeder lesen.
+if id outpost-server >/dev/null 2>&1; then chown outpost-server:outpost-server "$daten"; else chown root:root "$daten"; fi
 chmod 755 "$daten"
 
 # Der Download schreibt «karte.mbtiles.part» und benennt erst am Ende um: Bricht er ab, bleibt die alte Karte

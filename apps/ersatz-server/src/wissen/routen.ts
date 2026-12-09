@@ -9,7 +9,7 @@ import { type Dokument, DOKUMENTE, ERSTE_HILFE, ERSTE_HILFE_QUELLE, ersteHilfeKa
 import { artikel, wikiKategorie, wikipediaSeiten, WIKIPEDIA, wikiSeiten, wikiUebersicht } from "./kiwix.ts";
 import { KiwixFehler } from "./kiwix-echt.ts";
 import { BEISPIEL, beispielAbgaben, TEILNEHMENDE, zeitpunkt } from "./medikamente.ts";
-import { DB_PFAD, medikamenteDb } from "./medikamente-db.ts";
+import { medikamenteDb, medikamentePfad } from "./medikamente-db.ts";
 
 const BEREICHE = ["alle", "erste-hilfe", "medikamente", "wiki", "wikipedia", "dokumente"] as const;
 
@@ -31,8 +31,14 @@ const nichtDa = (c: Context) => c.json({ code: "UNBEKANNT", meldung: "Das gibt e
 
 export const wissen: ModulBauen = (sim) => {
   // Mit Cevi OS gibt es nur die echte Datenbank (Swissmedic AIPS), nie die erfundenen Beispiele
-  const medikamente = medikamenteDb(process.env.OUTPOST_MEDIKAMENTE ?? DB_PFAD) ?? (sim.cevi ? null : BEISPIEL);
-  const medListe = medikamente?.liste() ?? [];
+  const laden = () => medikamenteDb(medikamentePfad()) ?? (sim.cevi ? null : BEISPIEL);
+  let medikamente = laden();
+  let medListe = medikamente?.liste() ?? [];
+  // Hat der Server die Datenbank neu geschrieben, öffnet er sie neu
+  sim.neuGeladen.medikamente = () => {
+    medikamente = laden();
+    medListe = medikamente?.liste() ?? [];
+  };
   // Solange diese Bereiche noch Beispieldaten haben, gehören sie nicht in die Suche des Echtbetriebs
   let abgaben = beispielAbgaben();
   // Je Person, was sie zuletzt geöffnet hat

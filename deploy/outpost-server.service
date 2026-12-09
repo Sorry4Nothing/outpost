@@ -8,19 +8,22 @@ Group=outpost-server
 WorkingDirectory=/opt/outpost/app/apps/ersatz-server
 Environment=PORT=8080
 # Optional: OUTPOST_KARTEN, OUTPOST_MEDIKAMENTE, OUTPOST_OLLAMA, OUTPOST_OLLAMA_MODELL (PORT nur über installieren.sh)
+# OUTPOST_AIPS_BEDINGUNGEN=akzeptiert erlaubt dem Server, die AIPS-Datei von Swissmedic selbst zu holen (siehe README)
 # OUTPOST_CEVI_URL und OUTPOST_CEVI_SCHLUESSEL: Personen aus Cevi OS, danach installieren.sh nochmals
 EnvironmentFile=-/etc/outpost/server.env
 ExecStart=/opt/outpost/node/bin/node src/server.ts
 Restart=on-failure
 RestartSec=2
 
-# Schreiben nur in /var/lib/outpost, nur der eigene Rechner, keine Rechte
+# Schreiben nur in /var/lib/outpost und /opt/outpost/daten (dorthin erneuert der Server bei «Lager holen» Karte und
+# Medikamente; installieren.sh legt den Ordner an, das «-» lässt den Start auch ohne ihn zu), nur der eigene Rechner, keine Rechte
 StateDirectory=outpost
 StateDirectoryMode=0700
 NoNewPrivileges=yes
 CapabilityBoundingSet=
 AmbientCapabilities=
 ProtectSystem=strict
+ReadWritePaths=-/opt/outpost/daten
 ProtectHome=yes
 PrivateTmp=yes
 # Von den Geräten nur der USB-Anschluss des Picos mit dem Fingerabdrucksensor

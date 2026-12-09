@@ -10,6 +10,7 @@ import type { Modul } from "./modul.ts";
 import { MODULE } from "./module.ts";
 import { WLANS } from "./netz/daten.ts";
 import { personenSpeicher, type Speicher } from "./personen.ts";
+import type { Auffrischung } from "./lager-holen/auffrischen.ts";
 import type { Kiwix } from "./wissen/kiwix-echt.ts";
 import type { Sensor } from "./sensor/treiber.ts";
 import { type Ich, type ImLager, rechteVon } from "./rechte.ts";
@@ -56,9 +57,11 @@ export type Umgebung = {
   cevi?: Cevi;
   // Wikipedia und Cevi-Wiki aus kiwix-serve; ohne bleiben die Beispielartikel (Simulation) oder «Noch nicht angebunden»
   kiwix?: Kiwix;
+  // Echtbetrieb: Was «Lager holen» ausser den Mitgliedern auffrischt (Karte, Medikamente, Wikipedia-Stand)
+  auffrischen?: Auffrischung[];
 };
 
-export function simulation({ personen = mitBeispielen(personenSpeicher()), abgleich, netz: netzEcht, router, cevi, kiwix }: Umgebung = {}) {
+export function simulation({ personen = mitBeispielen(personenSpeicher()), abgleich, netz: netzEcht, router, cevi, kiwix, auffrischen }: Umgebung = {}) {
   const module: (Modul & { name: string })[] = [];
   const s = {
     kabel: false,
@@ -133,18 +136,28 @@ export function simulation({ personen = mitBeispielen(personenSpeicher()), abgle
     return { person: p?.finger ? p : undefined };
   };
 
+  // Was noch keine echten Daten hat; in der Simulation nichts. Angebunden sind: Wikipedia/Cevi-Wiki (Kiwix), KI (OUTPOST_OLLAMA), Kacheln (Kartendatei)
+  const offenBerechnen = () =>
+    cevi
+      ? Object.keys(OFFEN).filter(
+          (k) => !((k === "wissenKiwix" && kiwix) || (k === "ki" && process.env.OUTPOST_OLLAMA) || (k === "karten" && kartendatei())),
+        )
+      : [];
+
   const kern = {
     module,
     personen,
     ich,
     cevi,
-    // Was noch keine echten Daten hat; in der Simulation nichts. Angebunden sind: Wikipedia/Cevi-Wiki (Kiwix), KI (OUTPOST_OLLAMA), Kacheln (OUTPOST_KARTEN)
-    offen: cevi
-      ? Object.keys(OFFEN).filter(
-          (k) => !((k === "wissenKiwix" && kiwix) || (k === "ki" && process.env.OUTPOST_OLLAMA) || (k === "karten" && kartendatei())),
-        )
-      : [],
+    offen: offenBerechnen(),
     kiwix,
+    auffrischen,
+    // Module tragen hier ein, wie sie eine vom Server neu geschriebene Datei neu öffnen («karte», «medikamente»)
+    neuGeladen: {} as Record<string, () => void>,
+    nachgeladen(id: string) {
+      kern.offen = offenBerechnen();
+      kern.neuGeladen[id]?.();
+    },
     // Der echte Fingerabdrucksensor, solange er verbunden ist
     sensor: null as Sensor | null,
     setzeLager,

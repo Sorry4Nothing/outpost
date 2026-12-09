@@ -110,6 +110,11 @@ describe("Echtbetrieb", () => {
     const { lager } = await (await ruf("GET", "/api/lager-holen/auswahl")).json();
     expect(lager).toEqual([{ id: LAGER, name: "Herbstlager", von: "2027-10-09", bis: "2027-10-15", teilnehmende: null, leitende: null }]);
     expect(await (await ruf("POST", "/api/lager-holen/start", "", { lager: LAGER })).json()).toMatchObject({ phase: "fertig" });
+    // Ohne Auffrischung (siehe auffrischen.test.ts) steht nur, was wirklich geholt wurde: kein fester «Noch nicht angebunden»-Hinweis
+    expect(await (await ruf("GET", "/api/lager-holen/lauf")).json()).toMatchObject({
+      schritte: [{ kurz: "Mitglieder", zustand: "fertig", text: "1 im Lager" }],
+      hinweise: [],
+    });
     expect(sim.status().lager).toMatchObject({ name: "Herbstlager", tage: 7 });
     expect((await anmelden("l")).status).toBe(200);
     expect((await anmelden("x")).status).toBe(403);

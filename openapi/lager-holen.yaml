@@ -3,6 +3,9 @@
 # nachdem am Koffer die Sync-Taste gedrückt wurde. Die Sync-Taste beendet eine laufende Sitzung.
 # Die Freigabe durch die Taste verfällt nach «schwarzNach» ohne Aktion (nicht während und nach dem Holen),
 # bei jeder Anmeldung und beim Herunterfahren.
+# Echtbetrieb: Nach den Mitgliedern frischt der Koffer im Hintergrund Karte, Medikamente und den Wikipedia-Stand auf
+# (Phase «laeuft», das Lager ist dabei schon geladen). Jeder Schritt endet für sich als «fertig», «uebersprungen» (mit
+# Grund in «text») oder «fehler»; ein Fehler bricht das Lager nicht ab. «hinweise» nennt, was nicht erneuert wurde.
 paths:
   /api/lager-holen/auswahl:
     get:
@@ -194,7 +197,10 @@ components:
               titel: { type: string }
               kurz: { type: string }
               text: { type: string }
-              zustand: { type: string, enum: [fertig, laeuft, wartet, fehler] }
+              zustand:
+                type: string
+                enum: [fertig, laeuft, wartet, fehler, uebersprungen]
+                description: "«uebersprungen»: nicht nötig (aktuell) oder nicht möglich; der Grund steht in «text»"
               anteil: { type: number, minimum: 0, maximum: 1 }
         hinweise:
           type: array

@@ -1,8 +1,9 @@
-// Karten: Orte, Touren und Kacheln, alles lokal. Echte Karten: OUTPOST_KARTEN zeigt auf eine MBTiles-Datei.
+// Karten: Orte, Touren und Kacheln, alles lokal. Echte Karten: OUTPOST_KARTEN zeigt auf eine MBTiles-Datei (kartenPfad).
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { z } from "zod";
+import { kartenPfad } from "../anbindung.ts";
 import type { ModulBauen } from "../modul.ts";
 import { verlangt } from "../rechte.ts";
 import { ORTE, TOUREN, type SchweizMobilTour } from "./daten.ts";
@@ -46,7 +47,11 @@ const kurz = (t: SchweizMobilTour) => ({
 });
 
 export const karten: ModulBauen = (sim) => {
-  const quelle = kartenquelle(process.env.OUTPOST_KARTEN);
+  let quelle = kartenquelle(kartenPfad());
+  // Hat der Server die Karte neu geschrieben, öffnet er sie neu: Die alte Datei bliebe sonst offen (und eine erste fehlte)
+  sim.neuGeladen.karte = () => {
+    quelle = kartenquelle(kartenPfad());
+  };
 
   return {
     routen(a) {

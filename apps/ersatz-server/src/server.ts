@@ -3,6 +3,7 @@ import { serve } from "@hono/node-server";
 import { app } from "./app.ts";
 import { mitBeispielen } from "./beispiellager.ts";
 import { ceviZugang } from "./cevi.ts";
+import { auffrischungen } from "./lager-holen/auffrischen.ts";
 import { netzArt } from "./netz/echt.ts";
 import { routerVerbindung } from "./netz/router.ts";
 import { abgleichen, ablage, personenSpeicher } from "./personen.ts";
@@ -48,7 +49,16 @@ const router = amKoffer ? routerVerbindung({ passwort: process.env.OUTPOST_ROUTE
 if (router) setInterval(() => void router.nachsehen(), 20_000).unref();
 // Wikipedia und Cevi-Wiki: kiwix-serve auf 127.0.0.1, eingerichtet mit deploy/kiwix.sh
 const kiwix = kiwixAusUmgebung(process.env);
-const sim = simulation({ personen: speicher, abgleich, netz: amKoffer ? () => netzArt() : undefined, router, cevi, kiwix });
+// Was «Lager holen» danach selbst auffrischt: Karte, Medikamente, Wikipedia-Stand
+const sim = simulation({
+  personen: speicher,
+  abgleich,
+  netz: amKoffer ? () => netzArt() : undefined,
+  router,
+  cevi,
+  kiwix,
+  auffrischen: echt ? auffrischungen() : undefined,
+});
 
 // Der Pico kann später auftauchen oder neu eingesteckt werden
 const GERAET = process.env.OUTPOST_SENSOR ?? "/dev/outpost-sensor";

@@ -31,6 +31,9 @@ export type Optionen = {
   fehlerMax?: number;
   holen?: typeof fetch;
   log?: (s: string) => void;
+  // Für den Server: abbrechen, und wie weit der Import ist (Einträge fertig, Einträge gesamt)
+  signal?: AbortSignal;
+  fortschritt?: (fertig: number, gesamt: number) => void;
 };
 
 // «Wann dürfen … nicht eingenommen werden?»: echte Überschriften der Patienteninformation, nichts Abgeleitetes
@@ -145,7 +148,10 @@ export async function importieren(o: Optionen) {
     );
     const mit = (a: Abschnitt[], warnen: boolean): MedAbschnitt[] => a.map((x) => ({ ...x, warnung: warnen && istWarnung(x.titel) }));
     db.exec("BEGIN");
+    let nr = 0;
     for (const e of auswahl) {
+      if (o.signal?.aborted) throw new Error("Abgebrochen");
+      o.fortschritt?.(nr++, auswahl.length);
       const pil = await dokument(e.pil);
       if (!pil) continue;
       const fach = e.fach ? await dokument(e.fach) : null;

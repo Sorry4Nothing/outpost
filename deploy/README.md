@@ -117,7 +117,7 @@ sudo sh installieren.sh && sudo reboot
 
 «Wissen → Wikipedia» und «Wissen → Cevi-Wiki» zeigen echte Artikel aus ZIM-Dateien. `kiwix-serve` liefert sie nur auf `127.0.0.1:8081` aus, der Ersatz-Server holt die Seiten dort und gibt der Oberfläche nur Text, Abschnitte und Links ins selbe Buch weiter (nie fremdes HTML, keine Skripte). Ohne `OUTPOST_KIWIX` bleibt es bei den Beispielartikeln (Simulation) beziehungsweise «Noch nicht angebunden» (Cevi OS eingetragen). Erste Hilfe, Medikamente, J+S und Unterlagen sind davon unabhängig.
 
-`kiwix.sh` ist im Paket. Es installiert `kiwix-serve` 3.8.2 nach `/opt/outpost/kiwix-3.8.2` (statisches Programm von download.kiwix.org, SHA-256 gepinnt; das Paket von Debian 13 ist 3.7.0, ob es die neuen ZIM liest, ist nicht geprüft), legt den Benutzer `kiwix` ohne Login an, richtet `outpost-kiwix.service` ein (gehärtet, nur lesen, nur `127.0.0.1`) und trägt `OUTPOST_KIWIX`, `OUTPOST_KIWIX_WIKIPEDIA` und `OUTPOST_KIWIX_WIKI` in `/etc/outpost/server.env` ein (`root:root`, `600`). Die ZIM-Dateien liegen in `/opt/outpost/daten/zim` (gehört `root`, `755`/`644`) und überleben Updates von `installieren.sh`. Systemdateien, die das Skript ändert, sichert es vorher nach `/var/backups/outpost/*.vor-kiwix`. SSH, Plattenverschlüsselung und Startabbild fasst es nie an.
+`kiwix.sh` ist im Paket. Es installiert `kiwix-serve` 3.8.2 nach `/opt/outpost/kiwix-3.8.2` (statisches Programm von download.kiwix.org, SHA-256 gepinnt; das Paket von Debian 13 ist 3.7.0, ob es die neuen ZIM liest, ist nicht geprüft), legt den Benutzer `kiwix` ohne Login an, richtet `outpost-kiwix.service` ein (gehärtet, nur lesen, nur `127.0.0.1`) und trägt `OUTPOST_KIWIX`, `OUTPOST_KIWIX_WIKIPEDIA` und `OUTPOST_KIWIX_WIKI` in `/etc/outpost/server.env` ein (`root:root`, `600`). Die ZIM-Dateien liegen in `/opt/outpost/daten/zim` (gehört `root`, `755`/`644`; `/opt/outpost/daten` selbst gehört dem Dienst `outpost-server`) und überleben Updates von `installieren.sh`. Systemdateien, die das Skript ändert, sichert es vorher nach `/var/backups/outpost/*.vor-kiwix`. SSH, Plattenverschlüsselung und Startabbild fasst es nie an.
 
 ```
 sudo sh ~/outpost-paket/kiwix.sh wikipedia                                  # lädt die deutsche Wikipedia, rund 45 GB
@@ -125,8 +125,9 @@ sudo sh ~/outpost-paket/kiwix.sh datei ~/ceviwiki_de_2026-12.zim            # bi
 sh ~/outpost-paket/kiwix.sh status
 ```
 
-- `wikipedia` braucht Internet und Platz (es prüft vorher, ob der Platz reicht). Es lädt `wikipedia_de_all_maxi_2026-10.zim` (Stand 9.12.2026 die neuste Ausgabe mit Bildern; Bilder zeigt die Oberfläche noch nicht, mit `nopic` wären es 17 GB) mit Fortsetzung (`curl -C -`): Bricht die Verbindung ab, dieselbe Zeile nochmals ausführen. Danach prüft es die SHA-256-Summe, die Kiwix neben die Datei legt, und die ZIM-Kennung. Eine andere Ausgabe: `DATEI=wikipedia_de_all_nopic_2026-10.zim sudo -E sh kiwix.sh wikipedia` (Namen: https://download.kiwix.org/zim/wikipedia/). Die alte Ausgabe wird danach gelöscht.
+- `wikipedia` braucht Internet und Platz (es prüft vorher, ob der Platz reicht). Es lädt `wikipedia_de_all_maxi_2026-10.zim` (Stand 9.12.2026 die neuste Ausgabe mit Bildern; Bilder zeigt die Oberfläche noch nicht, mit `nopic` wären es 17 GB) mit Fortsetzung (`curl -C -`): Bricht die Verbindung ab, dieselbe Zeile nochmals ausführen. Danach prüft es die SHA-256-Summe, die Kiwix neben die Datei legt, und die ZIM-Kennung. Eine andere Ausgabe: `DATEI=wikipedia_de_all_nopic_2026-10.zim sudo -E sh kiwix.sh wikipedia` (Namen: https://download.kiwix.org/zim/wikipedia/). Die alte Ausgabe wird danach gelöscht (anders bei `update`, siehe «Daten beim Lager holen auffrischen»).
 - `datei` nimmt Dateien von einem Stick oder per `scp`. Der Dateiname beginnt für die Wikipedia mit `wikipedia_`, sonst gilt sie als Cevi-Wiki; ausdrücklich: `kiwix.sh datei <Pfad> wiki|wikipedia`.
+- `update`, `zurueck` und `aufraeumen`: siehe «Daten beim Lager holen auffrischen».
 - Beides startet `outpost-kiwix` und `outpost-server` neu. Kiwix lässt sich von Hand prüfen: `curl -s 'http://127.0.0.1:8081/suggest?content=<ZIM-Name>&term=Pilz'`.
 
 ### Cevi-Wiki als ZIM bauen
@@ -159,7 +160,7 @@ Bilder, Tabellen der Wikipedia (Infoboxen, Navigationsleisten) und Einzelnachwei
 
 | Datei | Inhalt |
 |---|---|
-| `/etc/outpost/server.env` | optional: `OUTPOST_KARTEN=/opt/outpost/daten/karte.mbtiles`, `OUTPOST_MEDIKAMENTE=/opt/outpost/daten/medikamente.db`, `OUTPOST_OLLAMA=http://127.0.0.1:11434`, `OUTPOST_OLLAMA_MODELL=…` (beides setzt `ollama.sh`, siehe «KI (Ollama)»); Wissen (setzt `kiwix.sh`): `OUTPOST_KIWIX=http://127.0.0.1:8081`, `OUTPOST_KIWIX_WIKIPEDIA=<ZIM-Name>`, `OUTPOST_KIWIX_WIKI=<ZIM-Name>` |
+| `/etc/outpost/server.env` | optional: `OUTPOST_AIPS_BEDINGUNGEN=akzeptiert` (nur nach Lesen der Bedingungen, siehe «Daten beim Lager holen auffrischen»), `OUTPOST_KARTEN=/opt/outpost/daten/karte.mbtiles`, `OUTPOST_MEDIKAMENTE=/opt/outpost/daten/medikamente.db`, `OUTPOST_OLLAMA=http://127.0.0.1:11434`, `OUTPOST_OLLAMA_MODELL=…` (beides setzt `ollama.sh`, siehe «KI (Ollama)»); Wissen (setzt `kiwix.sh`): `OUTPOST_KIWIX=http://127.0.0.1:8081`, `OUTPOST_KIWIX_WIKIPEDIA=<ZIM-Name>`, `OUTPOST_KIWIX_WIKI=<ZIM-Name>` |
 | `/etc/outpost/kiosk.env` | `OUTPOST_CHROMIUM=…`, zusätzliche Chromium-Schalter; `OUTPOST_SKALIERUNG=…`, fester Faktor. Wird nur beim ersten Mal angelegt |
 
 Danach `sudo systemctl restart outpost-server outpost-kiosk`.
@@ -180,6 +181,45 @@ sudo sh ~/outpost-paket/karten.sh "<Ort>" 10 16      # Standard: 20 x 20 km, Zoo
 - Frei geschaltet sind damit `/api/karten/tiles` und `/api/karten/gebiet`. Orte und Touren bleiben «Noch nicht angebunden»; die Karte zeigt das geholte Gebiet und «© swisstopo».
 - Die Quellenangabe «© swisstopo» ist Pflicht (Nutzungsbedingungen der swisstopo). Die Bedingungen sagen nichts zur Offline-Speicherung von Kacheln; darum nur ein kleines Gebiet, gedrosselt und mit einem allgemeinen User-Agent ohne Personendaten.
 - Prüfen: im Kiosk «Karten» öffnen. Die Kacheln liefert der Server nur an angemeldete Personen.
+
+## Daten beim «Lager holen» auffrischen
+
+Im Echtbetrieb erneuert der Koffer beim «Lager holen» selbst, was er kann, statt dass du Skripte von Hand startest. Nach den Mitgliedern und Rollen laufen drei Schritte im Hintergrund (das Lager ist dabei schon geladen). Jeder endet für sich als **fertig**, **übersprungen** (mit Grund) oder **fehlgeschlagen**; ein Fehler bricht das Lager nicht ab und steht danach in den Hinweisen. Bei einem Fehler bleiben die vorhandenen Daten unverändert. Die Skripte `karten.sh`, `medikamente.sh` und `kiwix.sh` bleiben der Weg von Hand.
+
+| Schritt | Was der Server tut | Übersprungen, wenn |
+|---|---|---|
+| Karte | Sucht den Lagerort (aus Cevi OS) bei geo.admin.ch und holt die Kacheln wie `karten.sh` (Radius 10 km, Zoom 10 bis 16, höchstens 5 Abrufe pro Sekunde, rund 3200 Kacheln, etwa 15 Minuten) | der Lagerort in Cevi OS fehlt («Lagerort fehlt in Cevi OS»), oder die vorhandene Karte deckt das Gebiet schon (Mittelpunkt innerhalb von rund 1,5 km, Zoom 10 bis 16) |
+| Medikamente | Lädt OGD (frei) und AIPS und baut `/opt/outpost/daten/medikamente.db` neu auf (10 bis 15 Minuten), erst fertig, dann umbenannt | die Datenbank jünger als 30 Tage ist («aktuell»), oder die AIPS-Bedingungen nicht bestätigt sind |
+| Wikipedia | Liest einmal das Verzeichnis https://download.kiwix.org/zim/wikipedia/ und zeigt, ob es eine neuere Ausgabe der eingebundenen Datei gibt («Stand Oktober 2026, neuere Ausgabe vom Dezember 2026 verfügbar»). Die Datei lädt der Server **nie** selbst (45 GB): das macht `kiwix.sh update` | Wikipedia nicht eingerichtet ist |
+
+Der Ablauf dauert also bis zu rund 20 Minuten; der Koffer bleibt dabei eingeschaltet und am Netz. Abbrechen lässt die übrigen Inhalte auf dem alten Stand.
+
+### AIPS-Bedingungen bestätigen (nur du, von Hand)
+
+Die AIPS-Datei von Swissmedic (download.swissmedicinfo.ch) gibt es nur, wenn ein Mensch die Nutzungsbedingungen bestätigt. Der Server tut das nie von sich aus. Lies die Bedingungen (https://www.refdata.ch/de/terms-of-use-aips-sai und die «Nutzungsbestimmungen» auf der Seite von Swissmedic). Bist du einverstanden, trägst **du** in `/etc/outpost/server.env` ein:
+
+```
+OUTPOST_AIPS_BEDINGUNGEN=akzeptiert
+```
+
+Danach `sudo systemctl restart outpost-server`. Ohne diese Zeile zeigt «Lager holen» bei den Medikamenten «übersprungen: AIPS-Bedingungen nicht bestätigt, Datei von Hand einspielen mit medikamente.sh». Der Ablauf bei Swissmedic (Seite öffnen, Bedingungen bestätigen, Download bestätigen) ist dem Downloader des Ruby-Pakets oddb2xml nachgebaut und nur mit einem Stub geprüft, **nie gegen die echte Seite**. Ändert Swissmedic die Seite, scheitert der Schritt mit einer Meldung und die alte Datenbank bleibt.
+
+### Rechte
+
+- `outpost-server.service` hat `ReadWritePaths=-/opt/outpost/daten` (sonst bleibt alles wie vorher: `ProtectSystem=strict`, `UMask=0077`). `installieren.sh` legt den Ordner an (`outpost-server:outpost-server`, `755`); die Dateien darin setzt der Server nach dem Umbenennen auf `644`, damit Kiwix, Ollama und der Dienst sie lesen. `karten.sh`, `medikamente.sh` und `kiwix.sh` lassen den Ordner dem Dienst; `zim/` bleibt `root`.
+- Ins Internet darf der Dienst nur, wenn Cevi OS eingetragen ist (`installieren.sh` legt dann `IPAddressAllow=any` als Drop-in an, siehe «Personen aus Cevi OS»). Ohne Cevi OS gibt es das Auffrischen nicht.
+- Es läuft nur im Ablauf «Lager holen» (also ohne vorher geladenes Lager) und höchstens einmal gleichzeitig.
+- Nach einer neuen Datei öffnet der Server Karte und Datenbank selbst neu, ein Neustart ist nicht nötig.
+
+### Wikipedia aktualisieren (von Hand, nie im Lager)
+
+```
+sudo sh ~/outpost-paket/kiwix.sh update          # lädt die neue Ausgabe neben die alte, prüft die Summe, schaltet erst dann um
+sudo sh ~/outpost-paket/kiwix.sh zurueck         # wieder die vorherige Ausgabe
+sudo sh ~/outpost-paket/kiwix.sh aufraeumen      # löscht die aufbewahrten alten Ausgaben, nur auf diesen Befehl
+```
+
+`update` bricht ab, solange ein Lager geladen ist (liest `/api/koffer/status`); mit `--trotzdem` geht es doch. Die alte Datei liegt danach in `/opt/outpost/daten/zim/alt`, Platz für beide Ausgaben (rund 90 GB) muss da sein. `update`, `zurueck` und `aufraeumen` fassen nur Kiwix, `/opt/outpost/daten` und die Zeilen `OUTPOST_KIWIX*` in `server.env` an (vorher gesichert als `server.env.vor-update-<Zeit>`).
 
 ## Fingerabdrucksensor
 

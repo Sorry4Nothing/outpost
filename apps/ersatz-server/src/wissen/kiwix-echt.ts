@@ -67,7 +67,7 @@ const THEMEN = [
 
 const MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
 // «wikipedia_de_all_maxi_2026-10» gibt «Oktober 2026»
-function ausgabe(zim: string) {
+export function ausgabe(zim: string) {
   const m = /(\d{4})-(\d{2})$/.exec(zim);
   return m && Number(m[2]) >= 1 && Number(m[2]) <= 12 ? `${MONATE[Number(m[2]) - 1]} ${m[1]}` : "Ausgabe unbekannt";
 }
