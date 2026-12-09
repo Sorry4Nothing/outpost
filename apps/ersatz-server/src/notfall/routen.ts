@@ -10,8 +10,22 @@ const suchwort = z.string().trim().min(2).max(60);
 
 export const notfall: ModulBauen = (sim) => {
   const blaetter = () => (sim.status().lager ? BLAETTER : []);
+  // Ohne Lager oder im Echtbetrieb (noch erfunden) gibt es keine Adresse
+  const angaben = () => (sim.status().lager && !sim.offen.length ? NOTFALL : null);
 
   return {
+    // Wie /api/lager/notfall: Adresse und Kontakte für alle mit Zugang. Notfallblätter gibt die KI nie her (siehe wissen).
+    ki(_person, frage) {
+      if (!/notfall|adresse|zufahrt|koordinaten|kontakt|telefon|nummer|wo sind wir/i.test(frage)) return [];
+      const daten = angaben();
+      if (!daten) return [];
+      const { adresse, kontakte } = daten;
+      const text = [
+        `Notfall, Adresse: ${adresse.zeilen.join(", ")}. Zufahrt: ${adresse.zufahrt}. Koordinaten: ${adresse.koordinaten}.`,
+        `Kontakte: ${kontakte.map((k) => `${k.funktion} ${k.name} ${k.telefon}`).join("; ")}.`,
+      ].join("\n");
+      return [{ text, quelle: { titel: "Notfall", pfad: "/notfall" } }];
+    },
     // Ohne Knöpfe, aber so erscheint das Protokoll unter /sim
     knoepfe: {},
     stand: () =>
@@ -22,7 +36,7 @@ export const notfall: ModulBauen = (sim) => {
 
     routen(a) {
       a.get("/api/lager/notfall", verlangt(sim, "koffer.zugang"), (c) =>
-        c.json(sim.status().lager && !sim.offen.length ? NOTFALL : { adresse: null, kontakte: [] }),
+        c.json(angaben() ?? { adresse: null, kontakte: [] }),
       );
 
       a.get("/api/lager/notfallblatt", verlangt(sim, "gesundheit.lesen"), (c) => {

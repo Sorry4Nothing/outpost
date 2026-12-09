@@ -55,14 +55,14 @@ function ki({ status, person }) {
   // Vorgelesen wird die fertige Antwort, nicht jedes Wort
   const ansage = el("p", { class: "nur-vorlesen", role: "status" });
   const meldung = el("div");
-  // Echtbetrieb: Das Modell kennt weder Programm noch Personen, nur allgemeines Wissen
+  // Echtbetrieb: Was noch nicht angebunden ist (zum Beispiel das Programm), kennt Outpost nicht
   const echt = !!status.offen?.length;
   const leer = el(
     "p",
     { class: "gedaempft" },
     echt
-      ? "Outpost kennt das Programm und die Personen deines Lagers nicht und kann sich irren. Frag nach allgemeinem Wissen, zum Beispiel: «Wie lösche ich ein Feuer richtig?»"
-      : "Frag Outpost etwas zum Lager, zum Beispiel: «Wer hat heute Nachtwache?»",
+      ? "Outpost kennt dein Lager nur, soweit es angebunden ist, das Programm noch nicht. Es kann sich irren. Frag zum Beispiel: «Wie lösche ich ein Feuer richtig?»"
+      : "Frag Outpost etwas zum Lager, zum Beispiel: «Wer hat heute Nachtwache?» oder «Wie viele Personen sind im Lager?»",
   );
   const feld = textfeld("Frage", { namenVerstecken: true });
   const eingabe = feld.querySelector("input");
@@ -86,7 +86,7 @@ function ki({ status, person }) {
       el(
         "div",
         { class: "ki-inhalt" },
-        el("p", { class: "ki-wer" }, el("strong", {}, "Outpost"), echt ? " · kann sich irren, kennt Programm und Personen nicht" : " · kann Fehler machen"),
+        el("p", { class: "ki-wer" }, el("strong", {}, "Outpost"), echt ? " · kann sich irren, kennt das Programm noch nicht" : " · kann Fehler machen"),
         text,
         fuss,
       ),
@@ -97,7 +97,8 @@ function ki({ status, person }) {
       text,
       antwort,
       stand(stand, quellen = []) {
-        if (stand === "laeuft") fuss.replaceChildren(...hinweis("Outpost schreibt …"), el("span", { class: "ki-laeuft", "aria-hidden": "true" }));
+        if (stand === "sucht") fuss.replaceChildren(...hinweis("Outpost schaut nach …"), el("span", { class: "ki-laeuft", "aria-hidden": "true" }));
+        else if (stand === "laeuft") fuss.replaceChildren(...hinweis("Outpost schreibt …"), el("span", { class: "ki-laeuft", "aria-hidden": "true" }));
         else if (stand === "abgebrochen") fuss.replaceChildren(...hinweis("Die Antwort ist unvollständig. Frag nochmals."));
         else fuss.replaceChildren(...quellen.map((q) => knopf(`Quelle: ${q.titel}`, { klein: true, onclick: () => gehe(q.pfad) })));
       },
@@ -144,18 +145,24 @@ function ki({ status, person }) {
     window.addEventListener("hashchange", () => abbruch.abort(), { once: true, signal: abbruch.signal });
     let b = null;
     let fertig = false;
+    let schreibt = false;
     const beginn = () => {
       eingabe.value = "";
       leer.remove();
       b = beitrag({ zeit: new Date(), frage });
-      b.stand("laeuft");
+      b.stand("sucht");
       // Nur neue Beiträge bewegen sich, nicht der geladene Verlauf
       b.antwort.classList.add("ki-neu");
       verlaufblatt.zumEnde();
-      ansage.textContent = "Outpost antwortet.";
+      ansage.textContent = "Outpost schaut nach.";
     };
     const beiZeile = (z) => {
-      if (z.text) b.text.append(el("span", {}, z.text));
+      if (z.text) {
+        // Vom ersten Wort an «schreibt» Outpost; die Ansage für Screenreader folgt erst mit der fertigen Antwort
+        if (!schreibt) b.stand("laeuft");
+        schreibt = true;
+        b.text.append(el("span", {}, z.text));
+      }
       if (z.ende) {
         fertig = true;
         b.stand("fertig", z.quellen);
@@ -198,7 +205,7 @@ function ki({ status, person }) {
               "p",
               { class: "gedaempft" },
               echt
-                ? "Läuft nur im Koffer · ohne Internet · kennt Programm und Personen nicht, kann sich irren"
+                ? "Läuft nur im Koffer · ohne Internet · kennt das Programm noch nicht, kann sich irren"
                 : "Läuft nur im Koffer · ohne Internet · sieht nur, was du sehen darfst",
             ),
           ),

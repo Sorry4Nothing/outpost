@@ -21,6 +21,9 @@ export const OFFEN: Record<string, RegExp> = {
   system: /^\/api\/system(\/(neustart|update|entwicklermodus|herunterfahren))?$/,
 };
 
+// Ist der Bereich hinter diesem API-Pfad im Echtbetrieb noch nicht angebunden? «offen» ist Kern.offen.
+export const istOffen = (offen: string[], pfad: string) => offen.some((k) => OFFEN[k].test(pfad));
+
 // Die Kartendatei: Der Name kommt nur aus der Umgebung des Servers. Als Dienst auf dem Koffer (STATE_DIRECTORY) gilt
 // ohne Eintrag der Standardort von deploy/karten.sh, damit auch eine vom Server geholte Karte gefunden wird.
 export const KARTE_STANDARD = "/opt/outpost/daten/karte.mbtiles";

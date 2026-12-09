@@ -31,6 +31,12 @@ paths:
         oder {"fehler": "ABGEBROCHEN"}. Der Strom endet mit der Sitzung und spätestens nach 3 Minuten.
         Je Person läuft nur eine Antwort. Standard sind Beispielantworten; mit der Umgebungsvariable
         OUTPOST_OLLAMA (nur localhost) antwortet Ollama mit dem Modell OUTPOST_OLLAMA_MODELL.
+        Mit Ollama kommt als erste Zeile {"stand": "sucht"}, noch bevor das Modell läuft: Der Server stellt zuerst
+        den Kontext zusammen. Er enthält nur, was die fragende Person in den Bildschirmen auch sehen darf
+        (Übersicht des Lagers; Personen und Rollen mit «finger.verwalten»; Programm, wenn das Lager eines hat;
+        Notfalladresse; Suchtreffer aus Wissen, Erster Hilfe und Medikamenten; Gesundheitsangaben einer genannten Person nur mit
+        «gesundheit.lesen», protokolliert wie das Notfallblatt). Was im Echtbetrieb noch nicht angebunden ist,
+        fehlt dort und im Kontext. «quellen» nennt die Seiten der Oberfläche, aus denen der Kontext stammt.
       x-recht: koffer.zugang
       requestBody:
         required: true

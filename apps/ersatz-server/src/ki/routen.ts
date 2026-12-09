@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { ModulBauen } from "../modul.ts";
 import { SITZUNG, verlangt } from "../rechte.ts";
 import { beispiele, type Quelle } from "./antworten.ts";
+import { kontext } from "./kontext.ts";
 import { ollama } from "./ollama.ts";
 
 const eingabe = z.strictObject({ frage: z.string().trim().min(1).max(500) });
@@ -50,7 +51,7 @@ export const ki: ModulBauen = (sim) => {
         const { frage } = geprueft.data;
         const verlauf = verlaeufe.get(id) ?? [];
         verlaeufe.set(id, verlauf);
-        const { quellen, teile } = antworten(frage, verlauf.filter((e) => e.stand === "fertig"), signal, lager.programm !== false);
+        const person = c.var.person;
         const eintrag: Eintrag = { zeit: new Date().toISOString(), frage, antwort: "", quellen: [], stand: "laeuft" };
         verlauf.push(eintrag);
         if (verlauf.length > MAX_EINTRAEGE) verlauf.shift();
@@ -61,9 +62,27 @@ export const ki: ModulBauen = (sim) => {
           async start(ziel) {
             const sende = (daten: object) => ziel.enqueue(kodieren.encode(`${JSON.stringify(daten)}\n`));
             let fertig = false;
+            let quellen: Quelle[] = [];
+            let messwerte: Record<string, number> | undefined;
+            let kontextMs = 0;
+            let erstesMs = 0;
+            const beginn = performance.now();
+            const vergangen = () => Math.round(performance.now() - beginn);
+            // Baut der Server erst den Kontext, kennt die Oberfläche schon den Stand («Outpost schaut nach …»)
+            const holen = async () => {
+              try {
+                return await kontext(sim, person, frage, signal);
+              } finally {
+                kontextMs = vergangen();
+              }
+            };
             try {
-              for await (const text of teile) {
+              if (adresse) sende({ stand: "sucht" });
+              const antwort = await antworten(frage, verlauf.filter((e) => e.stand === "fertig"), signal, lager.programm !== false, holen);
+              ({ quellen, messwerte } = antwort);
+              for await (const text of antwort.teile) {
                 if (signal.aborted || !angemeldet()) break;
+                erstesMs ||= vergangen();
                 eintrag.antwort += text;
                 sende({ text });
               }
@@ -75,6 +94,20 @@ export const ki: ModulBauen = (sim) => {
             }
             clearInterval(waechter);
             frei();
+            // Nur Zeiten und Zahlen, nie Frage oder Antwort
+            if (adresse) {
+              const m = messwerte ?? {};
+              console.log(
+                [
+                  `KI: ${fertig ? "fertig" : "abgebrochen"}`,
+                  `kontext=${kontextMs}ms`,
+                  `erstesWort=${erstesMs}ms`,
+                  `gesamt=${vergangen()}ms`,
+                  ...("promptMs" in m ? [`laden=${m.ladenMs}ms`, `prompt=${m.promptToken}tok/${m.promptMs}ms`, `ausgabe=${m.ausgabeToken}tok/${m.ausgabeMs}ms`] : []),
+                  `quellen=${quellen.length}`,
+                ].join(" "),
+              );
+            }
             eintrag.stand = fertig ? "fertig" : "abgebrochen";
             if (fertig) eintrag.quellen = quellen;
             try {
