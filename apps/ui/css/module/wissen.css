@@ -41,19 +41,37 @@
 
 /* Titelband über Detailseiten */
 .wissen-titelband { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 24px; padding: 16px 40px; border-bottom: 1px solid var(--linie); }
+.wissen-titelband > .wissen-reihe { flex: none; flex-wrap: nowrap; }
 .wissen-titelband h2 { font-size: 40px; }
 .wissen-titelband .wissen-ueber { margin: 0; font-size: 16px; }
 .wissen-titelzeile { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
 .wissen-titelzeile h2 { font-size: 36px; }
 
-/* Medikament (26) */
-.wissen-detail { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 40px; min-height: 0; padding: 20px 40px; }
-.wissen-mit-abgaben { grid-template-columns: minmax(0, 1fr) 380px; }
-.wissen-texte { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; align-items: start; }
-.wissen-texte section { margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid var(--linie); }
-.wissen-texte p { white-space: pre-line; }
-.wissen-texte h3 { margin: 0 0 6px; font-family: var(--titel); font-size: 25px; }
-.wissen-detail .wissen-neben { min-height: 0; }
+/* Medikament (26): links die Abschnitte, rechts ein Abschnitt, der Text wird geblättert */
+.med-detail { display: grid; flex: 1; grid-template-columns: 340px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; }
+.med-links { display: flex; flex-direction: column; min-height: 0; padding: 14px 0 0 40px; }
+.med-links > .blaettern { margin: 0 -6px; }
+.med-art { margin: 0 0 6px; font-size: 16px; }
+.med-links .wissen-fuss { margin: 0; padding: 12px 20px 14px 0; font-size: 15px; line-height: 1.35; }
+.med-nav { display: flex; flex-direction: column; }
+.med-abschnitt { display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--ziel); padding: 6px 14px; border: 0; border-radius: var(--radius-klein); background: transparent; color: var(--schrift); font-size: 20px; text-align: left; }
+.med-abschnitt[aria-current="true"] { background: var(--flaeche-2); font-weight: 600; }
+.med-abschnitt .symbol { width: 22px; height: 22px; }
+.med-name { display: -webkit-box; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; overflow-wrap: break-word; hyphens: auto; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.2; }
+.med-lesen { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 14px 40px 0 40px; }
+.med-lesen > .blaettern { margin: 0 -6px; }
+.med-titel { margin: 0 0 6px; font-family: var(--titel); font-size: 30px; line-height: 1.15; }
+.med-text { max-width: 900px; font-size: 22px; line-height: 1.45; }
+.med-text > .band, .med-text > .zeile { margin-bottom: 8px; }
+.med-text p, .med-text li { margin: 0 0 12px; }
+.med-block { margin: 20px 0 8px; font-family: var(--titel); font-size: 26px; }
+.med-block:first-child { margin-top: 4px; }
+.med-block .symbol { margin-right: 10px; vertical-align: -3px; }
+.med-unter { margin: 14px 0 4px; font-size: 22px; font-weight: 600; }
+.med-punkte { padding-left: 26px; list-style: disc; }
+.med-tabelle { width: 100%; margin: 4px 0 14px; border-collapse: collapse; font-size: 21px; line-height: 1.35; }
+.med-tabelle td { padding: 8px 12px 8px 0; overflow-wrap: anywhere; hyphens: auto; border-bottom: 1px solid var(--linie); vertical-align: top; }
+.wissen-gefahr.med-abschnitt .med-name, .wissen-gefahr.med-abschnitt .symbol { color: var(--gefahr); }
 
 /* Abgabe (27) */
 .dialog.wissen-abgabe { width: 1100px; max-height: calc(100vh - 40px); gap: 12px; padding: 28px 32px; overflow: auto; }
