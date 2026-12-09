@@ -49,14 +49,34 @@ export function beispielkachel(x: number, y: number) {
 // swisstopo liefert PNG oder JPEG, MBTiles erlaubt auch WebP
 const typ = (b: Uint8Array) => (b[0] === 0x89 ? "image/png" : b[0] === 0xff ? "image/jpeg" : "image/webp");
 
+const KEIN_GEBIET = { bounds: null, minzoom: null, maxzoom: null };
+
 // Der Dateiname kommt nur aus der Umgebung des Servers, nie aus einer Anfrage
 export function kartenquelle(datei: string | undefined) {
   if (datei) {
     try {
       const db = new DatabaseSync(datei, { readOnly: true });
       const suche = db.prepare("SELECT tile_data FROM tiles WHERE zoom_level = ? AND tile_column = ? AND tile_row = ?");
+      const meta = (name: string) => {
+        const wert = db.prepare("SELECT value FROM metadata WHERE name = ?").get(name)?.value;
+        return typeof wert === "string" ? wert : null;
+      };
       return {
         art: "swisstopo" as const,
+        // Aus den Metadaten der Datei; fehlen sie, kennt die Karte ihr Gebiet nicht
+        gebiet() {
+          try {
+            const bounds = meta("bounds")?.split(",").map(Number);
+            const [minzoom, maxzoom] = [meta("minzoom"), meta("maxzoom")].map((w) => (w === null ? NaN : Number(w)));
+            return {
+              bounds: bounds?.length === 4 && bounds.every(Number.isFinite) ? bounds : null,
+              minzoom: Number.isInteger(minzoom) ? minzoom : null,
+              maxzoom: Number.isInteger(maxzoom) ? maxzoom : null,
+            };
+          } catch {
+            return KEIN_GEBIET;
+          }
+        },
         kachel(z: number, x: number, y: number) {
           // MBTiles zählt die Zeilen von unten (TMS)
           const daten = suche.get(z, x, 2 ** z - 1 - y)?.tile_data;
@@ -69,6 +89,7 @@ export function kartenquelle(datei: string | undefined) {
   }
   return {
     art: "beispiel" as const,
+    gebiet: () => KEIN_GEBIET,
     kachel: (_z: number, x: number, y: number) => ({ daten: new Uint8Array(beispielkachel(x, y)), typ: "image/png" }),
   };
 }

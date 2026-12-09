@@ -1,5 +1,5 @@
 // Alles, was die Hardware und das Backend vorgeben würden, im Arbeitsspeicher
-import { OFFEN } from "./anbindung.ts";
+import { kartendatei, OFFEN } from "./anbindung.ts";
 import type { Cevi } from "./cevi.ts";
 import { lagerHolenEcht } from "./lager-holen/echt.ts";
 import type { Router } from "./netz/router.ts";
@@ -136,7 +136,7 @@ export function simulation({ personen = mitBeispielen(personenSpeicher()), abgle
     ich,
     cevi,
     // Was noch keine echten Daten hat; in der Simulation nichts
-    offen: cevi ? Object.keys(OFFEN) : [],
+    offen: cevi ? Object.keys(OFFEN).filter((k) => k !== "karten" || !kartendatei()) : [],
     // Der echte Fingerabdrucksensor, solange er verbunden ist
     sensor: null as Sensor | null,
     setzeLager,

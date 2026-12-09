@@ -20,6 +20,27 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Fehler" }
+  /api/karten/gebiet:
+    get:
+      summary: Woher die Kacheln kommen und welches Gebiet sie decken
+      description: Gilt auch im Echtbetrieb, sobald eine Kartendatei da ist; Orte und Touren dort noch nicht (501).
+      x-recht: koffer.zugang
+      responses:
+        "200":
+          description: Gebiet der Kartendatei
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KartenGebiet" }
+        "401":
+          description: Niemand ist angemeldet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "403":
+          description: Recht fehlt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
   /api/karten/touren/{id}:
     get:
       summary: Eine Tour mit Höhenprofil und Punkten
@@ -94,6 +115,19 @@ components:
         touren:
           type: array
           items: { $ref: "#/components/schemas/TourKurz" }
+    KartenGebiet:
+      type: object
+      additionalProperties: false
+      required: [karte, bounds, minzoom, maxzoom]
+      properties:
+        karte: { type: string, enum: [beispiel, swisstopo], description: Woher die Kacheln kommen. }
+        bounds:
+          description: "[West, Süd, Ost, Nord] in WGS84; null, wenn die Karte ihr Gebiet nicht kennt"
+          anyOf:
+            - { type: "null" }
+            - { type: array, items: { type: number }, minItems: 4, maxItems: 4 }
+        minzoom: { type: [integer, "null"] }
+        maxzoom: { type: [integer, "null"] }
     Ort:
       type: object
       additionalProperties: false

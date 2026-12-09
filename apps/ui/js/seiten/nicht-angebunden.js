@@ -6,7 +6,7 @@ import { gehe } from "../router.js";
 const FEHLT = {
   heute: ["Lager heute", "Das Programm kommt aus eCamp. Der Koffer holt es noch nicht."],
   wissen: ["Wissen", "Erste Hilfe, Medikamente, Cevi-Wiki, J+S und Wikipedia sind noch nicht auf dem Koffer."],
-  karten: ["Karten", "Karten, Orte und Touren sind noch nicht auf dem Koffer."],
+  karten: ["Karten", "Die Karte des Lagergebiets ist noch nicht auf dem Koffer."],
   ki: ["KI", "Das Sprachmodell läuft noch nicht auf dem Koffer."],
   rueckgabe: ["Lager zurückgeben", "Cevi OS nimmt vom Koffer noch nichts zurück."],
 };

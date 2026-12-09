@@ -1,9 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src/app.ts";
 import { ceviZugang } from "../src/cevi.ts";
 import { personenSpeicher } from "../src/personen.ts";
 import { simulation } from "../src/simulation.ts";
 import { JSON_KOPF } from "./helfer.ts";
+
+afterEach(() => vi.unstubAllEnvs());
 
 const LAGER = "6f1d2c3a-0000-4000-8000-000000000001";
 const holen = (async (ziel: URL) =>
@@ -14,6 +20,7 @@ const holen = (async (ziel: URL) =>
   )) as typeof fetch;
 
 function aufbau() {
+  vi.stubEnv("OUTPOST_KARTEN", process.env.OUTPOST_KARTEN ?? "");
   const personen = personenSpeicher();
   personen.abgleichen(
     ["e", "l", "x"].map((id) => ({ id, name: id, ceviName: null, entwickler: id === "e" })),
@@ -32,6 +39,63 @@ function aufbau() {
 }
 
 describe("Echtbetrieb", () => {
+  it("lässt die Kartenkacheln frei, sobald eine Kartendatei da ist, Orte und Touren nicht", async () => {
+    const ordner = mkdtempSync(join(tmpdir(), "outpost-echt-"));
+    try {
+      const datei = join(ordner, "karte.mbtiles");
+      const db = new DatabaseSync(datei);
+      db.exec("CREATE TABLE tiles (zoom_level INTEGER, tile_column INTEGER, tile_row INTEGER, tile_data BLOB)");
+      db.exec("CREATE TABLE metadata (name TEXT, value TEXT)");
+      db.exec("INSERT INTO metadata VALUES ('bounds', '7.3,46.9,7.5,47.0'), ('minzoom', '10'), ('maxzoom', '16')");
+      db.prepare("INSERT INTO tiles VALUES (14, 8529, ?, ?)").run(2 ** 14 - 1 - 5765, new Uint8Array([0xff, 0xd8, 0xff]));
+      db.close();
+      vi.stubEnv("OUTPOST_KARTEN", datei);
+      const { sim, ruf, anmelden } = aufbau();
+      const { cookie } = await anmelden("e");
+      expect(sim.status().offen).not.toContain("karten");
+      expect(sim.status().offen).toContain("kartenorte");
+      const kachel = await ruf("GET", "/api/karten/tiles/14/8529/5765", cookie);
+      expect([kachel.status, kachel.headers.get("Content-Type")]).toEqual([200, "image/jpeg"]);
+      expect((await ruf("GET", "/api/karten/tiles/14/8529/5766", cookie)).status).toBe(404);
+      expect(await (await ruf("GET", "/api/karten/gebiet", cookie)).json()).toEqual({
+        karte: "swisstopo",
+        bounds: [7.3, 46.9, 7.5, 47],
+        minzoom: 10,
+        maxzoom: 16,
+      });
+      for (const pfad of ["/api/karten/orte", "/api/karten/touren/1000000001"]) {
+        expect((await ruf("GET", pfad, cookie)).status, pfad).toBe(501);
+      }
+    } finally {
+      try {
+        rmSync(ordner, { recursive: true });
+      } catch {
+        // Windows: Der Server hält die Datei offen
+      }
+    }
+  });
+
+  it("zeigt nie Beispielkacheln, auch wenn die Kartendatei nichts taugt", async () => {
+    const ordner = mkdtempSync(join(tmpdir(), "outpost-echt-"));
+    try {
+      const datei = join(ordner, "karte.mbtiles");
+      writeFileSync(datei, "keine Datenbank");
+      vi.stubEnv("OUTPOST_KARTEN", datei);
+      const warnung = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const { ruf, anmelden } = aufbau();
+      const { cookie } = await anmelden("e");
+      expect((await ruf("GET", "/api/karten/tiles/14/8529/5765", cookie)).status).toBe(404);
+      expect((await (await ruf("GET", "/api/karten/gebiet", cookie)).json()).karte).toBe("beispiel");
+      warnung.mockRestore();
+    } finally {
+      try {
+        rmSync(ordner, { recursive: true, force: true });
+      } catch {
+        // Windows: Die Datei bleibt offen
+      }
+    }
+  });
+
   it("holt ein Lager aus Cevi OS und gibt seinen Mitgliedern die Rolle", async () => {
     const { sim, ruf, anmelden } = aufbau();
     expect(sim.status().lager).toBeNull();
@@ -50,7 +114,7 @@ describe("Echtbetrieb", () => {
     const { sim, ruf, anmelden } = aufbau();
     const { cookie } = await anmelden("e");
     expect(sim.status().offen).toContain("wissen");
-    for (const pfad of ["/api/lager/heute", "/api/wissen/erste-hilfe", "/api/karten/orte", "/api/ki/verlauf", "/api/handys", "/api/system", "/api/netz/ap", "/api/lager/notfallblatt?q=an"]) {
+    for (const pfad of ["/api/lager/heute", "/api/wissen/erste-hilfe", "/api/karten/orte", "/api/karten/tiles/14/8529/5765", "/api/karten/gebiet", "/api/ki/verlauf", "/api/handys", "/api/system", "/api/netz/ap", "/api/lager/notfallblatt?q=an"]) {
       expect((await ruf("GET", pfad, cookie)).status, pfad).toBe(501);
     }
     expect(await (await ruf("GET", "/api/lager/notfall", cookie)).json()).toEqual({ adresse: null, kontakte: [] });
