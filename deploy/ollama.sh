@@ -9,7 +9,7 @@ umask 022
 
 modell=${1:-qwen3:30b-a3b-instruct-2507-q4_K_M}
 case $modell in
-  "" | *[!A-Za-z0-9._:/_-]*) echo "Ungültiger Modellname." >&2; exit 1 ;;
+  "" | *[!A-Za-z0-9._:/-]*) echo "Ungültiger Modellname." >&2; exit 1 ;;
 esac
 [ "$(dpkg --print-architecture)" = amd64 ] || { echo "Nur für amd64 vorbereitet." >&2; exit 1; }
 
