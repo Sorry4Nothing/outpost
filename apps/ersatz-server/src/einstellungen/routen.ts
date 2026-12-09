@@ -3,6 +3,7 @@ import type { Context } from "hono";
 import qrcode from "qrcode-generator";
 import { z } from "zod";
 import type { ModulBauen } from "../modul.ts";
+import { PERSONEN } from "../ki/frage.ts";
 import { type Ich, verlangt } from "../rechte.ts";
 import { AUFNAHMEN } from "../sensor/treiber.ts";
 import { AP, handys, SYSTEM, UEBERGABE } from "./daten.ts";
@@ -50,7 +51,23 @@ export const einstellungen: ModulBauen = (sim) => {
   // den eigenen Finger unter deren Namen speichern und bekäme alle Rechte.
   const sichtbar = (ich: Ich) => sim.personen.alle().filter((p) => !p.entwickler || ich.rechte.includes("entwickler"));
 
+  // Wer im Lager ist, soweit diese Person es sehen darf: Mit Lager alle mit Zugang zum Koffer, ohne Lager alle mit Fingerabdruck
+  const imLager = (ich: Ich) =>
+    sichtbar(ich).filter((p) => (sim.status().lager !== null ? sim.ich(p.id) !== null : p.finger));
+
   return {
+    // Die Zahlen stehen in der Übersicht der KI; Namen und Rollen nur mit demselben Recht wie die Liste der Fingerabdrücke
+    ki(person, frage) {
+      if (!PERSONEN.test(frage)) return [];
+      const quelle = { titel: "Einstellungen, Lager", pfad: "/einstellungen" };
+      if (!person.rechte.includes("finger.verwalten")) {
+        return [{ text: "Du darfst dieser Person keine Namen und Rollen einzelner Personen nennen, nur die Zahlen aus den Angaben zum Lager.", quelle }];
+      }
+      const liste = imLager(person).map((p) => eintrag(p));
+      const zeilen = liste.slice(0, 25).map((e) => `${e.name}: ${e.angabe}`);
+      if (liste.length > 25) zeilen.push(`und ${liste.length - 25} weitere`);
+      return [{ text: `Personen im Lager mit Rolle:\n${zeilen.join("\n")}`, quelle }];
+    },
     // Leer, damit /sim den Stand zeigt
     knoepfe: {},
     stand: () => zuletzt,
@@ -69,10 +86,7 @@ export const einstellungen: ModulBauen = (sim) => {
 
       // Ohne Lager hat nur der Entwickler «finger.verwalten» (rechte.ts)
       a.get("/api/finger", verlangt(sim, "finger.verwalten"), (c) => {
-        const mitLager = sim.status().lager !== null;
-        // Mit Lager alle mit Zugang zum Koffer, ohne Lager alle mit Fingerabdruck
-        const personen = sichtbar(c.var.person).filter((p) => (mitLager ? sim.ich(p.id) !== null : p.finger));
-        return c.json({ personen: personen.map(eintrag) });
+        return c.json({ personen: imLager(c.var.person).map(eintrag) });
       });
       a.get("/api/finger/konten", verlangt(sim, "finger.verwalten"), (c) => {
         const q = suche.safeParse(c.req.query("q"));

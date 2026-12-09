@@ -2,8 +2,10 @@
 import { randomUUID } from "node:crypto";
 import type { Context } from "hono";
 import { z } from "zod";
+import type { Auszug } from "../ki/antworten.ts";
 import type { ModulBauen } from "../modul.ts";
-import { OFFEN } from "../anbindung.ts";
+import { istOffen, OFFEN } from "../anbindung.ts";
+import { GESUNDHEIT, suchwoerter, woerter } from "../ki/frage.ts";
 import { type Ich, verlangt } from "../rechte.ts";
 import { type Dokument, DOKUMENTE, ERSTE_HILFE, ERSTE_HILFE_QUELLE, ersteHilfeKarte, seitenbild, SICHERHEIT } from "./daten.ts";
 import { artikel, wikiKategorie, wikipediaSeiten, WIKIPEDIA, wikiSeiten, wikiUebersicht } from "./kiwix.ts";
@@ -22,6 +24,14 @@ const eingabe = z.strictObject({
   uhrzeit: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   grund: z.string().trim().min(1).max(200),
 });
+
+const BEREICH_NAME = { alle: "Alles", "erste-hilfe": "Erste Hilfe", medikamente: "Medikamente", wiki: "Cevi-Wiki", wikipedia: "Wikipedia", dokumente: "Unterlagen" };
+
+// Kiwix kann beim ersten Zugriff lange brauchen; die KI wartet nicht so lange
+const frist = <T>(p: Promise<T>, ms = 4000) => {
+  let uhr: NodeJS.Timeout;
+  return Promise.race([p, new Promise<never>((_, nein) => (uhr = setTimeout(() => nein(new Error("Frist")), ms)))]).finally(() => clearTimeout(uhr));
+};
 
 type Treffer = { art: (typeof BEREICHE)[number]; titel: string; text: string; ziel: string; such?: string };
 
@@ -89,10 +99,91 @@ export const wissen: ModulBauen = (sim) => {
     ].filter((x) => !sim.offen.some((k) => OFFEN[k].test(`/api${x.ziel}`)));
   }
 
+  // Die Suche der Oberfläche; auch die KI sucht damit, also nie mehr, als diese Person selbst finden würde
+  async function suchen(person: Ich, wort: string, bereich: (typeof BEREICHE)[number]) {
+    const q = wort.toLowerCase();
+    const treffer = alles(person).filter(
+      (t) => (bereich === "alle" || t.art === bereich) && `${t.titel} ${t.text} ${t.such ?? ""}`.toLowerCase().includes(q),
+    );
+    // Wer im Namen vorkommt, steht vor dem, was nur im Text vorkommt
+    treffer.sort((x, y) => Number(y.titel.toLowerCase().includes(q)) - Number(x.titel.toLowerCase().includes(q)));
+    const buch = bereich === "wiki" || bereich === "wikipedia" ? bereich : bereich === "alle" ? "alle" : null;
+    // Bei einer Suche in allem zählt ein Ausfall von Kiwix nicht: Der Rest bleibt auffindbar
+    const nachgeschlagen = !sim.kiwix || !buch ? [] : await sim.kiwix.suche(buch, wort).catch((f: unknown) => {
+      if (buch !== "alle") throw f;
+      return [];
+    });
+    return [...treffer.map(({ art, titel, text, ziel }) => ({ art, titel, text, ziel })), ...nachgeschlagen].slice(0, 30);
+  }
+
+  // Für die KI: Anfang des Treffers, gekürzt. Nur Dinge, die die Oberfläche beim Öffnen auch zeigt.
+  async function anfang(t: { art: Treffer["art"]; titel: string; ziel: string }): Promise<string> {
+    const id = decodeURIComponent(t.ziel.split("/").pop()!);
+    if (t.art === "erste-hilfe") {
+      const k = ersteHilfeKarte(id);
+      return k ? `${k.schritte.map((x) => `${x.titel}: ${x.text}`).join(" ")}${k.nicht ? ` Nicht: ${k.nicht}` : ""}` : "";
+    }
+    if (t.art === "medikamente") {
+      const m = medikamente?.finden(id);
+      return m ? `Wirkstoff ${m.wirkstoff ?? "unbekannt"}, ${m.abgabe}. ${m.abschnitte[0]?.text ?? ""}` : "";
+    }
+    if (t.art === "wiki" || t.art === "wikipedia") {
+      const x = sim.kiwix ? await sim.kiwix.artikel(t.art, id) : artikel(t.art, id);
+      return x?.abschnitte.find((a) => a.absaetze.length)?.absaetze[0].map((st) => st.text).join("") ?? "";
+    }
+    return "";
+  }
+
   return {
     lagerWeg() {
       abgaben = [];
       verlauf.clear();
+    },
+
+    // Die KI sucht wie die Oberfläche (Suche, Karten, Artikel: koffer.zugang). Gesundheitsangaben nur mit
+    // «gesundheit.lesen», für eine genannte Person, und protokolliert wie der Zugriff auf das Notfallblatt.
+    async ki(person, frage) {
+      const aus = [];
+      // Wie /api/wissen/teilnehmende: nur mit «gesundheit.lesen», und nur wo es echte Daten gibt
+      const da = !istOffen(sim.offen, "/api/wissen/teilnehmende");
+      const darf = da && person.rechte.includes("gesundheit.lesen");
+      const gefragt = GESUNDHEIT.test(frage);
+      const genannt = darf ? teilnehmende().filter((t) => woerter(frage).some((w) => t.name.toLowerCase().split(" ").includes(w))) : [];
+      for (const t of genannt.slice(0, 2)) {
+        aus.push(`${t.name}, ${t.gruppe}`);
+        if (gefragt) {
+          // Erst protokollieren, dann herausgeben
+          sim.protokollieren(person.id, t.id, "Auszug");
+          aus.push(`Gesundheit von ${t.name}: Rezeptfreie Medikamente ${t.rezeptfrei ? "ohne Rücksprache erlaubt" : "nur nach Rücksprache"}. Allergien: ${t.allergien}.`);
+        }
+      }
+      if (gefragt && da && !darf) {
+        aus.push("Du darfst dieser Person keine Gesundheitsangaben nennen. Sie stehen im Notfallblatt für Berechtigte.");
+      } else if (gefragt && darf && !genannt.length) {
+        aus.push("Gesundheitsangaben nennst du nur zu einer Person mit Namen. Bitte um den Namen.");
+      }
+      const ergebnis: Auszug[] = aus.map((text) => ({ text }));
+
+      // Wissen: wenige Treffer, deren Titel ein Suchwort enthält
+      const gesucht = suchwoerter(frage);
+      if (gesucht.length) {
+        const listen = await Promise.all(gesucht.map((w) => frist(suchen(person, w, "alle")).catch(() => [])));
+        const punkte = new Map<string, { t: (typeof listen)[number][number]; n: number }>();
+        for (const [i, liste] of listen.entries()) {
+          for (const t of liste) {
+            if (!t.titel.toLowerCase().includes(gesucht[i])) continue;
+            const e = punkte.get(t.ziel) ?? { t, n: 0 };
+            e.n++;
+            punkte.set(t.ziel, e);
+          }
+        }
+        const besten = [...punkte.values()].sort((x, y) => y.n - x.n).slice(0, 2);
+        for (const { t } of besten) {
+          const text = await frist(anfang(t)).catch(() => "");
+          ergebnis.push({ text: `${t.titel} (${BEREICH_NAME[t.art]}): ${text.slice(0, 400)}`, quelle: { titel: t.titel, pfad: t.ziel } });
+        }
+      }
+      return ergebnis;
     },
 
     routen(a) {
@@ -103,19 +194,7 @@ export const wissen: ModulBauen = (sim) => {
         mitKiwix(c, async () => {
           const e = suche.safeParse(c.req.query());
           if (!e.success) return c.json({ code: "EINGABE", meldung: "Ungültige Suche" }, 400);
-          const q = e.data.q.toLowerCase();
-          const treffer = alles(c.var.person).filter(
-            (t) => (e.data.in === "alle" || t.art === e.data.in) && `${t.titel} ${t.text} ${t.such ?? ""}`.toLowerCase().includes(q),
-          );
-          // Wer im Namen vorkommt, steht vor dem, was nur im Text vorkommt
-          treffer.sort((x, y) => Number(y.titel.toLowerCase().includes(q)) - Number(x.titel.toLowerCase().includes(q)));
-          const buch = e.data.in === "wiki" || e.data.in === "wikipedia" ? e.data.in : e.data.in === "alle" ? "alle" : null;
-          // Bei einer Suche in allem zählt ein Ausfall von Kiwix nicht: Der Rest bleibt auffindbar
-          const nachgeschlagen = !sim.kiwix || !buch ? [] : await sim.kiwix.suche(buch, e.data.q).catch((f: unknown) => {
-            if (buch !== "alle") throw f;
-            return [];
-          });
-          return c.json({ treffer: [...treffer.map(({ art, titel, text, ziel }) => ({ art, titel, text, ziel })), ...nachgeschlagen].slice(0, 30) });
+          return c.json({ treffer: await suchen(c.var.person, e.data.q, e.data.in) });
         }),
       );
       a.get("/api/wissen/zuletzt", zugang, (c) => c.json({ eintraege: verlauf.get(c.var.person.id) ?? [] }));

@@ -1,5 +1,7 @@
 // Lager heute: Programm aus eCamp, Dienste aus Cevi OS, Vorschau für die Startseite
 import { z } from "zod";
+import { istOffen } from "../anbindung.ts";
+import { PROGRAMM } from "../ki/frage.ts";
 import type { ModulBauen } from "../modul.ts";
 import { verlangt } from "../rechte.ts";
 import { DIENSTE, ECAMP, HEUTE } from "./daten.ts";
@@ -30,6 +32,21 @@ export const heute: ModulBauen = (sim) => {
   };
 
   return {
+    // Wie /api/lager/heute: alle mit Zugang, solange das Lager ein Programm hat und es angebunden ist
+    ki(_person, frage) {
+      if (!PROGRAMM.test(frage) || !mitProgramm() || istOffen(sim.offen, "/api/lager/heute")) return [];
+      const programm = tagesprogramm(ECAMP, HEUTE, jetzt());
+      if (!programm) return [];
+      const punkte = programm.punkte.map((p) => `${p.von}–${p.bis} ${p.titel}${p.ort ? ` (${p.ort})` : ""}${p.jetzt ? ", läuft jetzt" : ""}`);
+      const dienste = (DIENSTE[HEUTE] ?? []).map((d) => `${d.name}: ${d.personen}`);
+      const text = [
+        `Programm heute, ${HEUTE}, es ist ${zeit} Uhr:`,
+        ...punkte,
+        programm.tagesverantwortlich ? `Tagesverantwortlich: ${programm.tagesverantwortlich}` : "",
+        dienste.length ? `Dienste: ${dienste.join("; ")}` : "",
+      ];
+      return [{ text: text.filter(Boolean).join("\n"), quelle: { titel: "Lager heute", pfad: "/heute" } }];
+    },
     routen(a) {
       a.get("/api/lager/vorschau", verlangt(sim, "koffer.zugang"), (c) => {
         const programm = mitProgramm() && tagesprogramm(ECAMP, HEUTE, jetzt());

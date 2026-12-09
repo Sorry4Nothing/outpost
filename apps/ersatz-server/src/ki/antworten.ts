@@ -3,14 +3,21 @@ import { setTimeout as warte } from "node:timers/promises";
 import { DIENSTE, HEUTE } from "../heute/daten.ts";
 
 export type Quelle = { titel: string; pfad: string };
-export type Antwort = { quellen: Quelle[]; teile: AsyncIterable<string> };
+// Ein Stück Wissen aus einem Modul. Ohne Text zählt nur die Quelle.
+export type Auszug = { text: string; quelle?: Quelle };
+// Was das Modell zusätzlich zur Frage bekommt, nach den Rechten der fragenden Person
+export type Kontext = { lager: string; ausschnitte: string; quellen: Quelle[] };
+// «messwerte»: Zeiten und Zahlen aus der Antwort des Modells, der Server schreibt sie ins Log (nie Frage oder Antwort)
+export type Antwort = { quellen: Quelle[]; teile: AsyncIterable<string>; messwerte?: Record<string, number> };
 export type Antwortgeber = (
   frage: string,
   bisher: { frage: string; antwort: string }[],
   signal: AbortSignal,
   // false: Das Lager wurde ohne Programm geholt
   mitProgramm: boolean,
-) => Antwort;
+  // Baut den Kontext erst beim Aufruf: Die Beispielantworten brauchen ihn nie
+  kontext: () => Promise<Kontext>,
+) => Antwort | Promise<Antwort>;
 
 // Dieselben Dienste wie unter «Lager heute»
 const nachtwache = DIENSTE[HEUTE].find((d) => d.name === "Nachtwache")!.personen.replace(", ", " und ");

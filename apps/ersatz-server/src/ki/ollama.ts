@@ -3,16 +3,32 @@
 import { z } from "zod";
 import type { Antwortgeber } from "./antworten.ts";
 
-const MAX_ZEICHEN = 4000;
-// Das Modell bekommt keine Lagerdaten: Nach Rechten gefiltertes Nachschlagen mit Quellen macht erst das Backend
+const MAX_ZEICHEN = 2000;
+// Auf der CPU kostet jedes Token rund 75 ms: drei Sätze, nicht mehr
+const MAX_TOKEN = 220;
+// Mehr Verlauf kostet nur Prompt-Auswertung
+const MAX_VERLAUF = 2;
+// Die Rechte prüft der Server (kontext.ts); das Modell bekommt nur, was die Person sehen darf, und hält sich daran
 const AUFTRAG =
-  "Du bist Outpost, ein Helfer für ein Jugendlager. Antworte kurz auf Deutsch in Schweizer Schreibweise (ss statt ß), " +
-  "in reinem Text ohne Formatierung. Du hast keinen Zugriff auf Programm, Personen oder andere Daten des Lagers. " +
-  "Wenn danach gefragt wird, sag das, statt etwas zu erfinden.";
+  "Du bist Outpost, ein Helfer für ein Jugendlager. Antworte auf Deutsch in Schweizer Schreibweise (ss statt ß), " +
+  "in reinem Text ohne Formatierung, höchstens drei kurze Sätze. " +
+  "Fragen zum Lager, zu Personen, Programm und Gesundheit beantwortest du nur aus den Angaben zum Lager und den Ausschnitten. " +
+  "Steht dort etwas nicht, sag ehrlich, dass du es nicht weisst oder nicht nennen darfst, und erfinde nichts. " +
+  "Allgemeine Fragen beantwortest du aus deinem Wissen. Bei Medikamenten nennst du keine Dosierung, sondern verweist auf die Quelle.";
 
+const zeit = z.number().nonnegative().optional();
 const zeile = z.union([
   z.object({ error: z.string() }),
-  z.object({ message: z.object({ content: z.string() }).optional(), done: z.boolean() }),
+  z.object({
+    message: z.object({ content: z.string() }).optional(),
+    done: z.boolean(),
+    // Nur im letzten Stück, in Nanosekunden
+    load_duration: zeit,
+    prompt_eval_count: zeit,
+    prompt_eval_duration: zeit,
+    eval_count: zeit,
+    eval_duration: zeit,
+  }),
 ]);
 
 // Fragen dürfen den Koffer nie verlassen: nur Adressen auf dem eigenen Rechner
@@ -24,7 +40,7 @@ export function ollamaAdresse(wert: string) {
   return new URL("/api/chat", u);
 }
 
-async function* stuecke(ziel: URL, modell: string, messages: object[], signal: AbortSignal) {
+async function* stuecke(ziel: URL, modell: string, messages: object[], signal: AbortSignal, messwerte: Record<string, number>) {
   const antwort = await fetch(ziel, {
     method: "POST",
     // Eine Weiterleitung könnte vom Rechner wegführen
@@ -32,7 +48,7 @@ async function* stuecke(ziel: URL, modell: string, messages: object[], signal: A
     signal,
     headers: { "Content-Type": "application/json" },
     // think: false für den Fall, dass ein Modell mit Denkphase gesetzt wird (qwen3:30b-a3b ignoriert es und liefert Denktext in content, darum die Instruct-Ausgabe); keep_alive: -1, das Modell bleibt geladen
-    body: JSON.stringify({ model: modell, messages, stream: true, think: false, keep_alive: -1, options: { num_predict: 600 } }),
+    body: JSON.stringify({ model: modell, messages, stream: true, think: false, keep_alive: -1, options: { num_predict: MAX_TOKEN, temperature: 0.3 } }),
   });
   if (!antwort.ok || !antwort.body) throw new Error(`Ollama antwortet mit ${antwort.status}`);
   const entziffern = new TextDecoder();
@@ -49,7 +65,17 @@ async function* stuecke(ziel: URL, modell: string, messages: object[], signal: A
       zeichen += text.length;
       if (zeichen > MAX_ZEICHEN) throw new Error("Ollama: Antwort zu lang");
       if (text) yield text;
-      if (daten.done) return;
+      if (daten.done) {
+        const ms = (ns = 0) => Math.round(ns / 1e6);
+        Object.assign(messwerte, {
+          ladenMs: ms(daten.load_duration),
+          promptToken: daten.prompt_eval_count ?? 0,
+          promptMs: ms(daten.prompt_eval_duration),
+          ausgabeToken: daten.eval_count ?? 0,
+          ausgabeMs: ms(daten.eval_duration),
+        });
+        return;
+      }
     }
   }
   throw new Error("Ollama: Antwort endet zu früh");
@@ -57,15 +83,20 @@ async function* stuecke(ziel: URL, modell: string, messages: object[], signal: A
 
 export function ollama(adresse: string, modell = "qwen3:30b-a3b-instruct-2507-q4_K_M"): Antwortgeber {
   const ziel = ollamaAdresse(adresse);
-  return (frage, bisher, signal) => {
+  return async (frage, bisher, signal, _mitProgramm, kontext) => {
+    const { lager, ausschnitte, quellen } = await kontext();
+    // Reihenfolge für den Zwischenspeicher: Auftrag und Übersicht bleiben gleich, der Verlauf wächst nur hinten,
+    // die Ausschnitte (ändern sich je Frage) stehen ganz am Ende
     const messages = [
       { role: "system", content: AUFTRAG },
-      ...bisher.slice(-4).flatMap((b) => [
+      { role: "system", content: `Angaben zum Lager:\n${lager}` },
+      ...bisher.slice(-MAX_VERLAUF).flatMap((b) => [
         { role: "user", content: b.frage },
         { role: "assistant", content: b.antwort },
       ]),
-      { role: "user", content: frage },
+      { role: "user", content: ausschnitte ? `Ausschnitte:\n${ausschnitte}\n\nFrage: ${frage}` : frage },
     ];
-    return { quellen: [], teile: stuecke(ziel, modell, messages, signal) };
+    const messwerte: Record<string, number> = {};
+    return { quellen, messwerte, teile: stuecke(ziel, modell, messages, signal, messwerte) };
   };
 }
