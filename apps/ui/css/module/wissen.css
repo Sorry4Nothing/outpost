@@ -51,6 +51,7 @@
 .wissen-mit-abgaben { grid-template-columns: minmax(0, 1fr) 380px; }
 .wissen-texte { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; align-items: start; }
 .wissen-texte section { margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid var(--linie); }
+.wissen-texte p { white-space: pre-line; }
 .wissen-texte h3 { margin: 0 0 6px; font-family: var(--titel); font-size: 25px; }
 .wissen-detail .wissen-neben { min-height: 0; }
 

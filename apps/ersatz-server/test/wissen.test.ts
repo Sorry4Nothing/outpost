@@ -91,8 +91,8 @@ describe("Unterlagen", () => {
 describe("Zuletzt", () => {
   it("gehört nur der Person und ist bei der Rückgabe weg", async () => {
     const fuchs = await angemeldet("fuchs");
-    await fuchs.holen("/api/wissen/erste-hilfe/zecke");
-    expect((await fuchs.json("/api/wissen/zuletzt")).eintraege[0].titel).toBe("Zecke");
+    await fuchs.holen("/api/wissen/erste-hilfe/blutung");
+    expect((await fuchs.json("/api/wissen/zuletzt")).eintraege[0].titel).toBe("Starke Blutung");
     const luchs = await angemeldet("luchs", fuchs.sim);
     expect((await luchs.json("/api/wissen/zuletzt")).eintraege).toEqual([]);
     fuchs.sim.setzeLager(null);

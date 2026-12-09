@@ -3,7 +3,9 @@
 export const OFFEN: Record<string, RegExp> = {
   heute: /^\/api\/lager\/(vorschau|heute|programm)/,
   notfallblatt: /^\/api\/lager\/notfallblatt/,
-  wissen: /^\/api\/wissen\//,
+  // Wissen: Erste Hilfe und Medikamente sind angebunden (Medikamente nur mit Datenbank, sonst antwortet die Route selbst mit 501)
+  abgaben: /^\/api\/wissen\/(abgaben|teilnehmende)/,
+  nachschlagen: /^\/api\/wissen\/(wiki|wikipedia|artikel|sicherheit|unterlagen|dokumente)/,
   karten: /^\/api\/karten\//,
   ki: /^\/api\/ki\//,
   rueckgabe: /^\/api\/lager\/zurueckgeben/,

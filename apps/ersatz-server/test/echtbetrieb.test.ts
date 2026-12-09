@@ -49,10 +49,13 @@ describe("Echtbetrieb", () => {
   it("gibt nirgends erfundene Daten heraus", async () => {
     const { sim, ruf, anmelden } = aufbau();
     const { cookie } = await anmelden("e");
-    expect(sim.status().offen).toContain("wissen");
-    for (const pfad of ["/api/lager/heute", "/api/wissen/erste-hilfe", "/api/karten/orte", "/api/ki/verlauf", "/api/handys", "/api/system", "/api/netz/ap", "/api/lager/notfallblatt?q=an"]) {
+    // Erste Hilfe ist angebunden (eigene Karten), Medikamente nur mit Datenbank; der Rest von Wissen noch nicht
+    expect(sim.status().offen).toEqual(expect.arrayContaining(["abgaben", "nachschlagen"]));
+    expect(sim.status().offen).not.toContain("wissen");
+    for (const pfad of ["/api/lager/heute", "/api/wissen/wiki", "/api/wissen/abgaben", "/api/karten/orte", "/api/ki/verlauf", "/api/handys", "/api/system", "/api/netz/ap", "/api/lager/notfallblatt?q=an"]) {
       expect((await ruf("GET", pfad, cookie)).status, pfad).toBe(501);
     }
+    expect((await ruf("GET", "/api/wissen/erste-hilfe", cookie)).status).toBe(200);
     expect(await (await ruf("GET", "/api/lager/notfall", cookie)).json()).toEqual({ adresse: null, kontakte: [] });
     expect((await ruf("POST", "/api/system/herunterfahren", cookie)).status).toBe(501);
     expect(sim.status().eingeschaltet).toBe(true);

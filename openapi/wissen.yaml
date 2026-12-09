@@ -213,8 +213,9 @@ components:
     ErsteHilfe:
       type: object
       additionalProperties: false
-      required: [gruppen]
+      required: [quelle, gruppen]
       properties:
+        quelle: { type: string, description: Herkunft und Stand der Texte }
         gruppen:
           type: array
           items:
@@ -234,8 +235,9 @@ components:
     ErsteHilfeKarte:
       type: object
       additionalProperties: false
-      required: [id, titel, gruppe, schritte, alarm, material, nicht]
+      required: [id, titel, gruppe, schritte, alarm, material, nicht, quelle]
       properties:
+        quelle: { type: string, description: Herkunft und Stand der Karte }
         id: { type: string }
         titel: { type: string }
         gruppe: { type: string }
@@ -257,13 +259,13 @@ components:
     Medikament:
       type: object
       additionalProperties: false
-      required: [id, name, wirkstoff, abgabe, stand, abschnitte, fachtext]
+      required: [id, name, abgabe, stand, abschnitte, fachtext]
       properties:
         id: { type: string }
         name: { type: string }
-        wirkstoff: { type: string }
-        abgabe: { type: string }
-        stand: { type: string }
+        wirkstoff: { type: string, description: Wirkstoffe nach OGD; fehlt, wenn sie sich nicht sauber bestimmen lassen }
+        abgabe: { type: string, description: Abgabekategorie nach Swissmedic, nur rezeptfreie Arzneimittel }
+        stand: { type: string, description: "Quelle und Stand, z. B. «Quelle: Swissmedic AIPS, Stand 09.12.2026»" }
         abschnitte: { type: array, items: { $ref: "#/components/schemas/MedikamentAbschnitt" } }
         fachtext: { type: array, items: { $ref: "#/components/schemas/MedikamentAbschnitt" } }
     Abgabe:
