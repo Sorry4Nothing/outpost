@@ -256,6 +256,27 @@ try {
     await mitTastatur(n("25 Medikamente"));
     await gehe("/wissen/medikamente/mustergel");
     await pruefen(n("26 Medikament"));
+    // Das lange Beispiel: jeder Abschnitt vieler Seiten, beide Dokumente, bis ans Ende geblättert
+    await gehe("/wissen/medikamente/beispiramol");
+    await pruefen(n("26 Medikament lang, Auf einen Blick"));
+    for (const abschnitt of ["Wann nicht", "Vorsicht", "Dosierung", "Nebenwirkungen", "Zusammensetzung und Packung", ...(gesundheit ? ["Abgaben"] : [])]) {
+      await page.getByRole("button", { name: abschnitt, exact: true }).click();
+      await pruefen(n(`26 Medikament lang, ${abschnitt}`));
+    }
+    await page.getByRole("button", { name: "Vorsicht", exact: true }).click();
+    while ((await page.locator(".med-lesen .blaettern-vor").getAttribute("aria-disabled")) !== "true") await page.locator(".med-lesen .blaettern-vor").click();
+    await pruefen(n("26 Medikament lang, Vorsicht, letzte Seite"));
+    // Der Sprung zu einer Zwischenüberschrift liegt nicht auf der ersten Seite
+    await page.getByRole("button", { name: "Vorsicht", exact: true }).click();
+    const sprung = page.locator(".med-sprung");
+    if ((await sprung.count()) > 1) {
+      await sprung.last().click();
+      await pruefen(n("26 Medikament lang, Vorsicht, Sprung zur letzten Zwischenüberschrift"));
+    }
+    await tipp("Fachinformation");
+    await pruefen(n("26 Medikament lang, Fachinformation"));
+    await page.getByRole("button", { name: "Warnhinweise", exact: true }).click();
+    await pruefen(n("26 Medikament lang, Fachinformation, Warnhinweise"));
     if (gesundheit) {
       await tipp("Abgabe eintragen");
       await pause();

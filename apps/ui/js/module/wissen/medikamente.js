@@ -5,6 +5,7 @@ import { el, symbol } from "../../dom.js";
 import { chip, dialog, hinweisband, knopf, textfeld, uhrzeit, zeile } from "../../komponenten.js";
 import { darf } from "../../rechte.js";
 import { abschnitt, laden, linkzeile, rahmen, suche, tasten, wann } from "./gemeinsam.js";
+import { darstellen, gruppen, ueberblick } from "./medtext.js";
 
 export function medikamente(zustand, [id]) {
   return id ? detail(zustand, id) : uebersicht(zustand);
@@ -59,49 +60,130 @@ function uebersicht(zustand) {
   return r;
 }
 
+// Der Titel bleibt beim ersten Absatz, auch wenn die Seite wechselt
+const mitTitel = (titel, text) => {
+  const [erste, ...weitere] = darstellen(text);
+  return [el("div", { class: "ganz" }, titel, erste), ...weitere];
+};
+
 function detail(zustand, id) {
   const r = rahmen(zustand, { titel: "Medikamente", zurueck: "/wissen/medikamente", klasse: "wissen wissen-ganz" });
   const gesundheit = darf(zustand.person, "gesundheit.lesen") && !zustand.status?.offen?.includes("abgaben");
 
   laden(r.main, `/api/wissen/medikamente/${encodeURIComponent(id)}`, (m) => {
-    const texte = el("div", { class: "wissen-texte" });
-    const textblatt = blaettern(texte);
-    const zeigen = (teile) => {
-      textblatt.zumAnfang();
-      texte.replaceChildren(
-        ...teile.map((a) =>
-          el("section", { class: a.warnung ? "wissen-gefahr" : undefined }, el("h3", {}, a.titel), el("p", {}, a.text)),
-        ),
-        el("p", { class: "wissen-fuss" }, `${m.stand} · ersetzt keine ärztliche Beratung`),
-      );
+    // Packungsbeilage oder, mit dem Knopf oben, die Fachinformation
+    let dokument = m.abschnitte;
+    let gewaehlt = "blick";
+    let abgaben = [];
+    const nav = el("nav", { class: "med-nav", "aria-label": "Abschnitte" });
+    const art = el("p", { class: "wissen-ueber med-art" });
+    const kopf = el("h3", { class: "med-titel" });
+    const text = el("div", { class: "med-text" });
+    const textblatt = blaettern(text);
+
+    const auswahl = () => {
+      const eintraege = [];
+      if (ueberblick(dokument).length) eintraege.push({ id: "blick", label: "Auf einen Blick" });
+      eintraege.push(...gruppen(dokument));
+      if (gesundheit) eintraege.push({ id: "abgaben", label: "Abgaben", zahl: abgaben.length });
+      return eintraege;
     };
+
+    // Titel über dem Blatt (bleibt beim Blättern stehen) und der Inhalt
+    function inhaltVon(was, eintraege) {
+      if (was === "abgaben") {
+        return [
+          "Abgaben dieses Medikaments",
+          abgaben.length
+            ? abgaben.map((a) =>
+                zeile({ titel: a.name, text: `${a.menge} · ${a.grund} · ${a.von}`, hinten: el("span", { class: "zahl gedaempft" }, wann(a.zeit, true)) }),
+              )
+            : [leer("Noch keine Abgaben.")],
+        ];
+      }
+      if (was === "blick") {
+        const letzte = abgaben[0];
+        return [
+          "Auf einen Blick",
+          [
+            letzte && hinweisband(`Zuletzt abgegeben: ${letzte.name}, ${letzte.menge}, ${wann(letzte.zeit, true)}`),
+            ...ueberblick(dokument).flatMap((b) =>
+              mitTitel(el("h3", { class: b.warnung ? "med-block wissen-gefahr" : "med-block" }, b.warnung && symbol("warnung"), b.label), b.text),
+            ),
+          ],
+        ];
+      }
+      const eintrag = eintraege.find((e) => e.id === was);
+      const einzeln = eintrag.teile.length === 1;
+      return [
+        einzeln ? eintrag.teile[0].titel : eintrag.label,
+        eintrag.teile.flatMap((t) => (einzeln ? darstellen(t.text) : mitTitel(el("h3", { class: "med-block" }, t.titel), t.text))),
+      ];
+    }
+
+    function zeigen(anfang = true) {
+      const eintraege = auswahl();
+      if (!eintraege.some((e) => e.id === gewaehlt)) gewaehlt = eintraege[0].id;
+      art.textContent = dokument === m.abschnitte ? "Packungsbeilage" : "Fachinformation";
+      const [titel, inhalt] = inhaltVon(gewaehlt, eintraege);
+      kopf.textContent = titel;
+      text.replaceChildren(...inhalt.filter(Boolean));
+      // Lange Abschnitte: Die Zwischenüberschriften stehen unter dem gewählten Punkt und springen auf ihre Seite
+      const unter = [...text.querySelectorAll(".med-unter")];
+      nav.replaceChildren(
+        ...eintraege.flatMap((e) => [
+          el(
+            "button",
+            {
+              type: "button",
+              class: e.warnung ? "med-abschnitt wissen-gefahr" : "med-abschnitt",
+              "aria-current": e.id === gewaehlt && "true",
+              onclick: () => {
+                gewaehlt = e.id;
+                zeigen();
+              },
+            },
+            e.warnung && symbol("warnung"),
+            el("span", { class: "med-name" }, e.label),
+            e.zahl > 0 && el("span", { class: "zahl gedaempft" }, String(e.zahl)),
+          ),
+          ...(e.id === gewaehlt && unter.length > 1
+            ? unter.map((h) =>
+                el(
+                  "button",
+                  { type: "button", class: "med-abschnitt med-sprung", onclick: () => textblatt.zu(h) },
+                  el("span", { class: "med-name" }, h.textContent),
+                ),
+              )
+            : []),
+        ]),
+      );
+      if (anfang) textblatt.zumAnfang();
+    }
+
     // Ohne Fachinformation gibt es nichts umzuschalten
-    const fach = chip("Ganzer Text für Fachpersonen", {
+    const fach = chip("Fachinformation", {
       onclick: () => {
         const an = fach.getAttribute("aria-pressed") !== "true";
         fach.setAttribute("aria-pressed", String(an));
-        zeigen(an ? m.fachtext : m.abschnitte);
+        dokument = an ? m.fachtext : m.abschnitte;
+        gewaehlt = "blick";
+        zeigen();
       },
     });
     fach.hidden = !m.fachtext.length;
-    zeigen(m.abschnitte);
 
-    const abgaben = el("div", { class: "wissen-liste" });
-    const stand = () =>
-      laden(abgaben, "/api/wissen/abgaben", ({ abgaben: liste }) => {
-        const diese = liste.filter((a) => a.medikament === m.id);
-        abgaben.append(
-          ...(diese.length
-            ? diese.map((a) =>
-                zeile({
-                  titel: a.name,
-                  text: `${a.menge} · ${a.von}`,
-                  hinten: el("span", { class: "zahl gedaempft" }, wann(a.zeit, true)),
-                }),
-              )
-            : [leer("Noch keine Abgaben.")]),
-        );
-      });
+    // Eine Abgabe ändert nur die Anzeige, nicht die Stelle im Text
+    const stand = async () => {
+      try {
+        const { abgaben: liste } = await anfrage("GET", "/api/wissen/abgaben");
+        abgaben = liste.filter((a) => a.medikament === m.id);
+      } catch {
+        abgaben = [];
+      }
+      zeigen(false);
+    };
+    zeigen();
     if (gesundheit) stand();
 
     r.main.append(
@@ -109,20 +191,24 @@ function detail(zustand, id) {
         "div",
         { class: "wissen-titelband" },
         el("div", {}, el("h2", { class: "titel" }, m.name), el("p", { class: "gedaempft" }, [m.wirkstoff && `Wirkstoff ${m.wirkstoff}`, m.abgabe].filter(Boolean).join(" · "))),
-        fach,
+        el(
+          "div",
+          { class: "wissen-reihe" },
+          fach,
+          gesundheit && knopf("Abgabe eintragen", { art: "primaer", symbolName: "plus", onclick: () => abgabe(zustand, m, stand) }),
+        ),
       ),
       el(
         "div",
-        { class: gesundheit ? "wissen-detail wissen-mit-abgaben" : "wissen-detail" },
-        textblatt,
-        gesundheit &&
-          el(
-            "aside",
-            { class: "wissen-neben" },
-            el("h2", { class: "wissen-ueber" }, "Abgaben dieses Medikaments"),
-            blaettern(abgaben),
-            knopf("Abgabe eintragen", { art: "primaer", symbolName: "plus", onclick: () => abgabe(zustand, m, stand) }),
-          ),
+        { class: "med-detail" },
+        el(
+          "div",
+          { class: "med-links" },
+          art,
+          blaettern(nav),
+          el("p", { class: "wissen-fuss" }, `${m.stand} · ersetzt keine ärztliche Beratung`),
+        ),
+        el("div", { class: "med-lesen" }, kopf, textblatt),
       ),
     );
   });
