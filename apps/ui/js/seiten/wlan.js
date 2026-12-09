@@ -7,6 +7,9 @@ import { hinweisband, knopf, kopfzeile, textfeld, zeile, zustandsblock } from ".
 import { gehe } from "../router.js";
 import { abfragen } from "../zustand.js";
 
+// Der Router braucht zum Suchen und Verbinden länger als sonst eine Antwort
+const SUCHEN_MS = 60_000;
+
 const signal = (stufe) =>
   el(
     "span",
@@ -26,7 +29,8 @@ export function wlan({ status, person }, _teile, zurueck = () => gehe("/")) {
   let hilfe = null;
 
   function stand() {
-    kabel.textContent = `Netzwerkkabel: ${netz === "kabel" ? "eingesteckt" : "nicht eingesteckt"}`;
+    kabel.textContent =
+      netz === "kabel" ? "Internet kommt über das Netzwerkkabel" : netz === "wlan" ? "Internet kommt über WLAN" : "Kein Internet";
     anfrage("GET", "/api/netz")
       .then((n) => {
         verbunden = n.ssid;
@@ -39,7 +43,7 @@ export function wlan({ status, person }, _teile, zurueck = () => gehe("/")) {
 
   async function suchen() {
     try {
-      const { wlans } = await anfrage("GET", "/api/netz/wlans");
+      const { wlans } = await anfrage("GET", "/api/netz/wlans", undefined, SUCHEN_MS);
       if (!wlans.length) return leer({ titel: "Kein WLAN gefunden", text: "Näher an den Router gehen und nochmals suchen." });
       liste.replaceChildren(...wlans.map(eintrag));
       waehlen(wlans[0]);
@@ -116,7 +120,7 @@ export function wlan({ status, person }, _teile, zurueck = () => gehe("/")) {
       }
       ja.disabled = true;
       try {
-        await anfrage("POST", "/api/netz/verbinden", { ssid: w.ssid, passwort: passwort?.value });
+        await anfrage("POST", "/api/netz/verbinden", { ssid: w.ssid, passwort: passwort?.value }, SUCHEN_MS);
         if (passwort) passwort.value = "";
         meldung.append(hinweisband(`Verbunden mit «${w.ssid}».`, "ok"));
         await abfragen();

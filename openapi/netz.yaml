@@ -20,6 +20,11 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Wlans" }
+        "502":
+          description: Der Router antwortet nicht (ROUTER)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
   /api/netz/verbinden:
     post:
       summary: Mit einem WLAN verbinden
@@ -47,6 +52,11 @@ paths:
               schema: { $ref: "#/components/schemas/Fehler" }
         "422":
           description: Passwort fehlt oder ist falsch (PASSWORT_FALSCH)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fehler" }
+        "502":
+          description: Der Router antwortet nicht (ROUTER)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Fehler" }

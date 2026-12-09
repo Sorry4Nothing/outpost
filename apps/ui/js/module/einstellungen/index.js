@@ -2,7 +2,7 @@
 import { anfrage } from "../../api.js";
 import { blaettern } from "../../blaettern.js";
 import { el, symbol } from "../../dom.js";
-import { knopf, kopfzeile, uhrzeit } from "../../komponenten.js";
+import { knopf, kopfzeile, uhrzeit, wlanKnopfText } from "../../komponenten.js";
 import { darf } from "../../rechte.js";
 import { gehe } from "../../router.js";
 import { finger } from "./finger.js";
@@ -78,9 +78,13 @@ function netz({ status }) {
   let stand = status?.netz;
   const verbindung = el("span");
   const koffer = el("div");
+  const wlanKnopf = knopf("WLAN verbinden", { klein: true, onclick: () => gehe("/wlan") });
 
   function verbindungZeigen() {
     const jetzt = stand;
+    const text = wlanKnopfText(jetzt);
+    wlanKnopf.textContent = text ?? "";
+    wlanKnopf.hidden = !text;
     verbindung.textContent = {
       kabel: "Internet über Netzwerkkabel",
       wlan: "Internet über WLAN",
@@ -125,7 +129,7 @@ function netz({ status }) {
         el(
           "dl",
           {},
-          reihe("Verbindung", verbindung, knopf("WLAN verbinden", { klein: true, onclick: () => gehe("/wlan") })),
+          reihe("Verbindung", verbindung, wlanKnopf),
           reihe("Wofür", "Nur für Lager holen und Lager zurückgeben. Alles andere läuft ohne."),
         ),
       ),

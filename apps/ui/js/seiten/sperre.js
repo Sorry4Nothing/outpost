@@ -1,6 +1,6 @@
 // Bildschirme 01 bis 03: Sperrbildschirm, «Nicht erkannt», «Kein Zugang»
 import { el, symbol } from "../dom.js";
-import { datum, knopf, kopfzeile, uhr } from "../komponenten.js";
+import { datum, knopf, kopfzeile, uhr, wlanKnopfText } from "../komponenten.js";
 import { gehe } from "../router.js";
 import { herunterfahrenDialog } from "./herunterfahren.js";
 
@@ -56,6 +56,19 @@ export function sperre(zustand) {
     el("div", {}, el("div", {}, uhr("titel sperre-uhr")), el("div", {}, uhr("gedaempft sperre-datum", datum))),
   );
   const sensor = el("section", { class: "sensor" });
+  const fuss = el(
+    "footer",
+    { class: "fuss" },
+    knopf("Herunterfahren", { art: "text", symbolName: "strom", onclick: () => herunterfahrenDialog(zustand.status?.lager) }),
+  );
+  function wlanZeigen(netz) {
+    fuss.querySelector(".sperre-wlan")?.remove();
+    const text = wlanKnopfText(netz);
+    if (!text) return;
+    const k = knopf(text, { symbolName: "wlan", onclick: () => gehe("/wlan") });
+    k.classList.add("sperre-wlan");
+    fuss.prepend(k);
+  }
   let gezeigt = {};
 
   function nachfuehren({ status, anmeldung }) {
@@ -81,7 +94,9 @@ export function sperre(zustand) {
         ].filter(Boolean),
       );
     }
-    gezeigt = { lager: welches, versuch, meldet };
+    const netz = status?.netz ?? "keins";
+    if (netz !== gezeigt.netz) wlanZeigen(netz);
+    gezeigt = { lager: welches, versuch, meldet, netz };
   }
   nachfuehren(zustand);
 
@@ -89,12 +104,7 @@ export function sperre(zustand) {
     elemente: [
       kopfzeile({ status: zustand.status }),
       el("main", { class: "seite sperre" }, links, sensor),
-      el(
-        "footer",
-        { class: "fuss" },
-        knopf("WLAN verbinden", { symbolName: "wlan", onclick: () => gehe("/wlan") }),
-        knopf("Herunterfahren", { art: "text", symbolName: "strom", onclick: () => herunterfahrenDialog(zustand.status?.lager) }),
-      ),
+      fuss,
     ],
     nachfuehren,
   };
