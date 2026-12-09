@@ -246,6 +246,11 @@ try {
     await pruefen(n("23 Erste Hilfe"));
     await gehe("/wissen/erste-hilfe/blutung");
     await pruefen(n("24 Starke Blutung"));
+    // Die längsten Karten: viele Schritte, Material und «Das nicht»
+    for (const id of ["reanimation", "hitzschlag", "diabetes"]) {
+      await gehe(`/wissen/erste-hilfe/${id}`);
+      await pruefen(n(`24 Karte ${id}`));
+    }
     await gehe("/wissen/medikamente");
     await pruefen(n("25 Medikamente"));
     await mitTastatur(n("25 Medikamente"));

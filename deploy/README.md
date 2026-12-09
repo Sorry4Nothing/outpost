@@ -159,7 +159,7 @@ Bilder, Tabellen der Wikipedia (Infoboxen, Navigationsleisten) und Einzelnachwei
 
 | Datei | Inhalt |
 |---|---|
-| `/etc/outpost/server.env` | optional: `OUTPOST_KARTEN=/opt/outpost/daten/karte.mbtiles`, `OUTPOST_OLLAMA=http://127.0.0.1:11434`, `OUTPOST_OLLAMA_MODELL=…` (beides setzt `ollama.sh`, siehe «KI (Ollama)»); Wissen (setzt `kiwix.sh`): `OUTPOST_KIWIX=http://127.0.0.1:8081`, `OUTPOST_KIWIX_WIKIPEDIA=<ZIM-Name>`, `OUTPOST_KIWIX_WIKI=<ZIM-Name>` |
+| `/etc/outpost/server.env` | optional: `OUTPOST_KARTEN=/opt/outpost/daten/karte.mbtiles`, `OUTPOST_MEDIKAMENTE=/opt/outpost/daten/medikamente.db`, `OUTPOST_OLLAMA=http://127.0.0.1:11434`, `OUTPOST_OLLAMA_MODELL=…` (beides setzt `ollama.sh`, siehe «KI (Ollama)»); Wissen (setzt `kiwix.sh`): `OUTPOST_KIWIX=http://127.0.0.1:8081`, `OUTPOST_KIWIX_WIKIPEDIA=<ZIM-Name>`, `OUTPOST_KIWIX_WIKI=<ZIM-Name>` |
 | `/etc/outpost/kiosk.env` | `OUTPOST_CHROMIUM=…`, zusätzliche Chromium-Schalter; `OUTPOST_SKALIERUNG=…`, fester Faktor. Wird nur beim ersten Mal angelegt |
 
 Danach `sudo systemctl restart outpost-server outpost-kiosk`.
@@ -204,6 +204,25 @@ sudo sh sensor.sh probe              # Sensor prüfen
 ```
 
 Mit Beispieldaten ist «Dachs» die Entwicklerperson, mit Cevi OS dein Ceviname. Weitere Finger erfasst und löschst du danach unter «Einstellungen».
+
+## Medikamente (Swissmedic)
+
+Die Medikamentensuche braucht eine Datenbank, die du einmal aufbaust und bei Bedarf erneuerst. Ohne sie antwortet «Wissen > Medikamente» mit «Noch nicht angebunden» (Erste Hilfe geht ohne).
+
+1. AIPS-Datei von refdata.ch (Bereich AIPS, «AIPS-Download», Zip oder XML) auf den Koffer kopieren. Sie steht nicht im Repo und nicht im Paket.
+2. Auf dem Koffer:
+
+```
+sudo sh ~/outpost-paket/medikamente.sh ~/AipsDownload_<Datum>.zip
+```
+
+Das Skript lädt die OGD-Daten (Rezeptfreiheit, Wirkstoffe) selbst von Swissmedic, holt für jedes rezeptfreie Arzneimittel die deutsche Patienten- und Fachinformation (höchstens 5 Abrufe pro Sekunde, rund 10 bis 15 Minuten), schreibt `/opt/outpost/daten/medikamente.db` (gehört `root`, für alle lesbar) und startet den Server neu. Bricht es ab, startest du es nochmals: Bereits geholte Dokumente bleiben erhalten. Die alte Datenbank liegt danach als `/var/backups/outpost/medikamente.db.alt`.
+
+Nur zum Probieren: `sudo AUSWAHL=dafalgan,ibuprofen sh medikamente.sh <Pfad>` (höchstens `MAX=20` Einträge). Dann enthält die Datenbank nur diese.
+
+- Aufgenommen wird, was Swissmedic (OGD) als Humanarzneimittel mit Abgabekategorie **D** (nach Fachberatung) oder **E** (ohne Fachberatung) führt. Hat eine zugelassene Packung eine andere Kategorie (A, B, B/D), fehlt das ganze Arzneimittel.
+- Die Texte stammen unverändert aus AIPS (Quelle und Stand stehen in der Oberfläche); der Wirkstoff aus den OGD-Deklarationen in der lateinischen Bezeichnung von Swissmedic.
+- Eine andere Datei: `OUTPOST_MEDIKAMENTE=/Pfad/medikamente.db` in `/etc/outpost/server.env`.
 
 ## Personen aus Cevi OS
 

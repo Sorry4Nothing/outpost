@@ -5,10 +5,11 @@ import { z } from "zod";
 import type { ModulBauen } from "../modul.ts";
 import { OFFEN } from "../anbindung.ts";
 import { type Ich, verlangt } from "../rechte.ts";
-import { type Dokument, DOKUMENTE, ERSTE_HILFE, ersteHilfeKarte, seitenbild, SICHERHEIT } from "./daten.ts";
+import { type Dokument, DOKUMENTE, ERSTE_HILFE, ERSTE_HILFE_QUELLE, ersteHilfeKarte, seitenbild, SICHERHEIT } from "./daten.ts";
 import { artikel, wikiKategorie, wikipediaSeiten, WIKIPEDIA, wikiSeiten, wikiUebersicht } from "./kiwix.ts";
 import { KiwixFehler } from "./kiwix-echt.ts";
-import { beispielAbgaben, MEDIKAMENTE, TEILNEHMENDE, zeitpunkt } from "./medikamente.ts";
+import { BEISPIEL, beispielAbgaben, TEILNEHMENDE, zeitpunkt } from "./medikamente.ts";
+import { DB_PFAD, medikamenteDb } from "./medikamente-db.ts";
 
 const BEREICHE = ["alle", "erste-hilfe", "medikamente", "wiki", "wikipedia", "dokumente"] as const;
 
@@ -22,11 +23,17 @@ const eingabe = z.strictObject({
   grund: z.string().trim().min(1).max(200),
 });
 
-type Treffer = { art: (typeof BEREICHE)[number]; titel: string; text: string; ziel: string };
+type Treffer = { art: (typeof BEREICHE)[number]; titel: string; text: string; ziel: string; such?: string };
+
+const nichtAngebunden = (c: Context) => c.json({ code: "NICHT_ANGEBUNDEN", meldung: "Noch nicht angebunden" }, 501);
 
 const nichtDa = (c: Context) => c.json({ code: "UNBEKANNT", meldung: "Das gibt es hier nicht" }, 404);
 
 export const wissen: ModulBauen = (sim) => {
+  // Mit Cevi OS gibt es nur die echte Datenbank (Swissmedic AIPS), nie die erfundenen Beispiele
+  const medikamente = medikamenteDb(process.env.OUTPOST_MEDIKAMENTE ?? DB_PFAD) ?? (sim.cevi ? null : BEISPIEL);
+  const medListe = medikamente?.liste() ?? [];
+  // Solange diese Bereiche noch Beispieldaten haben, gehören sie nicht in die Suche des Echtbetriebs
   let abgaben = beispielAbgaben();
   // Je Person, was sie zuletzt geöffnet hat
   const verlauf = new Map<string, (Treffer & { zeit: string })[]>();
@@ -69,7 +76,7 @@ export const wissen: ModulBauen = (sim) => {
     const t = (art: Treffer["art"], titel: string, text: string, ziel: string) => ({ art, titel, text, ziel });
     return [
       ...ERSTE_HILFE.flatMap((g) => g.karten).map((k) => t("erste-hilfe", k.titel, k.text, `/wissen/erste-hilfe/${k.id}`)),
-      ...MEDIKAMENTE.map((m) => t("medikamente", m.name, m.wirkstoff, `/wissen/medikamente/${m.id}`)),
+      ...medListe.map((m) => ({ ...t("medikamente", m.name, m.wirkstoff ?? m.anwendung ?? "", `/wissen/medikamente/${m.id}`), such: m.such })),
       ...(sim.kiwix ? [] : wikiSeiten().map((s) => t("wiki", s.titel, s.text, `/wissen/wiki/artikel/${s.id}`))),
       ...(sim.kiwix ? [] : wikipediaSeiten().map((s) => t("wikipedia", s.titel, s.text, `/wissen/wikipedia/artikel/${s.id}`))),
       ...DOKUMENTE.filter((d) => sichtbar(d, person)).map((d) => t("dokumente", d.titel, d.gruppe, `/wissen/dokument/${d.id}`)),
@@ -92,20 +99,22 @@ export const wissen: ModulBauen = (sim) => {
           if (!e.success) return c.json({ code: "EINGABE", meldung: "Ungültige Suche" }, 400);
           const q = e.data.q.toLowerCase();
           const treffer = alles(c.var.person).filter(
-            (t) => (e.data.in === "alle" || t.art === e.data.in) && `${t.titel} ${t.text}`.toLowerCase().includes(q),
+            (t) => (e.data.in === "alle" || t.art === e.data.in) && `${t.titel} ${t.text} ${t.such ?? ""}`.toLowerCase().includes(q),
           );
+          // Wer im Namen vorkommt, steht vor dem, was nur im Text vorkommt
+          treffer.sort((x, y) => Number(y.titel.toLowerCase().includes(q)) - Number(x.titel.toLowerCase().includes(q)));
           const buch = e.data.in === "wiki" || e.data.in === "wikipedia" ? e.data.in : e.data.in === "alle" ? "alle" : null;
           // Bei einer Suche in allem zählt ein Ausfall von Kiwix nicht: Der Rest bleibt auffindbar
           const nachgeschlagen = !sim.kiwix || !buch ? [] : await sim.kiwix.suche(buch, e.data.q).catch((f: unknown) => {
             if (buch !== "alle") throw f;
             return [];
           });
-          return c.json({ treffer: [...treffer, ...nachgeschlagen].slice(0, 30) });
+          return c.json({ treffer: [...treffer.map(({ art, titel, text, ziel }) => ({ art, titel, text, ziel })), ...nachgeschlagen].slice(0, 30) });
         }),
       );
       a.get("/api/wissen/zuletzt", zugang, (c) => c.json({ eintraege: verlauf.get(c.var.person.id) ?? [] }));
 
-      a.get("/api/wissen/erste-hilfe", zugang, (c) => c.json({ gruppen: ERSTE_HILFE }));
+      a.get("/api/wissen/erste-hilfe", zugang, (c) => c.json({ quelle: ERSTE_HILFE_QUELLE, gruppen: ERSTE_HILFE }));
       a.get("/api/wissen/erste-hilfe/:id", zugang, (c) => {
         const k = ersteHilfeKarte(c.req.param("id"));
         if (!k) return nichtDa(c);
@@ -114,9 +123,10 @@ export const wissen: ModulBauen = (sim) => {
       });
 
       a.get("/api/wissen/medikamente/:id", zugang, (c) => {
-        const m = MEDIKAMENTE.find((x) => x.id === c.req.param("id"));
+        if (!medikamente) return nichtAngebunden(c);
+        const m = medikamente.finden(c.req.param("id"));
         if (!m) return nichtDa(c);
-        merken(c.var.person, { art: "medikamente", titel: m.name, text: m.wirkstoff, ziel: `/wissen/medikamente/${m.id}` });
+        merken(c.var.person, { art: "medikamente", titel: m.name, text: m.wirkstoff ?? "", ziel: `/wissen/medikamente/${m.id}` });
         return c.json(m);
       });
 
@@ -129,7 +139,7 @@ export const wissen: ModulBauen = (sim) => {
         if (!sim.status().lager) return c.json({ code: "KEIN_LAGER", meldung: "Abgaben gibt es nur im Lager" }, 409);
         if (sim.rueckgabe.laeuft) return c.json({ code: "RUECKGABE", meldung: "Das Lager wird gerade zurückgegeben" }, 409);
         const t = TEILNEHMENDE.find((x) => x.id === e.data.teilnehmer);
-        const m = MEDIKAMENTE.find((x) => x.id === e.data.medikament);
+        const m = medikamente?.finden(e.data.medikament);
         if (!t || !m) return nichtDa(c);
         const zeit = zeitpunkt(e.data.uhrzeit);
         if (!zeit) return c.json({ code: "ZUKUNFT", meldung: "Die Uhrzeit liegt in der Zukunft" }, 422);

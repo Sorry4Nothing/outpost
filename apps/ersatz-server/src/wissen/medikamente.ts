@@ -1,6 +1,7 @@
 // Erfundene Medikamente und Beispielpersonen. Nichts davon ist echt, es stehen bewusst keine Mengenangaben da.
-// Anschlussstelle für Swissmedic AIPS: MEDIKAMENTE durch den Import mit denselben Feldern ersetzen.
+// Die echten Medikamente liegen in der Datenbank des Imports (medikamente-db.ts); diese hier gelten nur in der Simulation.
 import { BLAETTER, REZEPTFREI_ERLAUBT } from "../notfall/daten.ts";
+import type { MedQuelle } from "./medikamente-db.ts";
 
 const original = "Beispieltext. Hier steht später der unveränderte Originaltext von Swissmedic.";
 
@@ -33,6 +34,12 @@ export const MEDIKAMENTE = [
   medikament("probesalz", "Probesalz Beutel", "Muster-Elektrolyte"),
   medikament("testasan", "Testasan Nasenspray", "Musterstoff C"),
 ];
+
+// Nur ohne Cevi OS (Simulation): Wo keine Datenbank liegt, gelten diese Beispiele
+export const BEISPIEL: MedQuelle = {
+  liste: () => MEDIKAMENTE.map((m) => ({ id: m.id, name: m.name, wirkstoff: m.wirkstoff, such: `${m.name} ${m.wirkstoff}`.toLowerCase() })),
+  finden: (id) => MEDIKAMENTE.find((m) => m.id === id) ?? null,
+};
 
 // Dieselben Personen wie beim Notfallblatt. Herausgegeben wird nur, was für eine Abgabe nötig ist.
 export const TEILNEHMENDE = BLAETTER.map((b) => ({

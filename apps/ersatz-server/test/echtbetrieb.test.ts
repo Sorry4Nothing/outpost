@@ -118,13 +118,14 @@ describe("Echtbetrieb", () => {
   it("gibt nirgends erfundene Daten heraus", async () => {
     const { sim, ruf, anmelden } = aufbau();
     const { cookie } = await anmelden("e");
-    expect(sim.status().offen).toEqual(expect.arrayContaining(["wissen", "wissenKiwix"]));
-    for (const pfad of ["/api/wissen/wikipedia", "/api/wissen/wiki", "/api/wissen/suche?q=a", "/api/wissen/artikel/wiki/x", "/api/wissen/zuletzt"]) {
+    expect(sim.status().offen).toEqual(expect.arrayContaining(["abgaben", "nachschlagen", "wissenKiwix"]));
+    for (const pfad of ["/api/wissen/wikipedia", "/api/wissen/wiki", "/api/wissen/artikel/wiki/x"]) {
       expect((await ruf("GET", pfad, cookie)).status, pfad).toBe(501);
     }
-    for (const pfad of ["/api/lager/heute", "/api/wissen/erste-hilfe", "/api/karten/orte", "/api/karten/tiles/14/8529/5765", "/api/karten/gebiet", "/api/ki/verlauf", "/api/handys", "/api/system", "/api/netz/ap", "/api/lager/notfallblatt?q=an"]) {
+    for (const pfad of ["/api/lager/heute", "/api/wissen/abgaben", "/api/wissen/sicherheit", "/api/karten/orte", "/api/karten/tiles/14/8529/5765", "/api/karten/gebiet", "/api/ki/verlauf", "/api/handys", "/api/system", "/api/netz/ap", "/api/lager/notfallblatt?q=an"]) {
       expect((await ruf("GET", pfad, cookie)).status, pfad).toBe(501);
     }
+    expect((await ruf("GET", "/api/wissen/erste-hilfe", cookie)).status).toBe(200);
     expect(await (await ruf("GET", "/api/lager/notfall", cookie)).json()).toEqual({ adresse: null, kontakte: [] });
     expect((await ruf("POST", "/api/system/herunterfahren", cookie)).status).toBe(501);
     expect(sim.status().eingeschaltet).toBe(true);
@@ -135,10 +136,10 @@ describe("Echtbetrieb", () => {
     vi.stubEnv("OUTPOST_OLLAMA", "http://127.0.0.1:11434");
     const { sim, ruf, anmelden } = aufbau();
     expect(sim.status().offen).not.toContain("ki");
-    expect(sim.status().offen).toContain("wissen");
+    expect(sim.status().offen).toContain("abgaben");
     const { cookie } = await anmelden("e");
     expect((await ruf("GET", "/api/ki/verlauf", cookie)).status).toBe(200);
-    expect((await ruf("GET", "/api/wissen/erste-hilfe", cookie)).status).toBe(501);
+    expect((await ruf("GET", "/api/wissen/abgaben", cookie)).status).toBe(501);
   });
 });
 
@@ -170,10 +171,10 @@ describe("Echtbetrieb mit Kiwix", () => {
   it("gibt nur Wikipedia, Cevi-Wiki, Artikel, Suche und Verlauf frei", async () => {
     const { sim, ruf, anmelden } = aufbau(kiwixZugang({ url: "http://127.0.0.1:8081", wikipedia: WIKIPEDIA, holen: kiwixStub }));
     const { cookie } = await anmelden("e");
-    expect(sim.status().offen).toContain("wissen");
+    expect(sim.status().offen).toContain("abgaben");
     expect(sim.status().offen).not.toContain("wissenKiwix");
     // Medikamente, Erste Hilfe, Dokumente und der Rest bleiben zu, auch die Gesundheitsangaben
-    for (const pfad of ["/api/wissen/erste-hilfe", "/api/wissen/erste-hilfe/blutung", "/api/wissen/medikamente/mustergel", "/api/wissen/abgaben", "/api/wissen/teilnehmende", "/api/wissen/sicherheit", "/api/wissen/unterlagen", "/api/wissen/dokumente/grundlagen"]) {
+    for (const pfad of ["/api/wissen/medikamente/mustergel", "/api/wissen/abgaben", "/api/wissen/teilnehmende", "/api/wissen/sicherheit", "/api/wissen/unterlagen", "/api/wissen/dokumente/grundlagen"]) {
       expect((await ruf("GET", pfad, cookie)).status, pfad).toBe(501);
     }
 

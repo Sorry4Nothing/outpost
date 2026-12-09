@@ -28,6 +28,8 @@ export function tasten(eingabe, status) {
 }
 
 export function fehlerblock(fehler, nochmals) {
+  // Echtbetrieb: Dafür gibt es noch keine echten Daten
+  if (fehler.code === "NICHT_ANGEBUNDEN") return zustandsblock({ titel: "Noch nicht angebunden", text: "Dafür gibt es auf dem Koffer noch keine echten Daten." });
   const fehlt = fehler.status === 404;
   // Ein Buch, das auf dem Koffer nicht eingerichtet ist: Nochmals versuchen hilft nicht
   if (fehler.status === 501) {

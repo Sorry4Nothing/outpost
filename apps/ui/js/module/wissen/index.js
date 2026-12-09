@@ -71,8 +71,8 @@ function uebersicht(zustand) {
       el(
         "div",
         { class: "wissen-karten wissen-zwei" },
-        karte("erste-hilfe", "Erste Hilfe", "Blutung, Verbrennung, Bewusstlosigkeit, Zecke, Allergie", "eigene Anleitungen, Schritt für Schritt", "wissen-gefahr"),
-        karte("medikamente", "Medikamente", "Wirkstoffe, Dosierung, Nebenwirkungen", "Swissmedic-Arzneimittelinformation, wie im Kompendium"),
+        karte("erste-hilfe", "Erste Hilfe", "Blutung, Verbrennung, Bewusstlosigkeit, Allergie", "nach Samariter Schweiz, Schritt für Schritt", "wissen-gefahr"),
+        karte("medikamente", "Medikamente", "Wirkstoffe, Dosierung, Nebenwirkungen", "Swissmedic-Arzneimittelinformation, rezeptfreie Mittel"),
       ),
     ),
     abschnitt(

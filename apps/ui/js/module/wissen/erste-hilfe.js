@@ -1,4 +1,4 @@
-// Bildschirme 23 und 24: Erste Hilfe. Die Anleitungstexte folgen noch.
+// Bildschirme 23 und 24: Erste Hilfe, Karten nach Samariter Schweiz (Quelle und Stand stehen auf jeder Karte)
 import { blaettern } from "../../blaettern.js";
 import { el, symbol } from "../../dom.js";
 import { knopf, zeile } from "../../komponenten.js";
@@ -9,11 +9,10 @@ export function ersteHilfe(zustand, [id]) {
   if (id) return karte(zustand, id);
   const r = rahmen(zustand, { titel: "Erste Hilfe", klasse: "wissen" });
   const spalten = el("div", { class: "wissen-spalten wissen-drei" });
-  r.main.append(
-    spalten,
-    el("p", { class: "wissen-fuss" }, "Die Anleitungen folgen noch, bis dahin stehen Platzhalter da. Im Notfall 144 anrufen."),
-  );
-  laden(spalten, "/api/wissen/erste-hilfe", ({ gruppen }) =>
+  const quelle = el("p", { class: "wissen-fuss" }, "Im Notfall 144 anrufen.");
+  r.main.append(spalten, quelle);
+  laden(spalten, "/api/wissen/erste-hilfe", ({ gruppen, quelle: herkunft }) => {
+    quelle.textContent = `${herkunft} Im Notfall 144 anrufen.`;
     spalten.append(
       ...gruppen.map((g) => {
         const s = abschnitt(
@@ -25,8 +24,8 @@ export function ersteHilfe(zustand, [id]) {
         if (g.notfall) s.className = "wissen-gefahr";
         return s;
       }),
-    ),
-  );
+    );
+  });
   return r;
 }
 
@@ -76,10 +75,10 @@ function karte(zustand, id) {
       blaettern(el(
         "aside",
         { class: "wissen-neben" },
-        el("div", { class: "wissen-alarm" }, el("h2", {}, "Sofort 144, wenn"), punkte(k.alarm)),
-        abschnitt("Material", punkte(k.material)),
-        abschnitt("Nicht mehr empfohlen", el("p", {}, k.nicht)),
-        el("p", { class: "wissen-fuss" }, "Platzhalter · die Anleitung folgt"),
+        k.alarm.length > 0 && el("div", { class: "wissen-alarm" }, el("h2", {}, "Sofort 144, wenn"), punkte(k.alarm)),
+        k.material.length > 0 && abschnitt("Material", punkte(k.material)),
+        k.nicht && abschnitt("Das nicht", el("p", {}, k.nicht)),
+        el("p", { class: "wissen-fuss" }, k.quelle),
       )),
     );
   });
