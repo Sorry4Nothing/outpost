@@ -195,8 +195,11 @@ describe("Echtbetrieb mit Kiwix", () => {
     const suche = (await (await ruf("GET", "/api/wissen/suche?q=Reh", cookie)).json()) as { treffer: { art: string; titel: string }[] };
     passt("WissenSuche", suche);
     expect(suche.treffer).toEqual([{ art: "wikipedia", titel: "Reh", text: "Wikipedia", ziel: "/wissen/wikipedia/artikel/Reh" }]);
-    expect((await (await ruf("GET", "/api/wissen/suche?q=Blutung", cookie)).json()).treffer).toEqual([]);
-    expect((await (await ruf("GET", "/api/wissen/suche?q=Blutung&in=erste-hilfe", cookie)).json()).treffer).toEqual([]);
+    // Gefunden wird nur, was echt ist: eigene Erste-Hilfe-Karten, nie Beispielartikel
+    const blutung = (await (await ruf("GET", "/api/wissen/suche?q=Blutung", cookie)).json()).treffer as { art: string }[];
+    expect(blutung.length).toBeGreaterThan(0);
+    expect(blutung.every((t) => t.art === "erste-hilfe")).toBe(true);
+    expect((await (await ruf("GET", "/api/wissen/suche?q=Blutung&in=wikipedia", cookie)).json()).treffer).toEqual([]);
     expect((await (await ruf("GET", "/api/wissen/zuletzt", cookie)).json()).eintraege).toMatchObject([{ art: "wikipedia", titel: "Reh" }]);
   });
 

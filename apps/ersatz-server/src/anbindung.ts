@@ -7,7 +7,7 @@ export const OFFEN: Record<string, RegExp> = {
   notfallblatt: /^\/api\/lager\/notfallblatt/,
   // Gesundheitsangaben und Beispielunterlagen: noch keine echte Quelle
   abgaben: /^\/api\/wissen\/(abgaben|teilnehmende)/,
-  nachschlagen: /^\/api\/wissen\/(sicherheit|unterlagen|dokumente)/,
+  nachschlagen: /^\/api\/wissen\/(sicherheit|unterlagen|dokumente?)/,
   // Cevi-Wiki, Wikipedia und ihre Artikel über kiwix-serve (OUTPOST_KIWIX); frei, sobald es eingerichtet ist. Erste Hilfe und Medikamente haben eigene Quellen (Medikamente nur mit Datenbank, sonst antwortet die Route selbst mit 501)
   wissenKiwix: /^\/api\/wissen\/(wiki|wikipedia|artikel)(\/|$)/,
   // Kacheln und Gebiet kommen aus der Kartendatei (OUTPOST_KARTEN); Orte und Touren sind noch erfunden

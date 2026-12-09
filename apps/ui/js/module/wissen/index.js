@@ -20,13 +20,13 @@ const SEITEN = {
   suche: suchseite,
 };
 
-// Echtbetrieb: Nachschlagen (kiwix-serve) und der Rest sind getrennt angebunden (apps/ersatz-server/src/anbindung.ts)
-const KIWIX = new Set(["wiki", "wikipedia", "suche"]);
+// Echtbetrieb: Welche Unterseite welchen Schlüssel aus apps/ersatz-server/src/anbindung.ts braucht. Erste Hilfe, Medikamente und Suche haben keinen: Sie antworten selbst
+const SCHLUESSEL = { wiki: "wissenKiwix", wikipedia: "wissenKiwix", js: "nachschlagen", unterlagen: "nachschlagen", dokument: "nachschlagen" };
 
 function wissen(zustand, [was, ...teile]) {
   if (!Object.hasOwn(SEITEN, was ?? "")) return uebersicht(zustand);
-  const schluessel = KIWIX.has(was) ? "wissenKiwix" : "wissen";
-  if (zustand.status?.offen?.includes(schluessel)) return nichtAngebunden(zustand, schluessel, "/wissen");
+  const schluessel = SCHLUESSEL[was];
+  if (schluessel && zustand.status?.offen?.includes(schluessel)) return nichtAngebunden(zustand, schluessel, "/wissen");
   return SEITEN[was](zustand, teile);
 }
 

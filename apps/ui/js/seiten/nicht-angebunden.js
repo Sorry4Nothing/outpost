@@ -5,7 +5,7 @@ import { gehe } from "../router.js";
 
 const FEHLT = {
   heute: ["Lager heute", "Das Programm kommt aus eCamp. Der Koffer holt es noch nicht."],
-  wissen: ["Wissen", "Erste Hilfe, Medikamente, J+S und die Unterlagen zum Lager sind noch nicht auf dem Koffer."],
+  nachschlagen: ["Wissen", "J+S und die Unterlagen zum Lager sind noch nicht auf dem Koffer."],
   wissenKiwix: ["Wissen", "Cevi-Wiki und Wikipedia sind noch nicht auf dem Koffer."],
   karten: ["Karten", "Die Karte des Lagergebiets ist noch nicht auf dem Koffer."],
   ki: ["KI", "Das Sprachmodell läuft noch nicht auf dem Koffer."],

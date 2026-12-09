@@ -29,11 +29,9 @@ export function start({ status, person }) {
   }
 
   const zuletzt = el("span", { class: "kachel-text kachel-unten" });
-  if (!fehlt("wissen")) {
-    anfrage("GET", "/api/wissen/zuletzt")
-      .then(({ eintraege }) => eintraege[0] && (zuletzt.textContent = `Zuletzt: ${eintraege[0].titel}`))
-      .catch(() => {});
-  }
+  anfrage("GET", "/api/wissen/zuletzt")
+    .then(({ eintraege }) => eintraege[0] && (zuletzt.textContent = `Zuletzt: ${eintraege[0].titel}`))
+    .catch(() => {});
 
   const einstellungen = [
     darf(person, "finger.verwalten") && "Fingerabdrücke",
