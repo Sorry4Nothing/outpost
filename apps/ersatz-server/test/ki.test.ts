@@ -123,6 +123,21 @@ describe("Ollama", () => {
     expect(aufruf.mock.calls[0][1].redirect).toBe("error");
   });
 
+  it("fragt das Standardmodell ohne Denkmodus und lässt es geladen", async () => {
+    const { k, aufruf } = await mitOllama(() => new Response('{"done":true}\n'));
+    await (await fragen(k, { frage: "Hallo" })).text();
+    expect(JSON.parse(aufruf.mock.calls[0][1].body as string)).toMatchObject({
+      model: "qwen3:30b-a3b",
+      think: false,
+      keep_alive: -1,
+      stream: true,
+    });
+    vi.stubEnv("OUTPOST_OLLAMA_MODELL", "qwen3:4b");
+    const klein = await koffer();
+    await (await fragen(klein, { frage: "Hallo" })).text();
+    expect(JSON.parse(aufruf.mock.calls[1][1].body as string).model).toBe("qwen3:4b");
+  });
+
   it.each([
     ["kein JSON", "<html>\n"],
     ["falsche Form", '{"message":{"content":5},"done":false}\n'],

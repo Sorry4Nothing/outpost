@@ -159,7 +159,7 @@ Bilder, Tabellen der Wikipedia (Infoboxen, Navigationsleisten) und Einzelnachwei
 
 | Datei | Inhalt |
 |---|---|
-| `/etc/outpost/server.env` | optional: `OUTPOST_KARTEN=/opt/outpost/daten/karte.mbtiles`, `OUTPOST_OLLAMA=http://127.0.0.1:11434`, `OUTPOST_OLLAMA_MODELL=…`; Wissen (setzt `kiwix.sh`): `OUTPOST_KIWIX=http://127.0.0.1:8081`, `OUTPOST_KIWIX_WIKIPEDIA=<ZIM-Name>`, `OUTPOST_KIWIX_WIKI=<ZIM-Name>` |
+| `/etc/outpost/server.env` | optional: `OUTPOST_KARTEN=/opt/outpost/daten/karte.mbtiles`, `OUTPOST_OLLAMA=http://127.0.0.1:11434`, `OUTPOST_OLLAMA_MODELL=…` (beides setzt `ollama.sh`, siehe «KI (Ollama)»); Wissen (setzt `kiwix.sh`): `OUTPOST_KIWIX=http://127.0.0.1:8081`, `OUTPOST_KIWIX_WIKIPEDIA=<ZIM-Name>`, `OUTPOST_KIWIX_WIKI=<ZIM-Name>` |
 | `/etc/outpost/kiosk.env` | `OUTPOST_CHROMIUM=…`, zusätzliche Chromium-Schalter; `OUTPOST_SKALIERUNG=…`, fester Faktor. Wird nur beim ersten Mal angelegt |
 
 Danach `sudo systemctl restart outpost-server outpost-kiosk`.
@@ -202,6 +202,20 @@ OUTPOST_CEVI_SCHLUESSEL=…
 Danach `sudo sh installieren.sh`: Das gibt dem Server den Weg ins Netz. Er gleicht bei jedem Start ab, sobald die Sync-Taste verdrahtet ist auch bei jedem Druck.
 
 Sobald beides eingetragen ist, gibt es keine Simulation mehr, also auch keine simulierten Finger. **Ohne Fingerabdrucksensor kann sich dann niemand anmelden.**
+
+## KI (Ollama)
+
+Ohne Ollama bleibt die KI-Seite im Echtbetrieb bei «Noch nicht angebunden». Einmalig, mit Internet auf dem Koffer:
+
+```
+sudo sh ollama.sh                # Standardmodell qwen3:30b-a3b (rund 19 GB, braucht rund 20 GB Arbeitsspeicher)
+sudo sh ollama.sh qwen3:4b       # kleiner (rund 2,5 GB), schneller, schwächer
+```
+
+Das Skript lädt Ollama in einer festen Version mit Prüfsumme nach `/opt/outpost/ollama`, legt den Benutzer `ollama` und den gehärteten Dienst `ollama.service` an und zieht das Modell. Ins Internet darf der Dienst nur dabei, danach nur noch `localhost`. Modelle liegen unter `/opt/outpost/daten/ollama`, auf der verschlüsselten Platte. Es trägt `OUTPOST_OLLAMA` und `OUTPOST_OLLAMA_MODELL` in `/etc/outpost/server.env` ein (die Datei vorher als `server.env.vor-ollama` gesichert), lädt das Modell in den Arbeitsspeicher, startet den Server neu und stellt zum Schluss eine Probefrage mit Tempo. SSH, Plattenverschlüsselung und Startabbild fasst es nicht an.
+
+Die KI kennt weder Programm noch Personen, nur allgemeines Wissen; die Oberfläche sagt das.
+Prüfen: `systemctl status ollama`, `curl -s http://127.0.0.1:11434/api/version`, `/opt/outpost/ollama/bin/ollama ps` (das Modell steht geladen). Zurück: die zwei `OUTPOST_OLLAMA`-Zeilen aus `server.env` löschen und `sudo systemctl restart outpost-server`; `sudo systemctl disable --now ollama` gibt den Arbeitsspeicher frei.
 
 ## Bildschirm und Skalierung
 
@@ -248,5 +262,5 @@ Die Karte ist ohne Grafikkarte immer träge: WebGL läuft dann ganz auf dem Proz
 - **Karte (WebGL) in der VM:** Ohne Grafikkarte zeichnet Chromium WebGL nur mit `--enable-unsafe-swiftshader`. Das Skript setzt den Schalter, wenn es eine VM erkennt; auf echter Hardware nicht. Auf der VM prüfen: «Karten» zeigt die Beispielkarte.
 - **Skalierung:** Mit cage und Chromium im Debian-13-Container geprüft, auf der VM und dem OLED noch nicht.
 - **Touch:** Die VM hat keinen Touchbildschirm. Touch ist nur nachgestellt geprüft.
-- **Router-API, BIOS «Start bei Strom», KI-Tempo:** erst mit der Hardware.
+- **Router-API, BIOS «Start bei Strom», KI-Tempo:** erst mit der Hardware. `ollama.sh` gibt das Tempo bei der Probefrage aus.
 - **Updates des Betriebssystems:** Die Richtlinien schalten nur die Prüfungen von Chromium ab. Die apt-Timer von Debian bleiben wie sie sind.

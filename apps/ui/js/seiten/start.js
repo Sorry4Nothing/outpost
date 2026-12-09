@@ -84,7 +84,8 @@ export function start({ status, person }) {
       symbolName: "ki",
       variante: "ki",
       text: "Fragen zum Lager, ohne Internet",
-      kinder: [el("span", { class: "kachel-text kachel-unten" }, "«Wer hat heute Nachtwache?»")],
+      // Im Echtbetrieb kennt die KI keine Lagerdaten: kein Beispiel, das sie nicht beantworten kann
+      kinder: status?.offen?.length ? [] : [el("span", { class: "kachel-text kachel-unten" }, "«Wer hat heute Nachtwache?»")],
     },
     {
       pfad: "/einstellungen",

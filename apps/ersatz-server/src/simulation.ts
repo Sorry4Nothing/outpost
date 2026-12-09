@@ -138,8 +138,10 @@ export function simulation({ personen = mitBeispielen(personenSpeicher()), abgle
     personen,
     ich,
     cevi,
-    // Was noch keine echten Daten hat; in der Simulation nichts
-    offen: cevi ? Object.keys(OFFEN).filter((k) => !(kiwix && k === "wissenKiwix")) : [],
+    // Was noch keine echten Daten hat; in der Simulation nichts. Angebunden sind: Wikipedia/Cevi-Wiki (Kiwix), KI (OUTPOST_OLLAMA)
+    offen: cevi
+      ? Object.keys(OFFEN).filter((k) => !((k === "wissenKiwix" && kiwix) || (k === "ki" && process.env.OUTPOST_OLLAMA)))
+      : [],
     kiwix,
     // Der echte Fingerabdrucksensor, solange er verbunden ist
     sensor: null as Sensor | null,
