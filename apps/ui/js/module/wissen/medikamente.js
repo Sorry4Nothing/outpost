@@ -124,8 +124,14 @@ function detail(zustand, id) {
     function zeigen(anfang = true) {
       const eintraege = auswahl();
       if (!eintraege.some((e) => e.id === gewaehlt)) gewaehlt = eintraege[0].id;
+      art.textContent = dokument === m.abschnitte ? "Packungsbeilage" : "Fachinformation";
+      const [titel, inhalt] = inhaltVon(gewaehlt, eintraege);
+      kopf.textContent = titel;
+      text.replaceChildren(...inhalt.filter(Boolean));
+      // Lange Abschnitte: Die Zwischenüberschriften stehen unter dem gewählten Punkt und springen auf ihre Seite
+      const unter = [...text.querySelectorAll(".med-unter")];
       nav.replaceChildren(
-        ...eintraege.map((e) =>
+        ...eintraege.flatMap((e) => [
           el(
             "button",
             {
@@ -141,12 +147,17 @@ function detail(zustand, id) {
             el("span", { class: "med-name" }, e.label),
             e.zahl > 0 && el("span", { class: "zahl gedaempft" }, String(e.zahl)),
           ),
-        ),
+          ...(e.id === gewaehlt && unter.length > 1
+            ? unter.map((h) =>
+                el(
+                  "button",
+                  { type: "button", class: "med-abschnitt med-sprung", onclick: () => textblatt.zu(h) },
+                  el("span", { class: "med-name" }, h.textContent),
+                ),
+              )
+            : []),
+        ]),
       );
-      art.textContent = dokument === m.abschnitte ? "Packungsbeilage" : "Fachinformation";
-      const [titel, inhalt] = inhaltVon(gewaehlt, eintraege);
-      kopf.textContent = titel;
-      text.replaceChildren(...inhalt.filter(Boolean));
       if (anfang) textblatt.zumAnfang();
     }
 

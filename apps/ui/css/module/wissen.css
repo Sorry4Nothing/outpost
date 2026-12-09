@@ -71,6 +71,7 @@
 .med-punkte { padding-left: 26px; list-style: disc; }
 .med-tabelle { width: 100%; margin: 4px 0 14px; border-collapse: collapse; font-size: 21px; line-height: 1.35; }
 .med-tabelle td { padding: 8px 12px 8px 0; overflow-wrap: anywhere; hyphens: auto; border-bottom: 1px solid var(--linie); vertical-align: top; }
+.med-sprung { width: calc(100% - 24px); margin-left: 24px; font-size: 18px; color: var(--gedaempft); }
 .wissen-gefahr.med-abschnitt .med-name, .wissen-gefahr.med-abschnitt .symbol { color: var(--gefahr); }
 
 /* Abgabe (27) */

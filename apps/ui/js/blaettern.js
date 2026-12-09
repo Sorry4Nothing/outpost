@@ -166,6 +166,11 @@ export function blaettern(inhalt, { folgen = false, waagrecht = false } = {}) {
     messen();
     if (blatt[rollmass]) gehe(starts().at(-1));
   };
+  // Auf die Seite, auf der das Element steht
+  knoten.zu = (ziel) => {
+    warAmEnde = false;
+    gehe(starts().findLast((s) => s <= lage(ziel.getBoundingClientRect()).von + 2) ?? 0);
+  };
   knoten.amEnde = () => seite(starts()) === starts().length - 1;
   return knoten;
 }
