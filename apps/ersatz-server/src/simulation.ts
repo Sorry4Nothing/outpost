@@ -135,8 +135,8 @@ export function simulation({ personen = mitBeispielen(personenSpeicher()), abgle
     personen,
     ich,
     cevi,
-    // Was noch keine echten Daten hat; in der Simulation nichts
-    offen: cevi ? Object.keys(OFFEN) : [],
+    // Was noch keine echten Daten hat; in der Simulation nichts. Die KI ist mit Ollama (OUTPOST_OLLAMA) angebunden.
+    offen: cevi ? Object.keys(OFFEN).filter((b) => b !== "ki" || !process.env.OUTPOST_OLLAMA) : [],
     // Der echte Fingerabdrucksensor, solange er verbunden ist
     sensor: null as Sensor | null,
     setzeLager,

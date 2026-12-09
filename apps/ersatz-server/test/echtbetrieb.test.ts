@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src/app.ts";
 import { ceviZugang } from "../src/cevi.ts";
 import { personenSpeicher } from "../src/personen.ts";
@@ -31,6 +31,8 @@ function aufbau() {
   return { sim, ruf, anmelden };
 }
 
+afterEach(() => vi.unstubAllEnvs());
+
 describe("Echtbetrieb", () => {
   it("holt ein Lager aus Cevi OS und gibt seinen Mitgliedern die Rolle", async () => {
     const { sim, ruf, anmelden } = aufbau();
@@ -57,5 +59,15 @@ describe("Echtbetrieb", () => {
     expect((await ruf("POST", "/api/system/herunterfahren", cookie)).status).toBe(501);
     expect(sim.status().eingeschaltet).toBe(true);
     expect(simulation().status().offen).toEqual([]);
+  });
+
+  it("schaltet die KI frei, sobald Ollama eingetragen ist, und nur sie", async () => {
+    vi.stubEnv("OUTPOST_OLLAMA", "http://127.0.0.1:11434");
+    const { sim, ruf, anmelden } = aufbau();
+    expect(sim.status().offen).not.toContain("ki");
+    expect(sim.status().offen).toContain("wissen");
+    const { cookie } = await anmelden("e");
+    expect((await ruf("GET", "/api/ki/verlauf", cookie)).status).toBe(200);
+    expect((await ruf("GET", "/api/wissen/erste-hilfe", cookie)).status).toBe(501);
   });
 });
