@@ -1,15 +1,15 @@
 #!/bin/sh
 # Richtet Ollama auf dem Koffer ein, damit die KI-Seite echte Fragen beantwortet. Braucht Internet (einmalig).
-# Aufruf auf dem Koffer:  sudo sh ollama.sh            (Standardmodell qwen3:30b-a3b, rund 19 GB)
+# Aufruf auf dem Koffer:  sudo sh ollama.sh            (Standardmodell qwen3:30b-a3b-instruct-2507-q4_K_M, rund 19 GB)
 # Kleineres Modell:       sudo sh ollama.sh qwen3:4b   (rund 2,5 GB, schneller, schwächer)
 # Mehrfach ausführbar. Fasst weder SSH noch Plattenverschlüsselung noch Startabbild an.
 set -eu
 umask 022
 [ "$(id -u)" = 0 ] || { echo "Bitte mit sudo ausführen." >&2; exit 1; }
 
-modell=${1:-qwen3:30b-a3b}
+modell=${1:-qwen3:30b-a3b-instruct-2507-q4_K_M}
 case $modell in
-  "" | *[!A-Za-z0-9._:/-]*) echo "Ungültiger Modellname." >&2; exit 1 ;;
+  "" | *[!A-Za-z0-9._:/_-]*) echo "Ungültiger Modellname." >&2; exit 1 ;;
 esac
 [ "$(dpkg --print-architecture)" = amd64 ] || { echo "Nur für amd64 vorbereitet." >&2; exit 1; }
 
