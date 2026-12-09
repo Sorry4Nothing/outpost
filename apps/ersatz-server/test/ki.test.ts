@@ -127,7 +127,7 @@ describe("Ollama", () => {
     const { k, aufruf } = await mitOllama(() => new Response('{"done":true}\n'));
     await (await fragen(k, { frage: "Hallo" })).text();
     expect(JSON.parse(aufruf.mock.calls[0][1].body as string)).toMatchObject({
-      model: "qwen3:30b-a3b",
+      model: "qwen3:30b-a3b-instruct-2507-q4_K_M",
       think: false,
       keep_alive: -1,
       stream: true,

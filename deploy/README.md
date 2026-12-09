@@ -166,7 +166,7 @@ Sobald beides eingetragen ist, gibt es keine Simulation mehr, also auch keine si
 Ohne Ollama bleibt die KI-Seite im Echtbetrieb bei «Noch nicht angebunden». Einmalig, mit Internet auf dem Koffer:
 
 ```
-sudo sh ollama.sh                # Standardmodell qwen3:30b-a3b (rund 19 GB, braucht rund 20 GB Arbeitsspeicher)
+sudo sh ollama.sh                # Standardmodell qwen3:30b-a3b-instruct-2507-q4_K_M (rund 19 GB, braucht rund 20 GB Arbeitsspeicher)
 sudo sh ollama.sh qwen3:4b       # kleiner (rund 2,5 GB), schneller, schwächer
 ```
 
