@@ -1,11 +1,11 @@
 // Ollama auf demselben Rechner statt der Beispielantworten, nur wenn OUTPOST_OLLAMA gesetzt ist
 // (z. B. http://127.0.0.1:11434; Modell: OUTPOST_OLLAMA_MODELL, sonst qwen3:30b-a3b-instruct-2507-q4_K_M). deploy/ollama.sh richtet beides ein.
 import { z } from "zod";
-import type { Antwortgeber } from "./antworten.ts";
+import { type Antwortgeber, woerter } from "./antworten.ts";
 
 const MAX_ZEICHEN = 2000;
 // Auf der CPU kostet jedes Token rund 75 ms: drei Sätze, nicht mehr
-const MAX_TOKEN = 220;
+const MAX_TOKEN = 180;
 // Mehr Verlauf kostet nur Prompt-Auswertung
 const MAX_VERLAUF = 2;
 // Die Rechte prüft der Server (kontext.ts); das Modell bekommt nur, was die Person sehen darf, und hält sich daran
@@ -84,7 +84,8 @@ async function* stuecke(ziel: URL, modell: string, messages: object[], signal: A
 export function ollama(adresse: string, modell = "qwen3:30b-a3b-instruct-2507-q4_K_M"): Antwortgeber {
   const ziel = ollamaAdresse(adresse);
   return async (frage, bisher, signal, _mitProgramm, kontext) => {
-    const { lager, ausschnitte, quellen } = await kontext();
+    const { lager, ausschnitte, quellen, direkt } = await kontext();
+    if (direkt) return { quellen, teile: woerter(direkt, signal) };
     // Reihenfolge für den Zwischenspeicher: Auftrag und Übersicht bleiben gleich, der Verlauf wächst nur hinten,
     // die Ausschnitte (ändern sich je Frage) stehen ganz am Ende
     const messages = [
@@ -99,4 +100,26 @@ export function ollama(adresse: string, modell = "qwen3:30b-a3b-instruct-2507-q4
     const messwerte: Record<string, number> = {};
     return { quellen, messwerte, teile: stuecke(ziel, modell, messages, signal, messwerte) };
   };
+}
+
+// Lädt das Modell und den festen Anfang des Auftrags, bevor die erste Frage kommt: Sonst wartet die erste Person
+// auf das Laden des Modells. Ollama läuft beim Start oft noch nicht, darum ein paar Versuche; Fehler sind egal.
+export async function vorwaermen(adresse: string, modell = "qwen3:30b-a3b-instruct-2507-q4_K_M", versuche = 8) {
+  const ziel = ollamaAdresse(adresse);
+  for (let i = 0; i < versuche; i++) {
+    try {
+      const r = await fetch(ziel, {
+        method: "POST",
+        redirect: "error",
+        signal: AbortSignal.timeout(300_000),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model: modell, messages: [{ role: "system", content: AUFTRAG }], stream: false, think: false, keep_alive: -1, options: { num_predict: 1 } }),
+      });
+      if (r.ok) return true;
+    } catch {
+      // noch nicht bereit
+    }
+    await new Promise((fertig) => setTimeout(fertig, 15_000).unref());
+  }
+  return false;
 }

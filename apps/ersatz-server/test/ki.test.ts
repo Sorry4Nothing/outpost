@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src/app.ts";
-import { suchwoerter } from "../src/ki/frage.ts";
+import { istZahlfrage, suchwoerter } from "../src/ki/frage.ts";
 import { ollamaAdresse } from "../src/ki/ollama.ts";
 import { simulation } from "../src/simulation.ts";
 import { anmelden, JSON_KOPF } from "./helfer.ts";
@@ -191,11 +191,29 @@ describe("KI mit Lagerdaten", () => {
 
   it("nennt der Lagerleitung die Zahl und die Personen mit Rolle", async () => {
     const m = await mitModell("fuchs");
-    expect(await m.ende("Wie viele Personen sind im Lager?")).toMatchObject({ ende: true, quellen: [{ pfad: "/einstellungen" }] });
+    expect(await m.ende("Wer ist im Lager und wie viele sind es?")).toMatchObject({ ende: true, quellen: [{ pfad: "/einstellungen" }] });
     const a = m.auftrag();
     expect(a).toContain("Teilnehmende: 34");
-    expect(a).toContain("Leitung und Team mit Zugang zum Koffer: 4");
+    expect(a).toContain("die der Koffer kennt: 4 in Leitung und Team");
     expect(a).toContain("Specht: Lagersanität");
+  });
+
+  it("beantwortet eine reine Zahlenfrage selbst, ohne das Modell zu fragen", async () => {
+    const m = await mitModell("fuchs");
+    const text = async (frage: string) => (await zeilen(await fragen(m.k, { frage }))).map((z) => z.text ?? "").join("");
+    expect(await text("Wie viele Personen sind im Lager?")).toBe("Im Lager sind 34 Teilnehmende und 4 in Leitung und Team, zusammen 38 Personen.");
+    // Echtbetrieb: Die Teilnehmenden kennt der Koffer nicht, die Leitung schon
+    m.k.sim.setzeLager({ ...m.k.sim.status().lager!, teilnehmende: 0 });
+    expect(await text("Wieviele Leute sind jetzt im Lager?")).toBe(
+      "Im Lager sind 4 Personen in Leitung und Team mit Zugang zum Koffer. Die Teilnehmenden sind im Koffer noch nicht erfasst, ihre Zahl kenne ich nicht.",
+    );
+    expect(m.aufruf).not.toHaveBeenCalled();
+  });
+
+  it("erkennt nur reine Zahlenfragen", () => {
+    for (const f of ["Wie viele Personen sind im Lager?", "Wie viele Leitende haben wir?", "Anzahl Teilnehmende?"]) expect(istZahlfrage(f), f).toBe(true);
+    for (const f of ["Wer ist im Team und wie viele Personen sind im Lager?", "Wie viele Personen haben Allergien?", "Wie viele Kilometer sind es zum Bahnhof?", "Wie lösche ich ein Feuer?"])
+      expect(istZahlfrage(f), f).toBe(false);
   });
 
   it("gibt ohne «finger.verwalten» nur die Zahlen weiter, nie Namen", async () => {
@@ -248,7 +266,7 @@ describe("KI mit Lagerdaten", () => {
     expect(a).not.toContain("Postenlauf");
     expect(a).not.toContain("Gruppe Adler");
     expect(a).toContain("Noch nicht angebunden: Programm, Gesundheitsangaben");
-    expect(a).toContain("Zahl nicht bekannt");
+    expect(a).toContain("Teilnehmenden sind im Koffer noch nicht erfasst");
     expect(m.k.sim.zugriffe).toEqual([]);
   });
 
@@ -260,13 +278,13 @@ describe("KI mit Lagerdaten", () => {
     expect(m.auftrag()).toContain("Maurerknoten (Cevi-Wiki):");
     // Fragen zum Lager selbst brauchen keine Suche
     const n = await mitModell("luchs");
-    await n.ende("Wie viele Personen sind im Lager?");
+    await n.ende("Wer ist im Lager, und wie viele sind es?");
     expect(n.auftrag()).not.toMatch(/[(](Cevi-Wiki|Wikipedia|Erste Hilfe|Medikamente|Unterlagen)[)]/);
   });
 
   it("hält Auftrag und Übersicht zwischen Fragen gleich, damit Ollama sie zwischenspeichert", async () => {
     const m = await mitModell("fuchs");
-    await m.ende("Wie viele Personen sind im Lager?");
+    await m.ende("Wer ist im Lager, und wie viele sind es?");
     await m.ende("Wie macht man einen Maurerknoten?");
     const system = (n: number) => JSON.parse(JSON.stringify(JSON.parse(m.aufruf.mock.calls[n][1].body as string).messages.slice(0, 2)));
     expect(system(1)).toEqual(system(0));
@@ -277,7 +295,7 @@ describe("KI mit Lagerdaten", () => {
 
   it("begrenzt die Antwort und schreibt nur Zeiten ins Log", async () => {
     const m = await mitModell("fuchs");
-    await m.ende("Wie viele Personen sind im Lager?");
+    await m.ende("Wer ist im Lager, und wie viele sind es?");
     const body = JSON.parse(m.aufruf.mock.calls[0][1].body as string);
     expect(body.options.num_predict).toBeLessThanOrEqual(250);
     const zeile = m.log.mock.calls.map((a) => String(a[0])).find((z) => z.startsWith("KI:"))!;
