@@ -31,7 +31,7 @@ function nachgestellt() {
     if (nr === BEFEHL.vorlageSetzen) sensor.plaetze.set(b.readUInt16BE(9), Buffer.from(b.subarray(9, -2)));
     return antwort(Buffer.from(roh), nr);
   };
-  sensor.pico = { senden, schlafen: async () => {}, abbrechen: () => {} };
+  sensor.pico = { senden, schlafen: async () => {}, abbrechen: () => {}, led: () => {} };
   return sensor;
 }
 

@@ -13,6 +13,8 @@ export type Modul = {
   stand?(): string;
   // Die Sync-Taste wurde gedrückt
   sync?(): void;
+  // Was die LED der Sync-Taste wegen dieses Moduls zeigen soll
+  led?(): "laeuft" | "fehler" | null;
   // Jemand hat sich angemeldet oder der Koffer fährt herunter: offene Freigaben verfallen
   angemeldet?(): void;
   heruntergefahren?(): void;

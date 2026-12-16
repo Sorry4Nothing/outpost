@@ -12,6 +12,7 @@ import { WLANS } from "./netz/daten.ts";
 import { personenSpeicher, type Speicher } from "./personen.ts";
 import type { Auffrischung } from "./lager-holen/auffrischen.ts";
 import type { Kiwix } from "./wissen/kiwix-echt.ts";
+import type { Led } from "./sensor/leitung.ts";
 import type { Sensor } from "./sensor/treiber.ts";
 import { type Ich, type ImLager, rechteVon } from "./rechte.ts";
 
@@ -208,6 +209,14 @@ export function simulation({ personen = mitBeispielen(personenSpeicher()), abgle
     // Nur nach verlangt() aufrufen: gilt für die laufende Sitzung
     aktiv() {
       if (sitzung) sitzung.zuletzt = Date.now();
+    },
+    // LED der Sync-Taste: Läuft etwas, zählt das zuerst; ein geladenes Lager sperrt die Taste
+    led(): Led {
+      if (!s.eingeschaltet) return "aus";
+      const gemeldet = module.map((m) => m.led?.());
+      if (gemeldet.includes("laeuft")) return "laeuft";
+      if (gemeldet.includes("fehler")) return "fehler";
+      return lagerJetzt() ? "gesperrt" : "bereit";
     },
     abmelden() {
       sitzung = null;

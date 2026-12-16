@@ -113,6 +113,7 @@ export const rueckgabe: ModulBauen = (sim) => {
   return {
     angemeldet: nichtMehrVersuchen,
     sync: nichtMehrVersuchen,
+    led: () => (lauf?.phase === "laeuft" ? "laeuft" : lauf?.phase === "unterbrochen" ? "fehler" : null),
     // Verwerfen oder «Lager weg» unter /sim beendet auch eine offene Rückgabe
     lagerWeg() {
       if (lauf?.phase !== "fertig") ende();

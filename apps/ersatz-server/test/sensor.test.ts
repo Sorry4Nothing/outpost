@@ -47,4 +47,18 @@ describe("Leitung zum Pico", () => {
     await schlafen();
     expect(raus.at(-1)).toBe("S\n");
   });
+
+  it("meldet die Taste und setzt die LED, auch während eine Antwort aussteht", async () => {
+    const ein = new PassThrough();
+    const raus: string[] = [];
+    let gedrueckt = 0;
+    const pico = leitung(ein, (z) => raus.push(z), () => {}, () => gedrueckt++);
+    const erste = pico.senden(befehl(BEFEHL.anzahl));
+    await new Promise((r) => setImmediate(r));
+    pico.led("laeuft");
+    expect(raus.at(-1)).toBe("L laeuft\n");
+    ein.write("K\r\nR f50900020000" + "0bf5\r\n");
+    await erste;
+    expect(gedrueckt).toBe(1);
+  });
 });

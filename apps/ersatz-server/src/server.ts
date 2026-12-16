@@ -82,9 +82,16 @@ function sensorSuchen() {
       },
       () => {
         sim.sensor = null;
+        clearInterval(anzeige);
         spaeter();
       },
+      () => {
+        console.log("Sync-Taste gedrückt");
+        sim.ausfuehren({ art: "sync" });
+      },
     );
+    // Laufend, nicht nur bei Änderungen: Bleibt die Meldung aus, weiss der Pico, dass der Server weg ist
+    const anzeige = setInterval(() => pico.led(sim.led()), 500).unref();
     sensor = treiber(speicher, pico);
     sensor.fuellen().then(
       () => {

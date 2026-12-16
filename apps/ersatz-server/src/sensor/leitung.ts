@@ -6,16 +6,20 @@ import type { Readable } from "node:stream";
 import { ReadStream } from "node:tty";
 import { antwort } from "./protokoll.ts";
 
-export function leitung(ein: Readable, schreiben: (zeile: string) => void, beruehrt: (an: boolean) => void) {
+// Was die LED der Sync-Taste zeigt
+export type Led = "aus" | "bereit" | "laeuft" | "gesperrt" | "fehler";
+
+export function leitung(ein: Readable, schreiben: (zeile: string) => void, beruehrt: (an: boolean) => void, taste: () => void = () => {}) {
   let wartet: ((bytes: Buffer) => void) | null = null;
   let reihe: Promise<unknown> = Promise.resolve();
   createInterface({ input: ein })
     .on("line", (zeile) => {
       const [art, wert = ""] = zeile.trim().split(" ");
       if (art === "T") beruehrt(wert === "1");
+      if (art === "K") taste();
       if (art === "R") wartet?.(Buffer.from(wert, "hex"));
       // Alles andere ist eine Fehlermeldung vom Pico selbst, etwa ein Absturz seines Programms
-      if (art && art !== "T" && art !== "R") console.error(`Pico: ${zeile}`);
+      if (art && art !== "T" && art !== "R" && art !== "K") console.error(`Pico: ${zeile}`);
     })
     // Pico ausgesteckt: Das meldet «close» am Anschluss
     .on("error", () => {});
@@ -51,17 +55,25 @@ export function leitung(ein: Readable, schreiben: (zeile: string) => void, berue
       // Pico ausgesteckt
     }
   }
-  return { senden, schlafen, abbrechen };
+  // Am Sensor vorbei: Der Pico nimmt das auch an, während er auf einen Finger wartet
+  function led(zustand: Led) {
+    try {
+      schreiben(`L ${zustand}\n`);
+    } catch {
+      // Pico ausgesteckt
+    }
+  }
+  return { senden, schlafen, abbrechen, led };
 }
 
 export type Pico = ReturnType<typeof leitung>;
 
 // Öffnet den USB-Anschluss des Picos; «weg» meldet, dass er verschwunden ist
-export function anschluss(pfad: string, beruehrt: (an: boolean) => void, weg: () => void = () => {}) {
+export function anschluss(pfad: string, beruehrt: (an: boolean) => void, weg: () => void = () => {}, taste: () => void = () => {}) {
   execFileSync("stty", ["-F", pfad, "raw", "-echo"]);
   const fd = openSync(pfad, constants.O_RDWR | constants.O_NOCTTY);
   const ein = new ReadStream(fd);
   ein.on("error", () => {});
   ein.on("close", weg);
-  return { ...leitung(ein, (zeile) => writeSync(fd, zeile), beruehrt), schliessen: () => ein.destroy() };
+  return { ...leitung(ein, (zeile) => writeSync(fd, zeile), beruehrt, taste), schliessen: () => ein.destroy() };
 }
