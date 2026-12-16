@@ -1,7 +1,7 @@
 # Teil des Vertrags (siehe openapi.yaml): Lager holen und verwerfen.
 # Die Routen unter /api/lager-holen sind offen: Ohne Lager haben nur Entwickler Rechte. Beginnen lässt sich nur,
 # nachdem am Koffer die Sync-Taste gedrückt wurde. Die Sync-Taste beendet eine laufende Sitzung.
-# Die Freigabe durch die Taste verfällt nach «schwarzNach» ohne Aktion (nicht während und nach dem Holen),
+# Die Freigabe durch die Taste verfällt nach 10 Minuten ohne Aktion (nicht während und nach dem Holen),
 # bei jeder Anmeldung und beim Herunterfahren.
 # Echtbetrieb: Nach den Mitgliedern frischt der Koffer im Hintergrund Karte, Medikamente und den Wikipedia-Stand auf
 # (Phase «laeuft», das Lager ist dabei schon geladen). Jeder Schritt endet für sich als «fertig», «uebersprungen» (mit

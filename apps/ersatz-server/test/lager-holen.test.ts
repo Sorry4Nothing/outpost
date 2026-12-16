@@ -180,7 +180,7 @@ describe("Verfall der Sync-Taste", () => {
     return rufe("DELETE", "/api/lager");
   };
 
-  it("verfällt nach der Zeit bis zum schwarzen Bildschirm, auch vor der eCamp-Anmeldung", async () => {
+  it("verfällt nach 10 Minuten, auch vor der eCamp-Anmeldung", async () => {
     await holen("start", { lager });
     spaeter(599);
     expect(await lauf()).toMatchObject({ taste: true, phase: "ecamp" });

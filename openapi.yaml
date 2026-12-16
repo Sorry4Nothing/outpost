@@ -148,11 +148,12 @@ components:
     Status:
       type: object
       additionalProperties: false
-      required: [netz, tastatur, schwarzNach, eingeschaltet, lager, offen, ereignis, finger, sensor]
+      required: [netz, tastatur, schwarzNach, verschiebenNach, eingeschaltet, lager, offen, ereignis, finger, sensor]
       properties:
         netz: { type: string, enum: [kabel, wlan, keins] }
         tastatur: { type: boolean, description: Eine Tastatur ist angeschlossen. Sonst zeigt die Oberfläche eine eigene. }
         schwarzNach: { type: integer, minimum: 1, description: Sekunden ohne Eingabe, bis der Bildschirm schwarz wird. }
+        verschiebenNach: { type: integer, minimum: 1, description: "Sekunden, nach denen sich der Inhalt des Sperrbildschirms um wenige Pixel verschiebt (gegen Einbrennen)." }
         eingeschaltet: { type: boolean }
         finger: { type: boolean, description: Auf dem Sensor liegt ein noch nicht gelesener Finger. }
         offen:

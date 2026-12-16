@@ -25,13 +25,22 @@ describe("Abmelden", () => {
     const sim = simulation();
     const a = app(sim);
     const cookie = await anmelden(a, sim, "fuchs");
-    vi.advanceTimersByTime(299_000);
+    vi.advanceTimersByTime(119_000);
     expect(await ich(a, cookie)).toBe(200);
     vi.advanceTimersByTime(1000);
     expect(await ich(a, cookie)).toBe(401);
     // Zu spät gemeldete Eingaben beleben die Sitzung nicht
     expect((await post(a, "/api/koffer/aktiv", cookie)).status).toBe(401);
     expect(sim.alles().angemeldet).toBeNull();
+  });
+
+  it("meldet nach 2 Minuten ab und nimmt andere Zeiten aus der Umgebung, Unsinn nicht", () => {
+    expect(simulation().status()).toMatchObject({ schwarzNach: 120, verschiebenNach: 60 });
+    expect(simulation().alles()).toMatchObject({ abmeldenNach: 120 });
+    vi.stubEnv("OUTPOST_SCHWARZ_SEKUNDEN", "300");
+    vi.stubEnv("OUTPOST_ABMELDEN_SEKUNDEN", "0");
+    expect(simulation().alles()).toMatchObject({ abmeldenNach: 120, schwarzNach: 300 });
+    vi.unstubAllEnvs();
   });
 
   it("beginnt die Frist bei jeder Eingabe neu und lässt sie abkürzen", async () => {
