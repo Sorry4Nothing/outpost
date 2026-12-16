@@ -234,6 +234,16 @@ Waveshare UART Fingerprint Sensor (D) an einem Raspberry Pi Pico H, 19200 Baud:
 | RST | GP2 (Pin 4) |
 | WAKE | GP3 (Pin 5) |
 
+Sync-Taste (RGB, gemeinsame Kathode) am selben Pico:
+
+| Taste | Pico H |
+|---|---|
+| C− (LED gemeinsam) | GND (Pin 23) |
+| R, G, B | GP16, GP17, GP18 (Pin 21, 22, 24) |
+| Schalter | GP15 (Pin 20) und GND (Pin 18) |
+
+LED: grün bereit, blau blinkend Lager holen oder Rückgabe läuft, rot dunkel gesperrt (Lager geladen), rot blinkend Fehler, aus ohne Server. Prüfen mit `sudo sh sensor.sh taste`.
+
 `installieren.sh` bespielt den Pico, wenn er steckt (neuer Pico: BOOTSEL gedrückt einstecken), auch einzeln mit `sudo sh pico-flashen.sh`. Der Server findet ihn als `/dev/outpost-sensor`; ohne Pico läuft die Simulation.
 
 Beides zeigt die Anleitung auf dem Bildschirm des Koffers:
@@ -241,6 +251,7 @@ Beides zeigt die Anleitung auf dem Bildschirm des Koffers:
 ```
 sudo sh sensor.sh erstfinger Dachs   # erster Finger einer Entwicklerperson
 sudo sh sensor.sh probe              # Sensor prüfen
+sudo sh sensor.sh taste              # Sync-Taste und LED prüfen
 ```
 
 Mit Beispieldaten ist «Dachs» die Entwicklerperson, mit Cevi OS dein Ceviname. Weitere Finger erfasst und löschst du danach unter «Einstellungen».

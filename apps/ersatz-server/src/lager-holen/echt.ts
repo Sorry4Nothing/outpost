@@ -114,6 +114,10 @@ export const lagerHolenEcht: ModulBauen = (sim) => {
   };
 
   return {
+    led() {
+      if (lauf?.laeuft) return "laeuft";
+      return offen() && lauf?.zeilen.some((z) => z.zustand === "fehler") ? "fehler" : null;
+    },
     sync() {
       beenden();
       taste = Date.now();

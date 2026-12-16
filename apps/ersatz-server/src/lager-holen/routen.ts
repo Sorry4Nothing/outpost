@@ -140,6 +140,11 @@ export const lagerHolen: ModulBauen = (sim) => {
   }
 
   return {
+    led() {
+      const phase = aktuell()?.phase;
+      if (phase === "laeuft") return "laeuft";
+      return phase === "abgebrochen" && offen() ? "fehler" : null;
+    },
     sync() {
       // Eine neue Taste beginnt von vorne; nur ein laufendes Holen bleibt stehen
       if (aktuell()?.phase !== "laeuft") lauf = null;
@@ -162,9 +167,8 @@ export const lagerHolen: ModulBauen = (sim) => {
       (Object.keys(an) as (keyof typeof an)[]).map((name) => [name, () => void (an[name] = !an[name])]),
     ),
     stand() {
-      const led = aktuell()?.phase === "laeuft" ? "blinkt" : offen() ? "leuchtet" : "aus";
       const aktiv = Object.entries(an).filter(([, wert]) => wert).map(([name]) => name);
-      return [`LED der Sync-Taste: ${led}`, aktiv.length && `an: ${aktiv.join(", ")}`].filter(Boolean).join(" · ");
+      return [`LED der Sync-Taste: ${sim.led()}`, aktiv.length && `an: ${aktiv.join(", ")}`].filter(Boolean).join(" · ");
     },
     routen(a) {
       a.get("/api/lager-holen/auswahl", (c) => {

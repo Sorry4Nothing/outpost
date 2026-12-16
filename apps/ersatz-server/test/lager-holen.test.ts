@@ -33,6 +33,26 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
+describe("LED der Sync-Taste", () => {
+  it("zeigt bereit, läuft, Fehler, gesperrt und aus", async () => {
+    expect(sim.led()).toBe("bereit");
+    await los();
+    expect(sim.led()).toBe("laeuft");
+    warte(20);
+    await lauf();
+    expect(sim.led()).toBe("gesperrt");
+    sim.ausfuehren({ art: "lager", geladen: false });
+    sim.ausfuehren({ art: "sync" });
+    knopf("Verbindung bricht bei Wikipedia ab");
+    await los();
+    warte(20);
+    await lauf();
+    expect(sim.led()).toBe("fehler");
+    sim.herunterfahren();
+    expect(sim.led()).toBe("aus");
+  });
+});
+
 describe("Lager holen", () => {
   it("beginnt nur nach der Sync-Taste, mit Netz und ohne geladenes Lager", async () => {
     await holen("abbrechen");

@@ -97,6 +97,7 @@ describe("Lager zurückgeben", () => {
     netz("keins");
     await warte(200);
     expect(await lauf()).toMatchObject({ phase: "unterbrochen", prozent: 40 });
+    expect(sim.led()).toBe("fehler");
     expect(lager()).not.toBeNull();
     netz("wlan");
     await warte(0.5);
