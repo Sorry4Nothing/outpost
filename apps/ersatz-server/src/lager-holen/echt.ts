@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { ModulBauen } from "../modul.ts";
 import type { GeholtesLager } from "../personen.ts";
 import type { Ergebnis } from "./auffrischen.ts";
+import { FREIGABE_S } from "../zeiten.ts";
 
 const auftrag = z.strictObject({ lager: z.string().min(1).max(40), weglassen: z.boolean().optional() });
 const fehler = (code: string, meldung: string) => ({ code, meldung });
@@ -43,8 +44,8 @@ export const lagerHolenEcht: ModulBauen = (sim) => {
     beenden();
   };
   function offen() {
-    // Während des Auffrischens bleibt der Ablauf offen, auch wenn es länger dauert als «schwarzNach»
-    if (taste !== null && !lauf?.laeuft && Date.now() - taste >= sim.status().schwarzNach * 1000) vergessen();
+    // Während des Auffrischens bleibt der Ablauf offen, auch wenn es länger dauert als die Freigabe
+    if (taste !== null && !lauf?.laeuft && Date.now() - taste >= FREIGABE_S * 1000) vergessen();
     return taste !== null;
   }
 

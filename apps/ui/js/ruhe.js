@@ -1,9 +1,13 @@
-// Schwarzer Bildschirm nach längerer Zeit ohne Eingabe (schont das OLED).
+// Schonung des OLED: schwarzer Bildschirm ohne Eingabe, davor wandert der Sperrbildschirm um wenige Pixel.
+// Die Zeiten kommen vom Server.
 // Die Abmeldung selbst macht der Server, die Oberfläche meldet ihm nur die Eingaben (zustand.js).
 import { entfernenNachBewegung } from "./bewegung.js";
 import { el } from "./dom.js";
 import { gehe } from "./router.js";
 import { abmelden, eingabe, ruhtSeit, zustand } from "./zustand.js";
+
+// Im Kreis um höchstens 3 Pixel: zu wenig, um es zu sehen
+const VERSATZ = ["0px 0px", "3px 0px", "3px 3px", "0px 3px", "-3px 3px", "-3px 0px", "-3px -3px", "0px -3px", "3px -3px"];
 
 export function ruheWaechter() {
   for (const art of ["pointerdown", "pointermove", "keydown", "wheel"]) {
@@ -11,7 +15,11 @@ export function ruheWaechter() {
   }
   let decke = null;
   setInterval(() => {
-    if (ruhtSeit() < (zustand.status?.schwarzNach ?? 600) * 1000) return decke?.close();
+    const { status } = zustand;
+    if (!status) return;
+    // Schutz, keine Animation: gilt darum auch bei «weniger Bewegung»
+    document.body.style.setProperty("--versatz", VERSATZ[Math.floor(Date.now() / (status.verschiebenNach * 1000)) % VERSATZ.length]);
+    if (ruhtSeit() < status.schwarzNach * 1000) return decke?.close();
     if (decke?.open) return;
     // Nie schwarz über einer laufenden Sitzung: erst abmelden, in der nächsten Runde abdunkeln
     if (zustand.person) return void abmelden();

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { LAGER } from "../beispiellager.ts";
 import type { ModulBauen } from "../modul.ts";
 import { type Angebot, ANGEBOT, SCHRITTE, type SchrittId, TOUR } from "./daten.ts";
+import { FREIGABE_S } from "../zeiten.ts";
 
 // Dauer eines Schritts; «Langsam» zum Prüfen von Abmelden und schwarzem Bildschirm
 export const SCHRITT_MS = 4000;
@@ -109,7 +110,7 @@ export const lagerHolen: ModulBauen = (sim) => {
 
   // Die Freigabe der Sync-Taste verfällt wie der Bildschirm; ein begonnenes Holen und sein Ergebnis bleiben
   function offen() {
-    if (taste !== null && Date.now() - taste >= sim.status().schwarzNach * 1000) {
+    if (taste !== null && Date.now() - taste >= FREIGABE_S * 1000) {
       const phase = aktuell()?.phase;
       if (!phase || phase === "ecamp") {
         taste = null;

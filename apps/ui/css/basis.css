@@ -218,6 +218,8 @@ button.zeile:active { background: var(--flaeche-2); }
 
 /* Seiten */
 .seite { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
+/* Verschiebt nur die Anzeige, nicht das Layout (ruhe.js) */
+body:has(> .sperre) > :not(dialog) { translate: var(--versatz, 0px); }
 .sperre { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 64px; padding: 64px 40px 40px 80px; }
 .sperre-links { display: flex; flex-direction: column; justify-content: center; gap: 40px; }
 .sperre-uhr { font-size: 168px; line-height: 0.9; letter-spacing: -0.02em; }

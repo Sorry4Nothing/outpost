@@ -14,6 +14,7 @@ import type { Auffrischung } from "./lager-holen/auffrischen.ts";
 import type { Kiwix } from "./wissen/kiwix-echt.ts";
 import type { Led } from "./sensor/leitung.ts";
 import type { Sensor } from "./sensor/treiber.ts";
+import { zeiten } from "./zeiten.ts";
 import { type Ich, type ImLager, rechteVon } from "./rechte.ts";
 
 export const aktion = z.discriminatedUnion("art", [
@@ -68,8 +69,7 @@ export function simulation({ personen = mitBeispielen(personenSpeicher()), abgle
     kabel: false,
     ssid: null as string | null,
     tastatur: true,
-    abmeldenNach: 300,
-    schwarzNach: 600,
+    ...zeiten(),
     eingeschaltet: true,
     lager: (cevi ? null : LAGER) as typeof LAGER | null,
     ereignis: null as { nr: number; art: "sync" } | null,
@@ -173,6 +173,7 @@ export function simulation({ personen = mitBeispielen(personenSpeicher()), abgle
       netz: netz(),
       tastatur: s.tastatur,
       schwarzNach: s.schwarzNach,
+      verschiebenNach: s.verschiebenNach,
       eingeschaltet: s.eingeschaltet,
       lager: lagerJetzt(),
       offen: kern.offen,
